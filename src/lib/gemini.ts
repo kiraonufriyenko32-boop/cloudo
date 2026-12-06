@@ -2,6 +2,7 @@ import { sanitizeContent } from './content/validate'
 import type { BoardStep, SubtopicContent, Tone } from './content/types'
 import { checkTypeLabel, type CheckType, type PrepHours } from './courses'
 import { daysFromToday, formatLong, type DateKey } from './dates'
+import type { MaterialItem, MaterialKind } from './materials/types'
 
 /**
  * Генерация курса через Gemini REST API (gemini-2.5-flash) со строгой JSON-схемой ответа.
@@ -20,6 +21,9 @@ let workingModel: string = GEMINI_MODEL
 const API = 'https://generativelanguage.googleapis.com/v1beta/models'
 const GENERATE_TIMEOUT_MS = 90_000
 const CHECK_TIMEOUT_MS = 15_000
+const DIGEST_TIMEOUT_MS = 150_000
+/** Сколько текста материалов уходит в промпт курса */
+export const NOTES_PROMPT_MAX = 30_000
 
 export type GeminiErrorKind = 'no-key' | 'auth' | 'quota' | 'network' | 'timeout' | 'bad-response' | 'server' | 'model'
 
@@ -193,11 +197,11 @@ function buildPrompt(req: CourseRequest): string {
     ...(req.notes
       ? [
           '',
-          'ВАЖНО: ученик прислал свой конспект. Строй подтемы, объяснения, карточки, тест и задания СТРОГО по этому тексту:',
-          'не добавляй фактов, которых в нём нет; подтемы называй по его разделам. Если в тексте есть ошибка — не повторяй её молча, а мягко поправь в объяснении.',
-          '--- КОНСПЕКТ ---',
-          req.notes.slice(0, 12000),
-          '--- КОНЕЦ КОНСПЕКТА ---',
+          'ВАЖНО: ученик прислал свои материалы (конспект, параграф, презентации, пересказ видео и ссылок). Строй подтемы, объяснения, карточки, тест и задания СТРОГО по ним:',
+          'не добавляй фактов, которых в них нет; подтемы называй по их разделам. Если в материалах есть ошибка — не повторяй её молча, а мягко поправь в объяснении.',
+          '--- МАТЕРИАЛЫ ---',
+          req.notes.slice(0, NOTES_PROMPT_MAX),
+          '--- КОНЕЦ МАТЕРИАЛОВ ---',
         ]
       : []),
   ].join('\n')
@@ -393,5 +397,90 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
     return text.replace(/[*_#`]+/g, '').slice(0, 1500)
   } catch (e) {
     throw e instanceof GeminiError ? e : new GeminiError('bad-response')
+  }
+}
+
+// ─── Материалы: видео, фото, YouTube, ссылки → подробный текстовый конспект ───
+
+const DEFAULT_MIME: Partial<Record<MaterialKind, string>> = {
+  pdf: 'application/pdf',
+  image: 'image/jpeg',
+  video: 'video/mp4',
+  audio: 'audio/mpeg',
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const url = String(reader.result)
+      resolve(url.slice(url.indexOf(',') + 1))
+    }
+    reader.onerror = () => reject(new GeminiError('bad-response', 'Не удалось прочитать файл'))
+    reader.readAsDataURL(file)
+  })
+}
+
+const DIGEST_PROMPT = (title: string, links: string[]) =>
+  [
+    `Ты помогаешь ученику подготовиться по теме «${title}». Выше и ниже — его учебные материалы: файлы, видео${links.length ? ', ссылки' : ''}.`,
+    'Изучи их полностью и напиши подробный учебный конспект на русском языке — всё, что в них объясняется, без пропусков важного.',
+    'Формат: заголовок каждого раздела на отдельной строке; под ним 3–8 предложений. Определения пиши в виде «Термин — это …».',
+    'Сохраняй точные даты, числа, формулы, имена и примеры из материалов. Ничего не выдумывай и не добавляй от себя.',
+    'Если материал — игра или интерактив, опиши, какие знания и правила в нём проверяются. Если какой-то материал открыть не удалось, просто пропусти его.',
+    ...(links.length ? ['', 'Ссылки:', ...links] : []),
+  ].join('\n')
+
+/**
+ * Пересказать материалы, которые браузер прочитать не может (видео, аудио, фото, сканы, YouTube, сайты).
+ * Возвращает текст-конспект. Бросает GeminiError.
+ */
+export async function digestMaterials(items: MaterialItem[], title: string, apiKey: string): Promise<string> {
+  const key = apiKey.trim()
+  if (!key) throw new GeminiError('no-key')
+
+  const parts: Record<string, unknown>[] = []
+  const links: string[] = []
+  for (const m of items) {
+    if (m.kind === 'youtube' && m.url) parts.push({ fileData: { fileUri: m.url, mimeType: 'video/*' } })
+    else if (m.kind === 'link' && m.url) links.push(m.url)
+    else if (m.file) {
+      parts.push({ inlineData: { mimeType: m.mime || m.file.type || DEFAULT_MIME[m.kind] || 'application/octet-stream', data: await fileToBase64(m.file) } })
+    }
+  }
+  if (parts.length === 0 && links.length === 0) return ''
+  parts.push({ text: DIGEST_PROMPT(title, links) })
+
+  const send = async (withTools: boolean) => {
+    const res = await callModel(
+      ':generateContent',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          ...(withTools ? { tools: [{ url_context: {} }] } : {}),
+          generationConfig: { temperature: 0.3, maxOutputTokens: 16384 },
+        }),
+      },
+      DIGEST_TIMEOUT_MS,
+    )
+    let text = ''
+    try {
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+      text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+    } catch {
+      throw new GeminiError('bad-response')
+    }
+    return text.trim()
+  }
+
+  if (links.length === 0) return send(false)
+  try {
+    return await send(true)
+  } catch (e) {
+    // Если инструмент чтения ссылок недоступен — пробуем без него (YouTube и файлы всё равно прочитаются).
+    if (e instanceof GeminiError && (e.kind === 'bad-response' || e.kind === 'server')) return send(false)
+    throw e
   }
 }

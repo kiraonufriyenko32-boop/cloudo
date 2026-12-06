@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Cloud, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { CourseBuildResult } from '../../lib/courseFactory'
+import type { BuildStage, CourseBuildResult } from '../../lib/courseFactory'
 import { spring } from '../../lib/motion'
 
-const STAGES = [
+const STAGES_BASE = [
   'Анализируем тему и цель…',
   'Разбиваем материал на лёгкие подтемы…',
   'Готовим интерактивную доску и карточки…',
@@ -20,6 +20,10 @@ interface GeneratingProps {
   task: Promise<CourseBuildResult>
   /** Есть ключ: значит, ждём Gemini */
   usesAI: boolean
+  /** Gemini сначала изучает видео, фото и ссылки — первая галочка ждёт конца этого этапа */
+  readsMaterials?: boolean
+  /** Текущий этап сборки */
+  stage?: BuildStage
   onDone: (result: CourseBuildResult) => void
 }
 
@@ -27,7 +31,8 @@ interface GeneratingProps {
  * Экран сборки плана. Первые две галочки загораются каждые 0,6 с,
  * третья — когда курс действительно готов (Gemini ответил или сработал шаблон).
  */
-export function Generating({ title, task, usesAI, onDone }: GeneratingProps) {
+export function Generating({ title, task, usesAI, readsMaterials = false, stage, onDone }: GeneratingProps) {
+  const STAGES = readsMaterials ? ['Изучаем твои материалы…', ...STAGES_BASE.slice(1)] : STAGES_BASE
   const [done, setDone] = useState(0)
   const [slow, setSlow] = useState(false)
   const onDoneRef = useRef(onDone)
@@ -39,14 +44,16 @@ export function Generating({ title, task, usesAI, onDone }: GeneratingProps) {
     let alive = true
     const timers: number[] = []
     const started = Date.now()
-    timers.push(window.setTimeout(() => setDone(1), STEP_MS))
-    timers.push(window.setTimeout(() => setDone(2), STEP_MS * 2))
+    if (!readsMaterials) {
+      timers.push(window.setTimeout(() => setDone(1), STEP_MS))
+      timers.push(window.setTimeout(() => setDone(2), STEP_MS * 2))
+    }
     timers.push(window.setTimeout(() => alive && setSlow(true), SLOW_HINT_MS))
 
     void task.then((result) => {
       if (!alive) return
       // Третья галочка — не раньше, чем через 1,8 с от старта, чтобы ритм не ломался.
-      const wait = Math.max(0, STEP_MS * STAGES.length - (Date.now() - started))
+      const wait = Math.max(0, STEP_MS * STAGES_BASE.length - (Date.now() - started))
       timers.push(
         window.setTimeout(() => {
           setDone(3)
@@ -60,7 +67,15 @@ export function Generating({ title, task, usesAI, onDone }: GeneratingProps) {
       alive = false
       timers.forEach(clearTimeout)
     }
-  }, [task])
+  }, [task, readsMaterials])
+
+  // Материалы изучены → первая галочка, через паузу вторая.
+  useEffect(() => {
+    if (!readsMaterials || stage !== 'course') return
+    setDone((d) => Math.max(d, 1))
+    const t = window.setTimeout(() => setDone((d) => Math.max(d, 2)), STEP_MS)
+    return () => clearTimeout(t)
+  }, [readsMaterials, stage])
 
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 pb-10 text-center">
@@ -128,7 +143,9 @@ export function Generating({ title, task, usesAI, onDone }: GeneratingProps) {
               className="mx-auto flex max-w-sm items-start justify-center gap-2 text-[14px] font-semibold text-ink-muted"
             >
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
-              Gemini пишет объяснения и карточки под твою тему — это может занять до минуты.
+              {readsMaterials && stage !== 'course'
+                ? 'Gemini смотрит видео и читает материалы — с большими файлами это может занять пару минут.'
+                : 'Gemini пишет объяснения и карточки под твою тему — это может занять до минуты.'}
             </motion.p>
           )}
         </AnimatePresence>

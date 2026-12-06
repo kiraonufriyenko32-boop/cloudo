@@ -1,7 +1,8 @@
 import { courseFromNotes, notesUsable } from './content/fromNotes'
 import { newId, type CheckType, type Course, type PrepHours } from './courses'
 import type { DateKey } from './dates'
-import { describeGeminiError, generateCourse, GeminiError } from './gemini'
+import { describeGeminiError, digestMaterials, generateCourse, GeminiError, NOTES_PROMPT_MAX } from './gemini'
+import { needsGemini, usableOffline, type MaterialItem } from './materials/types'
 import { buildSubtopics } from './plan'
 import { getAppState } from './store'
 
@@ -13,7 +14,12 @@ export interface CourseDraft {
   prepHours: PrepHours | null
   /** Конспект пользователя (необязательно) */
   notes?: string
+  /** Прочитанные файлы и ссылки с шага «Загрузи материалы» */
+  materials?: MaterialItem[]
 }
+
+/** Этап сборки — для экрана генерации */
+export type BuildStage = 'materials' | 'course'
 
 export interface CourseBuildResult {
   course: Course
@@ -25,6 +31,10 @@ export interface CourseBuildResult {
   noKey?: boolean
   /** Конспект был, но его не хватило для курса — использован шаблон */
   notesTooShort?: boolean
+  /** Сколько материалов не удалось использовать (нет ключа или Gemini не смог их прочитать) */
+  skipped?: number
+  /** Почему Gemini не прочитал видео/ссылки (курс всё равно собран) */
+  digestError?: string
 }
 
 /**
@@ -32,10 +42,18 @@ export interface CourseBuildResult {
  * демо-генератор: из конспекта, а если его нет или он слишком короткий — умный шаблон.
  * Никогда не бросает исключений: курс создаётся всегда.
  */
-export async function buildCourse(draft: CourseDraft): Promise<CourseBuildResult> {
+export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildStage) => void): Promise<CourseBuildResult> {
   const template = buildSubtopics(draft.checkType, draft.examDate, draft.prepHours)
-  const notes = draft.notes?.trim() ?? ''
-  const hasNotes = notes.length > 0
+  const items = (draft.materials ?? []).filter((m) => m.status === 'ready')
+  const geminiItems = items.filter(needsGemini)
+  // Всё, что браузер прочитал сам: конспект + тексты документов, презентаций и PDF.
+  const localText = [draft.notes?.trim() ?? '', ...items.filter(usableOffline).map((m) => m.text!.trim())]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, NOTES_PROMPT_MAX)
+  let notes = localText
+  let hasNotes = notes.length > 0
+  const materials = items.length ? items.map((m) => ({ kind: m.kind, name: m.name })) : undefined
   const id = newId()
   const base: Omit<Course, 'subtopics'> = {
     id,
@@ -45,6 +63,7 @@ export async function buildCourse(draft: CourseDraft): Promise<CourseBuildResult
     examDate: draft.examDate,
     prepHours: draft.prepHours,
     progress: 0,
+    materials,
     createdAt: Date.now(),
   }
 
@@ -62,8 +81,38 @@ export async function buildCourse(draft: CourseDraft): Promise<CourseBuildResult
   }
 
   const apiKey = getAppState().settings.apiKey
-  if (!apiKey) return offline({ reason: describeGeminiError(new GeminiError('no-key')), noKey: true })
+  if (!apiKey) {
+    return offline({
+      reason: describeGeminiError(new GeminiError('no-key')),
+      noKey: true,
+      skipped: geminiItems.length || undefined,
+    })
+  }
 
+  // Шаг 1: Gemini смотрит видео, фото, сканы, YouTube и ссылки и пишет по ним конспект.
+  let skipped = 0
+  let digestError: string | undefined
+  if (geminiItems.length) {
+    onStage?.('materials')
+    try {
+      const digest = await digestMaterials(geminiItems, draft.title, apiKey)
+      if (digest) {
+        notes = [localText, digest].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
+        hasNotes = true
+      } else skipped = geminiItems.length
+    } catch (e) {
+      skipped = geminiItems.length
+      digestError = describeGeminiError(e)
+      // Ключ не работает — дальше пробовать бессмысленно.
+      if (e instanceof GeminiError && (e.kind === 'auth' || e.kind === 'quota')) {
+        return offline({ reason: digestError, skipped })
+      }
+    }
+  }
+  const extra = { skipped: skipped || undefined, digestError }
+
+  // Шаг 2: сам маршрут.
+  onStage?.('course')
   try {
     const generated = await generateCourse({ ...draft, notes: hasNotes ? notes : undefined, count: template.length }, apiKey)
     return {
@@ -73,8 +122,9 @@ export async function buildCourse(draft: CourseDraft): Promise<CourseBuildResult
         subtopics: generated.map((g) => ({ id: newId(), title: g.title, content: g.content })),
       },
       mode: 'ai',
+      ...extra,
     }
   } catch (e) {
-    return offline({ reason: describeGeminiError(e) })
+    return offline({ reason: describeGeminiError(e), ...extra })
   }
 }

@@ -58,7 +58,9 @@ export function PathHeader({ course }: { course: Course }) {
         {course.fromNotes && (
           <span className="inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-3 text-amber-700">
             <FileText className="h-4 w-4" strokeWidth={2.4} />
-            По твоему конспекту
+            {course.materials?.length
+              ? `По твоим материалам · ${course.materials.length}`
+              : 'По твоему конспекту'}
           </span>
         )}
       </div>

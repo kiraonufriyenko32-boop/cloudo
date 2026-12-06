@@ -1,3 +1,4 @@
+import type { MaterialKind, MaterialRef } from './materials/types'
 import { useSyncExternalStore } from 'react'
 import { sanitizeContent } from './content/validate'
 import type { Tone } from './content/types'
@@ -129,6 +130,17 @@ function parseSubtopic(v: unknown): Subtopic | null {
   return out
 }
 
+const MATERIAL_KINDS = new Set<MaterialKind>(['document', 'presentation', 'pdf', 'image', 'video', 'audio', 'youtube', 'link'])
+
+function parseMaterials(v: unknown): MaterialRef[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  const out = v
+    .filter((m): m is MaterialRef => !!m && typeof m === 'object' && MATERIAL_KINDS.has((m as MaterialRef).kind) && typeof (m as MaterialRef).name === 'string')
+    .slice(0, 30)
+    .map((m) => ({ kind: m.kind, name: m.name.slice(0, 200) }))
+  return out.length ? out : undefined
+}
+
 function parseCourseV2(v: unknown): Course | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
@@ -136,8 +148,10 @@ function parseCourseV2(v: unknown): Course | null {
   const subtopics = c.subtopics.map(parseSubtopic).filter((s): s is Subtopic => s !== null)
   if (subtopics.length === 0) return null
   const course = c as unknown as Course
+  const materials = parseMaterials(c.materials)
   return {
     ...course,
+    materials,
     subtopics,
     progress: Math.max(0, Math.min(Math.floor(course.progress), subtopics.length)),
   }

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { buildCourse, type CourseBuildResult } from '../../lib/courseFactory'
+import { buildCourse, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
 import { daysFromToday, type DateKey } from '../../lib/dates'
 import { spring } from '../../lib/motion'
@@ -12,9 +12,12 @@ import { Generating } from './Generating'
 import { StepCheckType } from './StepCheckType'
 import { StepDate } from './StepDate'
 import { StepGrade } from './StepGrade'
+import { StepMaterials } from './StepMaterials'
 import { StepSubject } from './StepSubject'
+import { MAX_TOTAL_BYTES, needsGemini, type MaterialItem } from '../../lib/materials/types'
+import { useAppState } from '../../lib/store'
 
-const STEP_COUNT = 4
+const STEP_COUNT = 5
 
 interface Draft {
   title: string
@@ -24,9 +27,11 @@ interface Draft {
   checkType: CheckType | null
   date: DateKey | null
   hours: PrepHours | null
+  /** Файлы и ссылки с последнего шага */
+  materials: MaterialItem[]
 }
 
-const INITIAL: Draft = { title: '', notes: '', grade: 10, checkType: null, date: null, hours: null }
+const INITIAL: Draft = { title: '', notes: '', grade: 10, checkType: null, date: null, hours: null, materials: [] }
 
 const slide: Variants = {
   enter: (dir: number) => ({ x: dir > 0 ? '60%' : '-60%', opacity: 0 }),
@@ -44,6 +49,11 @@ function isStepValid(step: number, d: Draft): boolean {
       return d.checkType !== null
     case 3:
       return d.date !== null && (daysFromToday(d.date) !== 1 || d.hours !== null)
+    case 4:
+      return (
+        !d.materials.some((m) => m.status === 'reading') &&
+        d.materials.reduce((n, m) => n + (m.file?.size ?? 0), 0) <= MAX_TOTAL_BYTES
+      )
     default:
       return false
   }
@@ -62,7 +72,10 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   /** Запущенная сборка курса (Gemini или шаблон) */
   const [task, setTask] = useState<Promise<CourseBuildResult> | null>(null)
   const [usesAI, setUsesAI] = useState(false)
+  const [readsMaterials, setReadsMaterials] = useState(false)
+  const [stage, setStage] = useState<BuildStage | undefined>()
   const dialogRef = useRef<HTMLDivElement>(null)
+  const hasKey = Boolean(useAppState((s) => s.settings.apiKey))
 
   const update = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -76,7 +89,9 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     if (isLast) {
       if (!draft.date || !draft.checkType || generating) return
       const prepHours = daysFromToday(draft.date) === 1 ? draft.hours : null
-      setUsesAI(Boolean(getAppState().settings.apiKey))
+      const withKey = Boolean(getAppState().settings.apiKey)
+      setUsesAI(withKey)
+      setReadsMaterials(withKey && draft.materials.some(needsGemini))
       setTask(
         buildCourse({
           title: draft.title.trim().replace(/\s+/g, ' '),
@@ -85,7 +100,8 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
           examDate: draft.date,
           prepHours,
           notes: draft.notes.trim() || undefined,
-        }),
+          materials: draft.materials.filter((m) => m.status === 'ready'),
+        }, setStage),
       )
       setGenerating(true)
       return
@@ -104,23 +120,32 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     (result: CourseBuildResult) => {
       actions.addCourse(result.course)
       onCreated(result.course)
+      const n = result.skipped ?? 0
+      const skippedNote = n
+        ? result.noKey
+          ? ` Видео, фото и ссылки (${n}) читает только Gemini — добавь ключ в Настройках.`
+          : ` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')}${result.digestError ? `: ${result.digestError.toLowerCase()}` : ''}.`
+        : ''
+      const source = result.course.materials?.length ? 'твоим материалам' : 'твоему конспекту'
       if (result.mode === 'ai') {
         showToast({
           tone: 'success',
           title: 'Маршрут собран с Gemini',
-          text: result.course.fromNotes ? 'Подтемы, доска, тест и карточки — строго по твоему конспекту.' : 'Подтемы, доска и карточки — под твою тему и цель.',
+          text:
+            (result.course.fromNotes ? `Подтемы, доска, тест и карточки — строго по ${source}.` : 'Подтемы, доска и карточки — под твою тему и цель.') +
+            skippedNote,
         })
       } else {
         const how = result.course.fromNotes
-          ? 'Курс собран из твоего конспекта без ИИ: подтемы и задания — из его предложений.'
+          ? `Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`
           : result.notesTooShort
-            ? 'Конспект слишком короткий, поэтому курс собран по умному шаблону.'
+            ? 'Текста в материалах маловато, поэтому курс собран по умному шаблону.'
             : 'Курс собран по умному шаблону.'
         showToast({
           title: 'Демо-режим',
           text: result.noKey
-            ? `${how} С ключом Gemini в Настройках маршрут будет ещё точнее.`
-            : `${result.reason}. ${how}`,
+            ? `${how}${skippedNote || ' С ключом Gemini в Настройках маршрут будет ещё точнее.'}`
+            : `${result.reason}. ${how}${skippedNote}`,
         })
       }
     },
@@ -146,7 +171,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     }
     if (e.key !== 'Tab' || !dialogRef.current) return
     const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )
     if (focusables.length === 0) return
     const first = focusables[0]
@@ -241,7 +266,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
               animate={{ opacity: 1, scale: 1 }}
               transition={spring.soft}
             >
-              {task && <Generating title={draft.title.trim()} task={task} usesAI={usesAI} onDone={finish} />}
+              {task && <Generating title={draft.title.trim()} task={task} usesAI={usesAI} readsMaterials={readsMaterials} stage={stage} onDone={finish} />}
             </motion.div>
           ) : (
             <AnimatePresence mode="popLayout" custom={dir} initial={false}>
@@ -259,8 +284,6 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                   <StepSubject
                     value={draft.title}
                     onChange={(v) => update('title', v)}
-                    notes={draft.notes}
-                    onNotesChange={(v) => update('notes', v)}
                     onSubmit={goNext}
                   />
                 )}
@@ -274,6 +297,19 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                       setDraft((d) => ({ ...d, date: v, hours: daysFromToday(v) === 1 ? d.hours : null }))
                     }
                     onHoursChange={(v) => update('hours', v)}
+                  />
+                )}
+                {step === 4 && (
+                  <StepMaterials
+                    items={draft.materials}
+                    onAdd={(item) => setDraft((d) => ({ ...d, materials: [...d.materials, item] }))}
+                    onUpdate={(id, item) =>
+                      setDraft((d) => ({ ...d, materials: d.materials.map((m) => (m.id === id ? item : m)) }))
+                    }
+                    onRemove={(id) => setDraft((d) => ({ ...d, materials: d.materials.filter((m) => m.id !== id) }))}
+                    notes={draft.notes}
+                    onNotesChange={(v) => update('notes', v)}
+                    hasKey={hasKey}
                   />
                 )}
               </motion.div>
@@ -336,4 +372,12 @@ function IconButton({
       {children}
     </motion.button>
   )
+}
+
+function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
 }

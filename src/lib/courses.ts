@@ -1,3 +1,4 @@
+import type { MaterialRef } from './materials/types'
 import {
   ClipboardCheck,
   GraduationCap,
@@ -36,6 +37,8 @@ export interface Course {
   demo?: boolean
   /** Курс построен по конспекту пользователя */
   fromNotes?: boolean
+  /** Что ученик приложил к курсу (только список, без содержимого) */
+  materials?: MaterialRef[]
   createdAt: number
 }
 
