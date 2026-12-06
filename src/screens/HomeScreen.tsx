@@ -1,0 +1,160 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { Compass } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { EmptyState } from '../components/EmptyState'
+import { CoinPath } from '../components/home/CoinPath'
+import { LessonResult, type LessonResultData } from '../components/home/LessonResult'
+import { PathHeader } from '../components/home/PathHeader'
+import { SphereField } from '../components/home/SphereField'
+import { LessonScreen } from '../components/lesson/LessonScreen'
+import { emitHomeReceive } from '../lib/events'
+import { rise, spring } from '../lib/motion'
+import { playClick } from '../lib/sound'
+import { actions, selectActiveCourse, selectActiveCourseId, selectCourses, useAppState } from '../lib/store'
+
+interface HomeScreenProps {
+  onNewCourse: () => void
+}
+
+const XP_NEW = 25
+const XP_REPEAT = 10
+/** Пауза после «приземления» карточки, прежде чем монетка вжимается */
+const PRESS_DELAY_MS = 160
+/** Сколько монетка остаётся вжатой-голубой, прежде чем «остыть» и передать свечение */
+const PRESS_HOLD_MS = 420
+
+interface CoinRef {
+  courseId: string
+  index: number
+}
+
+interface OpenLesson extends CoinRef {
+  startedAt: number
+}
+
+export function HomeScreen({ onNewCourse }: HomeScreenProps) {
+  const courses = useAppState(selectCourses)
+  const activeId = useAppState(selectActiveCourseId)
+  const course = useAppState(selectActiveCourse)
+
+  const [lesson, setLesson] = useState<OpenLesson | null>(null)
+  const [result, setResult] = useState<LessonResultData | null>(null)
+  const [pressing, setPressing] = useState<CoinRef | null>(null)
+  /** Монетка, которую нужно вжать после полёта карточки (только если это была текущая подтема) */
+  const finishing = useRef<CoinRef | null>(null)
+  /** Завершение уже «приземлилось», но ещё не записано в прогресс */
+  const pendingComplete = useRef<CoinRef | null>(null)
+  const timers = useRef<number[]>([])
+
+  // Если экран уйдёт посреди анимации вжатия — прогресс всё равно сохранится.
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout)
+      const p = pendingComplete.current
+      if (p) actions.completeSubtopic(p.courseId, p.index)
+    },
+    [],
+  )
+
+  const select = useCallback((id: string) => actions.setActiveCourse(id), [])
+
+  // Монетка (текущая или пройденная) → урок
+  const openCoin = useCallback(
+    (index: number) => {
+      if (pressing || !course) return
+      setLesson({ courseId: course.id, index, startedAt: Date.now() })
+    },
+    [pressing, course],
+  )
+
+  const closeLesson = useCallback(() => setLesson(null), [])
+
+  const lessonCourse = lesson ? courses.find((c) => c.id === lesson.courseId) ?? null : null
+
+  // 1. Все карточки «Знаю!» → статистика + карточка итогов
+  const completeLesson = useCallback(
+    (knownKeys: string[]) => {
+      if (!lesson || !lessonCourse) return
+      const isCurrent = lesson.index === lessonCourse.progress
+      const minutes = Math.max(1, Math.round((Date.now() - lesson.startedAt) / 60_000))
+      const xp = isCurrent ? XP_NEW : XP_REPEAT
+      actions.recordLesson({ minutes, xp, learnedKeys: knownKeys })
+      finishing.current = isCurrent ? { courseId: lesson.courseId, index: lesson.index } : null
+      setLesson(null)
+      setResult({ subtopicTitle: lessonCourse.subtopics[lesson.index].title, minutes, xp })
+    },
+    [lesson, lessonCourse],
+  )
+
+  // 2. Карточка долетела до «Главной» → 3. монетка вжимается со щелчком → 4. свечение переезжает дальше
+  const onLanded = useCallback(() => {
+    setResult(null)
+    emitHomeReceive()
+    const target = finishing.current
+    finishing.current = null
+    if (!target) return
+    pendingComplete.current = target
+
+    timers.current.push(
+      window.setTimeout(() => {
+        setPressing(target)
+        playClick()
+        timers.current.push(
+          window.setTimeout(() => {
+            pendingComplete.current = null
+            actions.completeSubtopic(target.courseId, target.index)
+            setPressing(null)
+          }, PRESS_HOLD_MS),
+        )
+      }, PRESS_DELAY_MS),
+    )
+  }, [])
+
+  const pressingIndex = pressing && course && pressing.courseId === course.id ? pressing.index : null
+
+  return (
+    <div className="md:grid md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
+      <motion.div variants={rise} className="md:sticky md:top-[88px]">
+        <SphereField courses={courses} activeId={activeId} onSelect={select} onNew={onNewCourse} />
+      </motion.div>
+
+      <motion.section variants={rise} className="mt-6 md:mt-2" aria-live="polite">
+        <div className="mx-auto max-w-md">
+          {course ? (
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={course.id}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={spring.soft}
+              >
+                <PathHeader course={course} />
+                <CoinPath course={course} pressingIndex={pressingIndex} onOpen={openCoin} />
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <EmptyState
+              icon={Compass}
+              title="Здесь появится твой путь"
+              description="Создай первый курс — и мы проложим маршрут из коротких лёгких уроков."
+            />
+          )}
+        </div>
+      </motion.section>
+
+      <AnimatePresence>
+        {lesson && lessonCourse && (
+          <LessonScreen
+            key={`${lesson.courseId}-${lesson.index}-${lesson.startedAt}`}
+            course={lessonCourse}
+            index={lesson.index}
+            onClose={closeLesson}
+            onComplete={completeLesson}
+          />
+        )}
+      </AnimatePresence>
+      <LessonResult result={result} onLanded={onLanded} />
+    </div>
+  )
+}

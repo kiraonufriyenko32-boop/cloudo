@@ -1,0 +1,138 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { CircleCheck, Dumbbell, PartyPopper } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Button } from '../components/Button'
+import { EmptyState } from '../components/EmptyState'
+import { ScreenTitle } from '../components/ScreenTitle'
+import { Flashcards, type DeckCard } from '../components/lesson/Flashcards'
+import { rise, spring } from '../lib/motion'
+import { playSuccess } from '../lib/sound'
+import { actions, selectMistakes, useAppState, type Mistake } from '../lib/store'
+
+export function MistakesScreen() {
+  const mistakes = useAppState(selectMistakes)
+  const [training, setTraining] = useState<Mistake[] | null>(null)
+
+  return (
+    <>
+      <ScreenTitle eyebrow="Повторение" title="Разбор ошибок" />
+
+      {mistakes.length === 0 ? (
+        <EmptyState
+          icon={CircleCheck}
+          title="Ошибок нет — ты идёшь идеально!"
+          description="Карточки, на которых нажмёшь «Повторить», появятся здесь — и мы их спокойно отработаем."
+        />
+      ) : (
+        <>
+          <motion.div variants={rise} className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[15px] font-bold text-ink-muted">
+              {mistakes.length} {plural(mistakes.length, 'сложная карточка', 'сложные карточки', 'сложных карточек')}
+            </p>
+            <Button onClick={() => setTraining([...mistakes])} className="w-full sm:w-auto">
+              <Dumbbell className="h-5 w-5" strokeWidth={2.6} />
+              Отработать ошибки
+            </Button>
+          </motion.div>
+
+          <motion.ul variants={rise} className="mt-5 space-y-3">
+            <AnimatePresence initial={false}>
+              {mistakes.map((m) => (
+                <motion.li
+                  key={m.key}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
+                  transition={spring.soft}
+                  className="rounded-3xl border-2 border-cloud-soft bg-white p-4"
+                >
+                  <p className="truncate text-[13px] font-extrabold text-rose-500">
+                    {m.subtopicTitle} <span className="font-semibold text-ink-faint">· {m.courseTitle}</span>
+                  </p>
+                  <p className="mt-1 text-base font-extrabold leading-snug text-ink">{m.q}</p>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </motion.ul>
+        </>
+      )}
+
+      <AnimatePresence>
+        {training && <Trainer key="trainer" items={training} onClose={() => setTraining(null)} />}
+      </AnimatePresence>
+    </>
+  )
+}
+
+/** Мини-тренировка: «Знаю!» убирает карточку из ошибок, «Повторить» — оставляет и возвращает в конец колоды. */
+function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) {
+  const deck = useMemo<DeckCard[]>(
+    () => items.map((m) => ({ key: m.key, q: m.q, a: m.a, caption: `${m.subtopicTitle} · ${m.courseTitle}` })),
+    [items],
+  )
+  const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  const onKnow = useCallback((card: DeckCard) => actions.resolveMistake(card.key), [])
+  const onRetry = useCallback(() => undefined, [])
+  const onDone = useCallback(() => {
+    playSuccess()
+    setDone(true)
+  }, [])
+
+  return createPortal(
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Отработка ошибок"
+      className="fixed inset-0 z-50 bg-white"
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 24 }}
+      transition={spring.soft}
+    >
+      {done ? (
+        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+          <motion.span
+            className="grid h-20 w-20 place-items-center rounded-full bg-cloud-soft"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={spring.bouncy}
+          >
+            <PartyPopper className="h-9 w-9 text-cloud-deep" strokeWidth={2.2} />
+          </motion.span>
+          <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">Ошибки отработаны!</h2>
+          <p className="mt-2 max-w-[32ch] text-[15px] text-ink-muted">
+            Все карточки из этой тренировки теперь в копилке выученных.
+          </p>
+          <Button className="mt-8 w-full max-w-xs" onClick={onClose}>
+            Готово
+          </Button>
+        </div>
+      ) : (
+        <Flashcards cards={deck} title="Отработка ошибок" onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
+      )}
+    </motion.div>,
+    document.body,
+  )
+}
+
+function plural(n: number, one: string, few: string, many: string) {
+  const m10 = n % 10
+  const m100 = n % 100
+  if (m10 === 1 && m100 !== 11) return one
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few
+  return many
+}

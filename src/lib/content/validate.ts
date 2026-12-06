@@ -1,0 +1,148 @@
+import { clozeAnswers } from './build'
+import { BOARD_H, BOARD_W, type BoardStep, type ClozeTask, type Flashcard, type QuizQuestion, type Shape, type ShapeColor, type ShapeKind, type SubtopicContent } from './types'
+
+/**
+ * Проверка и «санитайзинг» контента урока. Одни и те же правила для localStorage и для ответа Gemini:
+ * всё, что не прошло проверку, отбрасывается, числа зажимаются в границы холста, строки обрезаются.
+ */
+
+const KINDS = new Set<ShapeKind>(['circle', 'ellipse', 'rect', 'line', 'arrow', 'curve', 'arc', 'text', 'dot'])
+const COLORS = new Set<ShapeColor>(['sky', 'deep', 'ink', 'muted', 'coral', 'mint', 'amber'])
+
+type Raw = Record<string, unknown>
+
+const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+const str = (v: unknown, max: number): string | undefined => {
+  if (typeof v !== 'string') return undefined
+  const s = v.replace(/\s+/g, ' ').trim()
+  return s ? s.slice(0, max) : undefined
+}
+const strList = (v: unknown, maxItems: number, maxLen: number): string[] =>
+  Array.isArray(v) ? v.map((x) => str(x, maxLen)).filter((x): x is string => !!x).slice(0, maxItems) : []
+
+export function sanitizeShape(v: unknown): Shape | null {
+  if (!v || typeof v !== 'object') return null
+  const s = v as Raw
+  const kind = s.kind as ShapeKind
+  if (!KINDS.has(kind)) return null
+  const x = num(s.x)
+  const y = num(s.y)
+  if (x === undefined || y === undefined) return null
+
+  const out: Shape = { kind, x: clamp(x, 0, BOARD_W), y: clamp(y, 0, BOARD_H) }
+  const x2 = num(s.x2)
+  const y2 = num(s.y2)
+  const w = num(s.w)
+  const h = num(s.h)
+  const r = num(s.r)
+  if (x2 !== undefined) out.x2 = clamp(x2, 0, BOARD_W)
+  if (y2 !== undefined) out.y2 = clamp(y2, 0, BOARD_H)
+  if (w !== undefined) out.w = clamp(Math.abs(w), 1, BOARD_W)
+  if (h !== undefined) out.h = clamp(Math.abs(h), 1, BOARD_H)
+  if (r !== undefined) out.r = clamp(r, -160, 160)
+  if (COLORS.has(s.color as ShapeColor)) out.color = s.color as ShapeColor
+  if (s.fill === true) out.fill = true
+
+  switch (kind) {
+    case 'circle':
+      if (out.r === undefined || out.r <= 0) return null
+      break
+    case 'ellipse':
+    case 'rect':
+      if (out.w === undefined || out.h === undefined) return null
+      break
+    case 'line':
+    case 'arrow':
+    case 'curve':
+    case 'arc':
+      if (out.x2 === undefined || out.y2 === undefined) return null
+      break
+    case 'text': {
+      const text = str(s.text, 28)
+      if (!text) return null
+      out.text = text
+      break
+    }
+  }
+  return out
+}
+
+function sanitizeStep(v: unknown): BoardStep | null {
+  if (!v || typeof v !== 'object') return null
+  const s = v as Raw
+  const title = str(s.title, 80)
+  const tutor = str(s.tutor, 900)
+  const gossip = str(s.gossip, 900)
+  if (!title || !tutor || !gossip) return null
+  const shapes = Array.isArray(s.shapes)
+    ? s.shapes.map(sanitizeShape).filter((x): x is Shape => x !== null).slice(0, 18)
+    : []
+  return {
+    title,
+    tutor,
+    gossip,
+    tutorNotes: strList(s.tutorNotes, 3, 90),
+    gossipNotes: strList(s.gossipNotes, 3, 90),
+    shapes,
+  }
+}
+
+function sanitizeCard(v: unknown, i: number, idPrefix: string): Flashcard | null {
+  if (!v || typeof v !== 'object') return null
+  const c = v as Raw
+  const q = str(c.q, 220)
+  const a = str(c.a, 400)
+  if (!q || !a) return null
+  const id = typeof c.id === 'string' && c.id ? c.id.slice(0, 80) : `${idPrefix}#${i}`
+  return { id, q, a }
+}
+
+function sanitizeQuiz(v: unknown, i: number, idPrefix: string): QuizQuestion | null {
+  if (!v || typeof v !== 'object') return null
+  const c = v as Raw
+  const q = str(c.q, 240)
+  const why = str(c.why, 400)
+  const trap = str(c.trap, 400) ?? 'Перечитай вопрос: в неверных вариантах спрятана похожая, но другая идея.'
+  const options = Array.isArray(c.options) ? c.options.map((o) => str(o, 140)) : []
+  const correct = num(c.correct)
+  if (!q || !why || options.length !== 4 || options.some((o) => !o) || correct === undefined) return null
+  const idx = Math.round(correct)
+  if (idx < 0 || idx > 3 || new Set(options.map((o) => o!.toLowerCase())).size !== 4) return null
+  const id = typeof c.id === 'string' && c.id ? c.id.slice(0, 80) : `${idPrefix}#q${i}`
+  return { id, q, options: options as string[], correct: idx, why, trap }
+}
+
+function sanitizeCloze(v: unknown, i: number, idPrefix: string): ClozeTask | null {
+  if (!v || typeof v !== 'object') return null
+  const c = v as Raw
+  const text = typeof c.text === 'string' ? c.text.replace(/\s+/g, ' ').trim().slice(0, 320) : ''
+  const answers = clozeAnswers(text)
+  if (answers.length < 1 || answers.length > 3 || answers.some((a) => !a || a.length > 40)) return null
+  const lower = new Set(answers.map((a) => a.toLowerCase()))
+  const distractors = strList(c.distractors, 4, 40).filter((d) => !lower.has(d.toLowerCase()))
+  const id = typeof c.id === 'string' && c.id ? c.id.slice(0, 80) : `${idPrefix}#c${i}`
+  return { id, text, distractors }
+}
+
+/** null — если контент непригоден (нет хотя бы 2 шагов доски и 3 карточек). */
+export function sanitizeContent(v: unknown, idPrefix: string): SubtopicContent | null {
+  if (!v || typeof v !== 'object') return null
+  const c = v as Raw
+  const steps = Array.isArray(c.steps) ? c.steps.map(sanitizeStep).filter((x): x is BoardStep => x !== null).slice(0, 5) : []
+  const cards = Array.isArray(c.cards)
+    ? c.cards.map((x, i) => sanitizeCard(x, i, idPrefix)).filter((x): x is Flashcard => x !== null).slice(0, 6)
+    : []
+  if (steps.length < 2 || cards.length < 3) return null
+  const out: SubtopicContent = { steps, cards }
+  const quiz = Array.isArray(c.quiz)
+    ? c.quiz.map((x, i) => sanitizeQuiz(x, i, idPrefix)).filter((x): x is QuizQuestion => x !== null).slice(0, 5)
+    : []
+  const practice = Array.isArray(c.practice)
+    ? c.practice.map((x, i) => sanitizeCloze(x, i, idPrefix)).filter((x): x is ClozeTask => x !== null).slice(0, 4)
+    : []
+  // Неполные этапы не сохраняем — их аккуратно доберёт ensureFull из материала подтемы.
+  if (quiz.length >= 2) out.quiz = quiz
+  if (practice.length >= 1) out.practice = practice
+  return out
+}

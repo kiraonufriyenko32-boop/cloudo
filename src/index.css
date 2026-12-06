@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply min-h-full bg-white;
+  }
+
+  body {
+    @apply font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-cloud-accent ring-offset-2 ring-offset-white;
+  }
+}
+
+/* Слайдер оценки: толстая мягкая дорожка + крупный белый «камешек» */
+@layer components {
+  .cloud-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .cloud-range:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .cloud-range::-webkit-slider-runnable-track {
+    height: 12px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, #38bdf8 var(--fill), #e0f2fe var(--fill));
+  }
+  .cloud-range::-moz-range-track {
+    height: 12px;
+    border-radius: 9999px;
+    background: #e0f2fe;
+  }
+  .cloud-range::-moz-range-progress {
+    height: 12px;
+    border-radius: 9999px;
+    background: #38bdf8;
+  }
+  .cloud-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -8px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 3px solid #38bdf8;
+    box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+    transition: transform 0.15s ease;
+  }
+  .cloud-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 3px solid #38bdf8;
+    box-shadow: 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+  }
+  .cloud-range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  .cloud-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px #e0f2fe, 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+  }
+  .cloud-range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px #e0f2fe;
+  }
+}
+
+/* Левитация сфер, свечение активной монетки — только transform/opacity, чтобы не нагружать отрисовку */
+@layer utilities {
+  .anim-float {
+    animation: cloud-float var(--float-dur, 4.5s) ease-in-out var(--float-delay, 0s) infinite;
+    will-change: transform;
+  }
+  .anim-bob {
+    animation: cloud-bob 3s ease-in-out infinite;
+  }
+  .anim-glow {
+    animation: cloud-glow 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) var(--glow-delay, 0s) infinite;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes cloud-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes cloud-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes cloud-glow {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float,
+  .anim-bob,
+  .anim-glow {
+    animation: none;
+  }
+}
+
+/* Бумага доски: едва заметная точечная сетка */
+@layer components {
+  .board-paper {
+    background-color: #ffffff;
+    background-image: radial-gradient(circle, rgba(56, 189, 248, 0.18) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+}
+
+/* 3D-карточка: две стороны в одном пространстве, задняя повёрнута на 180° */
+@layer components {
+  .flip-card {
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+  }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+}
