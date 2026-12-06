@@ -431,38 +431,27 @@ const DIGEST_PROMPT = (title: string, links: string[]) =>
     ...(links.length ? ['', 'Ссылки:', ...links] : []),
   ].join('\n')
 
-/**
- * Пересказать материалы, которые браузер прочитать не может (видео, аудио, фото, сканы, YouTube, сайты).
- * Возвращает текст-конспект. Бросает GeminiError.
- */
-export async function digestMaterials(items: MaterialItem[], title: string, apiKey: string): Promise<string> {
-  const key = apiKey.trim()
-  if (!key) throw new GeminiError('no-key')
+export interface DigestResult {
+  /** Конспект по всем материалам, которые удалось изучить */
+  text: string
+  /** Сколько материалов изучить не удалось */
+  failed: number
+  /** Первая ошибка — для подсказки ученику */
+  error?: GeminiError
+}
 
-  const parts: Record<string, unknown>[] = []
-  const links: string[] = []
-  for (const m of items) {
-    if (m.kind === 'youtube' && m.url) parts.push({ fileData: { fileUri: m.url, mimeType: 'video/*' } })
-    else if (m.kind === 'link' && m.url) links.push(m.url)
-    else if (m.file) {
-      parts.push({ inlineData: { mimeType: m.mime || m.file.type || DEFAULT_MIME[m.kind] || 'application/octet-stream', data: await fileToBase64(m.file) } })
-    }
-  }
-  if (parts.length === 0 && links.length === 0) return ''
-  parts.push({ text: DIGEST_PROMPT(title, links) })
-
+/** Один запрос «посмотри материалы и напиши конспект». */
+async function digestPart(parts: Record<string, unknown>[], links: string[], title: string, key: string): Promise<string> {
+  const body = (withTools: boolean) =>
+    JSON.stringify({
+      contents: [{ role: 'user', parts: [...parts, { text: DIGEST_PROMPT(title, links) }] }],
+      ...(withTools ? { tools: [{ url_context: {} }] } : {}),
+      generationConfig: { temperature: 0.3, maxOutputTokens: 16384 },
+    })
   const send = async (withTools: boolean) => {
     const res = await callModel(
       ':generateContent',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          ...(withTools ? { tools: [{ url_context: {} }] } : {}),
-          generationConfig: { temperature: 0.3, maxOutputTokens: 16384 },
-        }),
-      },
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: body(withTools) },
       DIGEST_TIMEOUT_MS,
     )
     let text = ''
@@ -472,15 +461,65 @@ export async function digestMaterials(items: MaterialItem[], title: string, apiK
     } catch {
       throw new GeminiError('bad-response')
     }
+    if (!text.trim()) throw new GeminiError('bad-response')
     return text.trim()
   }
-
   if (links.length === 0) return send(false)
   try {
     return await send(true)
   } catch (e) {
-    // Если инструмент чтения ссылок недоступен — пробуем без него (YouTube и файлы всё равно прочитаются).
+    // Инструмент чтения ссылок недоступен — пробуем без него.
     if (e instanceof GeminiError && (e.kind === 'bad-response' || e.kind === 'server')) return send(false)
     throw e
   }
+}
+
+/**
+ * Изучить материалы, которые браузер прочитать не может (видео, аудио, фото, сканы, YouTube, сайты),
+ * и написать по ним конспект. Gemini принимает только одно видео YouTube на запрос, поэтому
+ * каждое видео идёт отдельным запросом (параллельно), а файлы и ссылки — одним общим.
+ * Неудача одного материала не ломает остальные. Бросает GeminiError, только если не вышло ничего.
+ */
+export async function digestMaterials(items: MaterialItem[], title: string, apiKey: string): Promise<DigestResult> {
+  const key = apiKey.trim()
+  if (!key) throw new GeminiError('no-key')
+
+  const jobs: { count: number; run: () => Promise<string> }[] = []
+  for (const m of items) {
+    if (m.kind === 'youtube' && m.url) {
+      const url = m.url
+      jobs.push({ count: 1, run: () => digestPart([{ fileData: { fileUri: url } }], [], title, key) })
+    }
+  }
+  const files = items.filter((m) => m.kind !== 'youtube' && m.kind !== 'link' && m.file)
+  const links = items.filter((m) => m.kind === 'link' && m.url).map((m) => m.url!)
+  if (files.length || links.length) {
+    jobs.push({
+      count: files.length + links.length,
+      run: async () => {
+        const parts: Record<string, unknown>[] = []
+        for (const m of files) {
+          parts.push({
+            inlineData: { mimeType: m.mime || m.file!.type || DEFAULT_MIME[m.kind] || 'application/octet-stream', data: await fileToBase64(m.file!) },
+          })
+        }
+        return digestPart(parts, links, title, key)
+      },
+    })
+  }
+  if (jobs.length === 0) return { text: '', failed: 0 }
+
+  const results = await Promise.allSettled(jobs.map((j) => j.run()))
+  const texts: string[] = []
+  let failed = 0
+  let error: GeminiError | undefined
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') texts.push(r.value)
+    else {
+      failed += jobs[i].count
+      error ??= r.reason instanceof GeminiError ? r.reason : new GeminiError('bad-response')
+    }
+  })
+  if (texts.length === 0) throw error ?? new GeminiError('bad-response')
+  return { text: texts.join('\n\n'), failed, error }
 }

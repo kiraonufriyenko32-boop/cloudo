@@ -124,7 +124,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
       const skippedNote = n
         ? result.noKey
           ? ` Видео, фото и ссылки (${n}) читает только Gemini — добавь ключ в Настройках.`
-          : ` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')}${result.digestError ? `: ${result.digestError.toLowerCase()}` : ''}.`
+          : ` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')} — проверь, что видео на YouTube публичные, а сайты открываются без входа.`
         : ''
       const source = result.course.materials?.length ? 'твоим материалам' : 'твоему конспекту'
       if (result.mode === 'ai') {

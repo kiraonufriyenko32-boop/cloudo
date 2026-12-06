@@ -96,10 +96,10 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
     onStage?.('materials')
     try {
       const digest = await digestMaterials(geminiItems, draft.title, apiKey)
-      if (digest) {
-        notes = [localText, digest].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
-        hasNotes = true
-      } else skipped = geminiItems.length
+      notes = [localText, digest.text].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
+      hasNotes = true
+      skipped = digest.failed
+      if (digest.error) digestError = describeGeminiError(digest.error)
     } catch (e) {
       skipped = geminiItems.length
       digestError = describeGeminiError(e)
