@@ -20,9 +20,14 @@ export const GEMINI_MODEL = GEMINI_MODELS[0]
 /** Последняя модель, которая ответила успешно — с неё и начинаем следующий запрос. */
 let workingModel: string = GEMINI_MODEL
 const API = 'https://generativelanguage.googleapis.com/v1beta/models'
-const GENERATE_TIMEOUT_MS = 90_000
-const CHECK_TIMEOUT_MS = 15_000
-const DIGEST_TIMEOUT_MS = 150_000
+// Модели Gemini 3.x «думают» перед ответом, поэтому таймауты с запасом:
+// большой курс в JSON может собираться несколько минут.
+const GENERATE_TIMEOUT_MS = 240_000
+const CHECK_TIMEOUT_MS = 45_000
+const TUTOR_TIMEOUT_MS = 60_000
+const DIGEST_TIMEOUT_MS = 300_000
+/** Короткое «размышление» для быстрых запросов (проверка ключа, чат). Поддерживают 3.8 и 3.5 Flash. */
+const FAST_THINKING = { thinkingLevel: 'low' }
 /** Сколько текста материалов уходит в промпт курса */
 export const NOTES_PROMPT_MAX = 30_000
 
@@ -311,7 +316,8 @@ export async function generateCourse(req: CourseRequest, apiKey: string): Promis
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
           temperature: 0.7,
-          maxOutputTokens: 32768,
+          // В лимит входят и токены «размышления» модели — с запасом, чтобы JSON не оборвался.
+          maxOutputTokens: 65536,
         },
       }),
     },
@@ -370,7 +376,7 @@ export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: 'Відповідай одним словом: так' }] }],
-          generationConfig: { maxOutputTokens: 256 },
+          generationConfig: { maxOutputTokens: 512, thinkingConfig: FAST_THINKING },
         }),
       },
       CHECK_TIMEOUT_MS,
@@ -386,7 +392,7 @@ export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
 /** Текст ошибки для человека: как его прислал Google, а если ответа не было — причина со стороны сети. */
 export function googleErrorText(e: GeminiError): string {
   if (e.googleMessage) return `${e.googleStatus ? `${e.googleStatus}: ` : ''}${e.googleMessage}`
-  if (e.kind === 'timeout') return 'Google API не ответил за 15 секунд.'
+  if (e.kind === 'timeout') return 'Google API не ответил вовремя. Проверь интернет и попробуй ещё раз.'
   if (e.kind === 'network') return `Нет связи с Google API${e.message && e.message !== 'network' ? ` (${e.message})` : ''}.`
   return describeGeminiError(e)
 }
@@ -445,10 +451,10 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
           ],
         },
         contents,
-        generationConfig: { temperature: 0.6, maxOutputTokens: 800 },
+        generationConfig: { temperature: 0.6, maxOutputTokens: 2048, thinkingConfig: FAST_THINKING },
       }),
     },
-    30_000,
+    TUTOR_TIMEOUT_MS,
   )
   try {
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }

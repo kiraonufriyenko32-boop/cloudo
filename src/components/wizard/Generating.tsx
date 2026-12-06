@@ -145,7 +145,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
               {readsMaterials && stage !== 'course'
                 ? 'Gemini смотрит видео и читает материалы — с большими файлами это может занять пару минут.'
-                : 'Gemini пишет объяснения и карточки под твою тему — это может занять до минуты.'}
+                : 'Gemini пишет объяснения и карточки под твою тему — обычно это 1–3 минуты.'}
             </motion.p>
           )}
         </AnimatePresence>

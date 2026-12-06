@@ -264,6 +264,17 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
 
       <div className="mt-3 min-h-[20px]" aria-live="polite">
         <AnimatePresence mode="wait">
+          {checking && (
+            <motion.p
+              key="checking"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="text-[14px] font-bold leading-snug text-ink-muted"
+            >
+              Отправляю тестовый запрос в Gemini — это может занять до 30 секунд…
+            </motion.p>
+          )}
           {message && (
             <motion.p
               key={`${status?.kind}-${message.text}`}
