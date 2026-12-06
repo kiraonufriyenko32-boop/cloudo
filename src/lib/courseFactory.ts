@@ -1,5 +1,5 @@
 import { courseFromNotes, notesUsable } from './content/fromNotes'
-import { newId, type CheckType, type Course, type PrepHours } from './courses'
+import { newId, splitTitle, type CheckType, type Course, type PrepHours } from './courses'
 import type { DateKey } from './dates'
 import { describeGeminiError, digestMaterials, generateCourse, GeminiError, NOTES_PROMPT_MAX } from './gemini'
 import { needsGemini, usableOffline, type MaterialItem } from './materials/types'
@@ -69,7 +69,7 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
 
   /** Курс без ИИ: из конспекта, если получилось, иначе по шаблону. */
   const offline = (extra: Partial<CourseBuildResult>): CourseBuildResult => {
-    const fromNotes = hasNotes && notesUsable(notes) ? courseFromNotes(notes, template.length, id) : null
+    const fromNotes = hasNotes && notesUsable(notes) ? courseFromNotes(notes, template.length, id, splitTitle(draft.title).topic ?? draft.title) : null
     if (fromNotes) {
       return {
         course: { ...base, fromNotes: true, subtopics: fromNotes.map((s) => ({ id: newId(), title: s.title, content: s.content })) },
@@ -119,6 +119,7 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
       course: {
         ...base,
         fromNotes: hasNotes || undefined,
+        generatedBy: 'gemini',
         subtopics: generated.map((g) => ({ id: newId(), title: g.title, content: g.content })),
       },
       mode: 'ai',

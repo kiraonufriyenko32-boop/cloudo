@@ -1,11 +1,12 @@
 import { sanitizeContent } from './content/validate'
 import type { BoardStep, SubtopicContent, Tone } from './content/types'
-import { checkTypeLabel, type CheckType, type PrepHours } from './courses'
-import { daysFromToday, formatLong, type DateKey } from './dates'
+import { type CheckType, type PrepHours } from './courses'
+import { daysFromToday, fromKey, type DateKey } from './dates'
 import type { MaterialItem, MaterialKind } from './materials/types'
 
 /**
- * Генерация курса через Gemini REST API (gemini-2.5-flash) со строгой JSON-схемой ответа.
+ * Генерация курса через Gemini REST API (актуальная Flash-модель) со строгой JSON-схемой ответа.
+ * Весь учебный контент Gemini пишет строго на украинском — это жёсткое правило в каждом промпте.
  * Любая ошибка превращается в понятный GeminiError — вызывающий код уходит в демо-режим.
  */
 
@@ -29,6 +30,9 @@ export type GeminiErrorKind = 'no-key' | 'auth' | 'quota' | 'network' | 'timeout
 
 export class GeminiError extends Error {
   kind: GeminiErrorKind
+  /** Код и текст ошибки ровно так, как их вернул Google API */
+  googleStatus?: string
+  googleMessage?: string
   constructor(kind: GeminiErrorKind, message?: string) {
     super(message ?? kind)
     this.kind = kind
@@ -156,55 +160,78 @@ const RESPONSE_SCHEMA = {
   required: ['subtopics'],
 }
 
+/** Жёсткое правило языка — одинаковое для курса, конспекта материалов и репетитора. */
+export const UKRAINIAN_RULE =
+  'ЖОРСТКЕ ПРАВИЛО МОВИ: увесь навчальний контент — назви підтем і кроків, пояснення, визначення, терміни, ' +
+  'підписи на схемах, нотатки на полях, флеш-картки, запитання й варіанти тесту, завдання з пропусками та відповіді — ' +
+  'пиши ВИКЛЮЧНО українською мовою (українська шкільна термінологія). Жодного слова російською, навіть якщо тема ' +
+  'чи матеріали учня написані російською — перекладай українською. Власні назви та формули залишай як є.'
+
 function buildPrompt(req: CourseRequest): string {
   const days = Math.max(1, daysFromToday(req.examDate))
-  const hours = req.prepHours ? (req.prepHours === 4 ? '4 и больше часов' : `${req.prepHours} ч`) : null
+  const hours = req.prepHours ? (req.prepHours === 4 ? '4 і більше годин' : `${req.prepHours} год`) : null
   const depth =
     req.targetGrade >= 10
-      ? 'Ученик метит на высокий балл: объясняй глубоко, с тонкостями и типичными ловушками.'
+      ? 'Учень цілиться на високий бал: пояснюй глибоко, з тонкощами і типовими пастками.'
       : req.targetGrade >= 7
-        ? 'Ученик хочет уверенный средний-высокий балл: чётко, по делу, ключевые факты и примеры.'
-        : 'Ученику важно понять базу: только самое главное, простыми словами, без перегруза.'
+        ? 'Учень хоче впевнений середній-високий бал: чітко, по суті, ключові факти і приклади.'
+        : 'Учневі важливо зрозуміти базу: тільки найголовніше, простими словами, без перевантаження.'
+  const check = CHECK_UK[req.checkType]
 
   return [
-    'Ты — методист образовательного приложения Cloudo. Составь учебный маршрут на русском языке.',
+    'Ти — методист освітнього застосунку Cloudo. Склади навчальний маршрут для українського школяра.',
+    UKRAINIAN_RULE,
     '',
     `Тема: «${req.title}».`,
-    `Проверка: ${checkTypeLabel(req.checkType)}, ${formatLong(req.examDate)} (через ${days} дн.).${hours ? ` Времени на подготовку: ${hours}.` : ''}`,
-    `Цель: ${req.targetGrade} из 12. ${depth}`,
+    `Перевірка: ${check}, ${new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(fromKey(req.examDate))} (через ${days} дн.).${hours ? ` Часу на підготовку: ${hours}.` : ''}`,
+    `Мета: ${req.targetGrade} з 12. ${depth}`,
     '',
-    `Сделай ровно ${req.count} подтем в логичном порядке. Последняя подтема — итоговое повторение в формате «${checkTypeLabel(req.checkType)}».`,
-    'Для каждой подтемы:',
-    '- title — короткое название (2–5 слов);',
-    '- steps — 3 шага объяснения для интерактивной доски (можно 4, если тема сложная). В каждом шаге:',
-    '  • title — заголовок шага (до 6 слов);',
-    '  • tutor — объяснение «дружелюбного репетитора»: понятно, структурно, по делу, 2–4 предложения;',
-    '  • gossip — то же содержание «на мемах и сплетнях»: живо, с юмором, как подруга пересказывает простыми словами, 2–4 предложения, без грубостей и эмодзи;',
-    '  • tutorNotes и gossipNotes — по 1–2 коротких рукописных заметки на полях (до 40 символов);',
-    '  • shapes — 5–12 простых SVG-примитивов, которые вместе рисуют наглядную схему к шагу.',
-    '- cards — 4–5 флеш-карт: q — вопрос, a — короткий точный ответ.',
-    '- quiz — 3–4 вопроса мини-теста: q — вопрос, options — ровно 4 разных варианта, correct — индекс правильного (0–3, ставь правильный на разные позиции), why — почему ответ верный (1–2 предложения), trap — в чём ловушка самого коварного неверного варианта.',
-    '- practice — 2–3 задания «Собери мысль»: text — одно-два предложения-правила, где 1–2 ключевых слова взяты в двойные квадратные скобки, например «Клетки открыл [[Гук]] в [[1665]] году»; distractors — 2 правдоподобных лишних слова той же формы.',
+    `Зроби рівно ${req.count} підтем у логічному порядку. Остання підтема — підсумкове повторення у форматі «${check}».`,
+    'Для кожної підтеми:',
+    '- title — коротка назва (2–5 слів);',
+    '- steps — 3 кроки пояснення для інтерактивної дошки (можна 4, якщо тема складна). У кожному кроці:',
+    '  • title — заголовок кроку (до 6 слів);',
+    '  • tutor — пояснення «доброзичливого репетитора»: 2–4 ЦІЛИХ закінчених речення, зрозуміло, структуровано, по суті. Ніколи не обривай речення;',
+    '  • gossip — той самий зміст «на мемах і плітках»: жваво, з гумором, як подруга переказує простими словами, 2–4 цілих речення, без грубощів і емодзі;',
+    '  • tutorNotes і gossipNotes — ключове: 2–3 ЗАКІНЧЕНІ факти або формули (кожен — окреме коротке речення до 90 символів).',
+    '    Приклад для теми про воду: «0°C — температура плавлення і замерзання води», «100°C — температура кипіння води за нормального тиску».',
+    '    НЕ пиши окремі вирвані слова на кшталт «ключове: температуру»;',
+    '  • shapes — 5–12 простих SVG-примітивів, які разом малюють наочну схему до кроку.',
+    '- cards — 4–5 флеш-карток: q — запитання, a — коротка точна відповідь цілим реченням.',
+    '- quiz — 3–4 запитання міні-тесту: q — запитання, options — рівно 4 різні варіанти, correct — індекс правильного (0–3, став правильний на різні позиції), why — чому відповідь правильна (1–2 речення), trap — у чому пастка найпідступнішого неправильного варіанта.',
+    '- practice — 2–3 завдання «Збери думку»: text — одне-два речення-правила, де 1–2 ключові слова взяті в подвійні квадратні дужки, наприклад «Клітину відкрив [[Гук]] у [[1665]] році»; distractors — 2 правдоподібні зайві слова тієї ж форми.',
     '',
-    'Правила для shapes. Холст 400×260, начало координат — левый верхний угол, держись в пределах 16..384 по x и 20..244 по y.',
-    '  circle: центр (x,y), радиус r. ellipse: центр (x,y), полуоси w и h. rect: левый верхний угол (x,y), размер w×h, скругление r.',
-    '  line и arrow: от (x,y) до (x2,y2). curve: дуговая стрелка от (x,y) до (x2,y2), r — изгиб от -60 до 60. arc — такая же дуга без наконечника.',
-    '  text: короткая подпись до 20 символов, (x,y) — центр базовой линии; подписи не должны налезать на фигуры и друг на друга.',
-    '  dot: точка (x,y). color: sky, deep, ink, muted, coral, mint или amber. fill: true — мягкая заливка.',
-    'Схема должна действительно объяснять шаг: строение, процесс, сравнение, лента времени или цепочка причин.',
+    'Правила для shapes. Полотно 400×260, початок координат — лівий верхній кут, тримайся в межах 16..384 по x і 20..244 по y.',
+    '  circle: центр (x,y), радіус r. ellipse: центр (x,y), півосі w і h. rect: лівий верхній кут (x,y), розмір w×h, заокруглення r.',
+    '  line і arrow: від (x,y) до (x2,y2). curve: дугова стрілка від (x,y) до (x2,y2), r — вигин від -60 до 60. arc — така сама дуга без наконечника.',
+    '  dot: точка (x,y). color: sky, deep, ink, muted, coral, mint або amber. fill: true — м’яка заливка.',
+    '  text: підпис до 24 символів, (x,y) — центр базової лінії; підписи не повинні налазити на фігури й один на одного.',
+    'ПІДПИСИ НА СХЕМІ — це осмислені короткі поняття або стани з числами чи причинами, у НАЗИВНОМУ відмінку, українською.',
+    '  Добре (стани води): «Лід (0°C)» → «Рідка вода» → «Кипіння і пара (100°C)». Добре (причина → наслідок): «Нагрівання» → «Плавлення льоду».',
+    '  Погано: випадкові слова з тексту в непрямих відмінках («температуру», «замерзання», «плавлення» без змісту).',
+    '  Блок схеми = rect або ellipse із заливкою + text усередині; стрілки (arrow/curve) показують перехід, причину або послідовність.',
+    'Схема має справді пояснювати крок: будова, процес, порівняння, стрічка часу або ланцюжок причин.',
     '',
-    'Все факты, даты, формулы и определения должны быть точными. Не выдумывай. Ответ — только JSON по схеме.',
+    'Усі факти, дати, формули й визначення мають бути точними. Не вигадуй. Відповідь — тільки JSON за схемою.',
     ...(req.notes
       ? [
           '',
-          'ВАЖНО: ученик прислал свои материалы (конспект, параграф, презентации, пересказ видео и ссылок). Строй подтемы, объяснения, карточки, тест и задания СТРОГО по ним:',
-          'не добавляй фактов, которых в них нет; подтемы называй по их разделам. Если в материалах есть ошибка — не повторяй её молча, а мягко поправь в объяснении.',
-          '--- МАТЕРИАЛЫ ---',
+          'ВАЖЛИВО: учень надіслав свої матеріали (конспект, параграф, презентації, переказ відео й посилань). Будуй підтеми, пояснення, картки, тест і завдання СУВОРО за ними:',
+          'не додавай фактів, яких у них немає; підтеми називай за їхніми розділами. Якщо в матеріалах є помилка — не повторюй її мовчки, а м’яко виправ у поясненні.',
+          'Якщо матеріали російською чи іншою мовою — усе одно пиши весь контент українською.',
+          '--- МАТЕРІАЛИ ---',
           req.notes.slice(0, NOTES_PROMPT_MAX),
-          '--- КОНЕЦ МАТЕРИАЛОВ ---',
+          '--- КІНЕЦЬ МАТЕРІАЛІВ ---',
         ]
       : []),
   ].join('\n')
+}
+
+const CHECK_UK: Record<CheckType, string> = {
+  test: 'тест',
+  independent: 'самостійна робота',
+  control: 'контрольна робота',
+  exam: 'іспит / ДПА',
 }
 
 async function request(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -222,19 +249,31 @@ async function request(url: string, init: RequestInit, timeoutMs: number): Promi
 
 /** Разбор ошибки по коду и телу ответа: 400 из-за ключа ≠ 400 из-за самого запроса. */
 async function errorFromResponse(res: Response): Promise<GeminiError> {
-  let message = ''
+  let status = ''
+  let text = ''
   try {
     const body = (await res.json()) as { error?: { message?: string; status?: string } }
-    message = `${body.error?.status ?? ''} ${body.error?.message ?? ''}`
+    status = body.error?.status ?? ''
+    text = body.error?.message ?? ''
   } catch {
     /* тело не JSON — решаем по коду */
   }
+  const message = `${status} ${text}`
   const keyProblem = /api[ _-]?key|API_KEY|PERMISSION_DENIED|UNAUTHENTICATED|ACCESS_TOKEN/i.test(message)
-  if (res.status === 401 || res.status === 403 || (res.status === 400 && keyProblem)) return new GeminiError('auth', message)
-  if (res.status === 429) return new GeminiError('quota', message)
-  if (res.status === 404) return new GeminiError('model', message)
-  if (res.status >= 500) return new GeminiError('server', message)
-  return new GeminiError('bad-response', `HTTP ${res.status} ${message}`)
+  const kind: GeminiErrorKind =
+    res.status === 401 || res.status === 403 || (res.status === 400 && keyProblem)
+      ? 'auth'
+      : res.status === 429
+        ? 'quota'
+        : res.status === 404
+          ? 'model'
+          : res.status >= 500
+            ? 'server'
+            : 'bad-response'
+  const err = new GeminiError(kind, `HTTP ${res.status} ${message}`)
+  err.googleStatus = status || `HTTP ${res.status}`
+  err.googleMessage = text || undefined
+  return err
 }
 
 /**
@@ -314,21 +353,42 @@ export function parseCourseJSON(text: string, count: number): GeneratedSubtopic[
   return out
 }
 
-export type KeyCheck = 'ok' | 'invalid' | 'quota' | 'network'
+export type KeyCheck = { ok: true; model: string } | { ok: false; message: string }
 
-/** Быстрая проверка ключа: запрос описания модели, без генерации. */
+/**
+ * Проверка ключа настоящим запросом генерации (а не только чтением списка моделей).
+ * При ошибке возвращает точный текст ошибки от Google API.
+ */
 export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
   const key = apiKey.trim()
-  if (!key) return 'invalid'
+  if (!key) return { ok: false, message: 'Вставь ключ в поле выше.' }
   try {
-    await callModel('', { headers: { 'x-goog-api-key': key } }, CHECK_TIMEOUT_MS)
-    return 'ok'
+    const res = await callModel(
+      ':generateContent',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Відповідай одним словом: так' }] }],
+          generationConfig: { maxOutputTokens: 256 },
+        }),
+      },
+      CHECK_TIMEOUT_MS,
+    )
+    await res.json().catch(() => null)
+    return { ok: true, model: workingModel }
   } catch (e) {
-    const kind = e instanceof GeminiError ? e.kind : 'network'
-    if (kind === 'auth') return 'invalid'
-    if (kind === 'quota') return 'quota'
-    return 'network'
+    const err = e instanceof GeminiError ? e : new GeminiError('network')
+    return { ok: false, message: googleErrorText(err) }
   }
+}
+
+/** Текст ошибки для человека: как его прислал Google, а если ответа не было — причина со стороны сети. */
+export function googleErrorText(e: GeminiError): string {
+  if (e.googleMessage) return `${e.googleStatus ? `${e.googleStatus}: ` : ''}${e.googleMessage}`
+  if (e.kind === 'timeout') return 'Google API не ответил за 15 секунд.'
+  if (e.kind === 'network') return `Нет связи с Google API${e.message && e.message !== 'network' ? ` (${e.message})` : ''}.`
+  return describeGeminiError(e)
 }
 
 // ---------- чат «Спросить репетитора» ----------
@@ -350,9 +410,9 @@ export interface TutorRequest {
 }
 
 const TONE_RULES: Record<Tone, string> = {
-  tutor: 'Ты — дружелюбный репетитор: понятно, структурно, по делу, тёплым тоном.',
+  tutor: 'Ти — доброзичливий репетитор: зрозуміло, структуровано, по суті, теплим тоном.',
   gossip:
-    'Ты — подруга, которая пересказывает тему «на мемах и сплетнях»: живо, с юмором и простыми сравнениями, но без грубостей, эмодзи и без искажения фактов.',
+    'Ти — подруга, яка переказує тему «на мемах і плітках»: жваво, з гумором і простими порівняннями, але без грубощів, емодзі й без спотворення фактів.',
 }
 
 /** Короткий ответ репетитора по текущему слайду. Бросает GeminiError. */
@@ -360,12 +420,12 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
   const key = apiKey.trim()
   if (!key) throw new GeminiError('no-key')
   const context = [
-    `Курс: «${req.courseTitle}». Подтема: «${req.subtopicTitle}». Слайд: «${req.step.title}».`,
-    `Объяснение на слайде: ${req.step.tutor}`,
-    `Заметки: ${req.step.tutorNotes.join('; ')}`,
+    `Курс: «${req.courseTitle}». Підтема: «${req.subtopicTitle}». Слайд: «${req.step.title}».`,
+    `Пояснення на слайді: ${req.step.tutor}`,
+    `Нотатки: ${req.step.tutorNotes.join(' ')}`,
   ].join('\n')
   const ask = req.simpler
-    ? 'Объясни этот слайд ещё проще: как для пятиклассника, с одним бытовым сравнением.'
+    ? 'Поясни цей слайд ще простіше: як для п’ятикласника, з одним побутовим порівнянням.'
     : req.question
   const contents = [
     ...req.history.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
@@ -380,7 +440,7 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
         systemInstruction: {
           parts: [
             {
-              text: `${TONE_RULES[req.tone]} Отвечай по-русски, 2–5 предложений, без markdown-разметки. Опирайся на контекст слайда; если вопрос не по теме — мягко верни к ней.\n\n${context}`,
+              text: `${TONE_RULES[req.tone]} ${UKRAINIAN_RULE} Відповідай ВИКЛЮЧНО українською, навіть якщо учень пише російською: 2–5 цілих речень, без markdown-розмітки. Спирайся на контекст слайда; якщо запитання не по темі — м’яко поверни до неї.\n\n${context}`,
             },
           ],
         },
@@ -423,12 +483,13 @@ function fileToBase64(file: File): Promise<string> {
 
 const DIGEST_PROMPT = (title: string, links: string[]) =>
   [
-    `Ты помогаешь ученику подготовиться по теме «${title}». Выше и ниже — его учебные материалы: файлы, видео${links.length ? ', ссылки' : ''}.`,
-    'Изучи их полностью и напиши подробный учебный конспект на русском языке — всё, что в них объясняется, без пропусков важного.',
-    'Формат: заголовок каждого раздела на отдельной строке; под ним 3–8 предложений. Определения пиши в виде «Термин — это …».',
-    'Сохраняй точные даты, числа, формулы, имена и примеры из материалов. Ничего не выдумывай и не добавляй от себя.',
-    'Если материал — игра или интерактив, опиши, какие знания и правила в нём проверяются. Если какой-то материал открыть не удалось, просто пропусти его.',
-    ...(links.length ? ['', 'Ссылки:', ...links] : []),
+    `Ти допомагаєш учневі підготуватися з теми «${title}». Вище й нижче — його навчальні матеріали: файли, відео${links.length ? ', посилання' : ''}.`,
+    'Вивчи їх повністю і напиши докладний навчальний конспект УКРАЇНСЬКОЮ мовою — усе, що в них пояснюється, без пропусків важливого.',
+    UKRAINIAN_RULE,
+    'Формат: заголовок кожного розділу на окремому рядку; під ним 3–8 цілих речень. Визначення пиши у вигляді «Термін — це …».',
+    'Зберігай точні дати, числа, формули, імена й приклади з матеріалів. Нічого не вигадуй і не додавай від себе.',
+    'Якщо матеріал — гра чи інтерактив, опиши, які знання і правила в ньому перевіряються. Якщо якийсь матеріал відкрити не вдалося, просто пропусти його.',
+    ...(links.length ? ['', 'Посилання:', ...links] : []),
   ].join('\n')
 
 export interface DigestResult {

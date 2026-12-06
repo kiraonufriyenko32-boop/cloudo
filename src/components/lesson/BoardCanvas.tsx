@@ -148,19 +148,23 @@ function ShapeView({ shape, delay, instant }: { shape: Shape; delay: number; ins
   }
 }
 
-/** Подпись «от руки»: проявляется слева направо, как будто её пишут маркером. */
+/** Подпись «от руки»: проявляется слева направо, как будто её пишут маркером. Длинная — в две строки целыми словами. */
 function HandText({ x, y, text, color, delay, instant }: { x: number; y: number; text: string; color: string; delay: number; instant?: boolean }) {
-  const width = Math.max(20, text.length * 10)
+  const lines = text.length > 22 ? splitInTwo(text) : [text]
+  const longest = Math.max(...lines.map((l) => l.length))
+  const size = lines.length > 1 ? 18 : 20
+  const width = Math.max(20, longest * (size / 2))
   const id = `clip${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const duration = Math.min(1.1, 0.25 + text.length * 0.035)
+  const top = lines.length > 1 ? y - 10 : y
   return (
     <g>
       <defs>
         <clipPath id={id}>
           <motion.rect
             x={x - width / 2 - 6}
-            y={y - 24}
-            height={34}
+            y={top - 24}
+            height={34 + (lines.length - 1) * 20}
             initial={instant ? false : { width: 0 }}
             animate={{ width: width + 12 }}
             transition={{ duration, delay, ease: 'linear' }}
@@ -169,14 +173,28 @@ function HandText({ x, y, text, color, delay, instant }: { x: number; y: number;
       </defs>
       <text
         x={x}
-        y={y}
+        y={top}
         textAnchor="middle"
         fill={color}
         clipPath={`url(#${id})`}
-        style={{ fontFamily: 'Caveat, Nunito, cursive', fontSize: 20, fontWeight: 700 }}
+        style={{ fontFamily: 'Caveat, Nunito, cursive', fontSize: size, fontWeight: 700 }}
       >
-        {text}
+        {lines.map((line, i) => (
+          <tspan key={i} x={x} dy={i === 0 ? 0 : 20}>
+            {line}
+          </tspan>
+        ))}
       </text>
     </g>
   )
+}
+
+/** Разбить подпись на две строки по пробелу, ближайшему к середине (слова не режутся). */
+function splitInTwo(text: string): string[] {
+  const mid = text.length / 2
+  let best = -1
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === ' ' && (best === -1 || Math.abs(i - mid) < Math.abs(best - mid))) best = i
+  }
+  return best === -1 ? [text] : [text.slice(0, best), text.slice(best + 1)]
 }

@@ -1,5 +1,5 @@
 import { clozeAnswers } from './build'
-import { blank, clip, extractTerms, seededShuffle, splitSentences, termIn, wordClass } from './text'
+import { blank, extractTerms, seededShuffle, splitSentences, termIn, wholeSentences, wordClass } from './text'
 import type { ClozeTask, FullContent, QuizQuestion, SubtopicContent } from './types'
 
 /**
@@ -8,7 +8,7 @@ import type { ClozeTask, FullContent, QuizQuestion, SubtopicContent } from './ty
  * и как страховка, если Gemini прислал неполный ответ.
  */
 export function ensureFull(content: SubtopicContent, prefix: string): FullContent {
-  const sentences = content.steps.flatMap((s) => splitSentences(s.tutor)).filter((s) => s.length >= 30 && s.length <= 260)
+  const sentences = content.steps.flatMap((s) => splitSentences(s.tutor)).filter((s) => s.length >= 30 && s.length <= 240)
   const terms = extractTerms(sentences, 24)
   return {
     ...content,
@@ -28,11 +28,11 @@ export function blankQuestion(sentence: string, term: string, terms: string[], i
   if (distractors.length < 3) return null
   return {
     id,
-    q: `Какое слово пропущено: «${clip(blank(sentence, term, '___'), 200)}»`,
+    q: `Яке слово пропущено: «${blank(sentence, term, '___')}»`,
     options: [term, ...distractors],
     correct: 0,
-    why: `В материале: «${clip(sentence, 220)}»`,
-    trap: `Остальные слова тоже встречаются в теме, но в другом месте — например, «${distractors[0]}». Ищи то, что подходит по смыслу именно сюда.`,
+    why: `У матеріалі: «${sentence}»`,
+    trap: `Інші слова теж трапляються в темі, але в іншому місці — наприклад, «${distractors[0]}». Шукай те, що за змістом підходить саме сюди.`,
   }
 }
 
@@ -51,8 +51,8 @@ function deriveQuiz(content: SubtopicContent, sentences: string[], terms: string
   const cards = content.cards
   return cards.slice(0, 3).map((card, i) => {
     const others = seededShuffle(cards.filter((c) => c.id !== card.id), card.id).slice(0, 3)
-    const pad = ['Ни один из вариантов', 'Это не относится к теме', 'Зависит от учебника']
-    const options = [clip(card.a, 120), ...others.map((o) => clip(o.a, 120))]
+    const pad = ['Жоден із варіантів', 'Це не стосується теми', 'Залежить від підручника']
+    const options = [wholeSentences(card.a, 140), ...others.map((o) => wholeSentences(o.a, 140))]
     while (options.length < 4) options.push(pad[options.length - 1])
     return {
       id: `${prefix}#cq${i}`,
@@ -60,7 +60,7 @@ function deriveQuiz(content: SubtopicContent, sentences: string[], terms: string
       options,
       correct: 0,
       why: card.a,
-      trap: 'Неверные варианты — ответы на соседние вопросы этой подтемы. Сверь, о чём именно спрашивают.',
+      trap: 'Неправильні варіанти — відповіді на сусідні запитання цієї підтеми. Звір, про що саме питають.',
     }
   })
 }
@@ -75,14 +75,14 @@ function deriveCloze(sentences: string[], terms: string[], prefix: string): Cloz
     found.forEach((t) => (text = blank(text, t, `[[${t}]]`)))
     if (clozeAnswers(text).length === 0) continue
     const distractors = seededShuffle(terms.filter((t) => !found.includes(t) && !s.includes(t)), s).slice(0, 2)
-    out.push({ id: `${prefix}#dc${out.length}`, text: clip(text, 300), distractors })
+    out.push({ id: `${prefix}#dc${out.length}`, text, distractors })
   }
   if (out.length > 0) return out
   return [
     {
       id: `${prefix}#dc0`,
-      text: 'Чтобы закрепить подтему, сформулируй [[определение]], разберись в [[механизме]] и приведи [[пример]].',
-      distractors: ['дату', 'цвет'],
+      text: 'Щоб закріпити підтему, сформулюй [[визначення]], розберися в [[механізмі]] і наведи [[приклад]].',
+      distractors: ['дату', 'колір'],
     },
   ]
 }

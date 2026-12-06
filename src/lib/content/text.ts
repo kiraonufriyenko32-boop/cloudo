@@ -1,11 +1,20 @@
 /**
- * Небольшой «NLP-лайт» для русского текста без нейросети: предложения, ключевые термины,
+ * Небольшой «NLP-лайт» для украинского (и русского) текста без нейросети: предложения, ключевые термины,
  * поиск похожих фраз. Используется генератором из конспекта, добором этапов урока
  * и контекстными ответами репетитора без Gemini.
  */
 
 const STOP = new Set(
   (
+    // українські службові слова
+    'який яка яке які якого якої якому якій яким якими яких також цього цьому цими цей цих цієї цією може можна можуть дуже ' +
+    'більш менш більше менше після перед між через коли тому однак тільки лише всього щоб були буде будуть всіх свій своїх ' +
+    'своєї такий такі така інший інших інші частина частини близько майже тоді навіть треба потрібно якщо або немає бути ' +
+    'стати стала стали самий кожен кожна кожне багато кілька вони вона воно його неї ними себе собі саме наприклад зазвичай ' +
+    'спочатку потім разом проти всередині навколо вздовж завдяки називають називається називаються являє собою складається ' +
+    'складаються відбувається відбуваються використовує використовують скільки приблизно дорівнює здається допомогою чому ' +
+    'оскільки ніколи завжди іноді часто перший перша перше другий друга третій новий нова нові великий велика малий головний ' +
+    'головна основний основна тобто звідси протягом внаслідок відповідно зокрема більшість деякі деяких завжди отже ' +
     'который которая которое которые которых которым также этого этому этими этот этих этой может можно могут очень более менее ' +
     'после перед между через когда потому поэтому однако только всего чтобы этом является являются были было будет будут всех ' +
     'всего свой своих своей такой такие такая другой других другие время части часть около почти тогда здесь там тоже даже ' +
@@ -18,16 +27,21 @@ const STOP = new Set(
   ).split(' '),
 )
 
+/** Буквы украинского и русского алфавитов + латиница */
+const LETTER = 'A-Za-zА-Яа-яЁёҐґЄєІіЇї'
 // Числа с разделителями разрядов («300 000», «1,33») — одним токеном, чтобы не дробить их на «300» и «000».
-const WORD_RE = /[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё-]*|\d+(?:[ \u00A0]\d{3})*(?:[.,]\d+)?/g
+// Апостроф внутри слова («м’яз», «п'ять») — часть слова.
+const WORD_RE = new RegExp(`[${LETTER}](?:[${LETTER}-]|['’ʼ](?=[${LETTER}]))*|\\d+(?:[ \\u00A0]\\d{3})*(?:[.,]\\d+)?`, 'g')
+const CAPITAL = /^[A-ZА-ЯЁҐЄІЇ]/
 
-/** Глаголы, деепричастия и наречия на -о — плохие термины и плохие неверные варианты. */
+/** Дієслова й дієприслівники — погані терміни й погані неправильні варіанти (укр. + рус. закінчення). */
+const VERBISH_UK = /(?:ується|юється|ються|ється|ться|тися|ати|яти|ити|іти|ути|ає|яє|ує|ює|ють|ають|яють|ують|юють|ить|ять|ував|увала|ували|ила|или|ило|ючи|учи|ачи|ячи|вши)$/i
 const VERBISH = /(?:ться|тся|ть|ает|яет|ают|яют|ует|уют|ёт|ит|ят|ешь|ишь|ал|ала|али|ало|ил|ила|или|ило|ел|ела|ели|ался|алась|ались|вшись|вши|ющий|ющая|ющее|ющие)$/i
 
 /** Грубый класс слова — чтобы неверные варианты теста были той же «формы», что и правильный. */
 export function wordClass(w: string): 'number' | 'adj' | 'noun' {
   if (/^\d/.test(w)) return 'number'
-  if (/(?:ый|ий|ой|ая|яя|ое|ее|ые|ие|ых|их|ым|им|ую|юю|ого|его|ому|ему|ыми|ими)$/i.test(w)) return 'adj'
+  if (/(?:ый|ий|ій|ой|ая|яя|ое|ее|ые|ие|ых|их|ым|им|ім|ую|юю|ого|его|ому|ему|ыми|ими|ої|ою|ова|ева|ська|цька|ове|ське|цьке|ові|ські|цькі)$/i.test(w)) return 'adj'
   return 'noun'
 }
 
@@ -39,7 +53,7 @@ export function splitSentences(text: string): string[] {
   return text
     .replace(/\r/g, '')
     .split(/\n+/)
-    .flatMap((line) => line.split(/(?<=[.!?…])\s+(?=[А-ЯЁA-Z0-9«"(])/))
+    .flatMap((line) => line.split(/(?<=[.!?…])\s+(?=[А-ЯЁҐЄІЇA-Z0-9«"(])/))
     .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
 }
@@ -49,7 +63,7 @@ export const isHeading = (line: string) =>
   line.length >= 3 && line.length <= 60 && !/[.!?…:;,]$/.test(line) && line.split(' ').length <= 7
 
 /** Основа слова для сравнения: первые 5 букв в нижнем регистре (грубая, но устойчивая «стемминг»-замена). */
-export const stem = (w: string) => w.toLowerCase().replace(/ё/g, 'е').slice(0, 5)
+export const stem = (w: string) => w.toLowerCase().replace(/ё/g, 'е').replace(/['’ʼ]/g, '').slice(0, 5)
 
 export function words(text: string): string[] {
   return text.match(WORD_RE) ?? []
@@ -75,10 +89,10 @@ export function extractTerms(sentences: string[], limit = 30): string[] {
       const lower = w.toLowerCase()
       const isNumber = /^\d/.test(w)
       if (isNumber && !goodNumber(w)) return
-      if (!isNumber && (w.length < 5 || STOP.has(lower) || VERBISH.test(lower))) return
+      if (!isNumber && (w.length < 5 || STOP.has(lower) || VERBISH.test(lower) || VERBISH_UK.test(lower))) return
       const key = stem(w)
       const prev = score.get(key)
-      const bonus = (isNumber ? 2.5 : 0) + (i > 0 && /^[А-ЯЁA-Z]/.test(w) ? 2 : 0) + Math.min(w.length, 12) / 12
+      const bonus = (isNumber ? 2.5 : 0) + (i > 0 && CAPITAL.test(w) ? 2 : 0) + Math.min(w.length, 12) / 12
       if (prev) prev.score += 1 + bonus * 0.3
       else score.set(key, { word: w, score: 1 + bonus })
     })
@@ -105,7 +119,22 @@ export function blank(sentence: string, word: string, filler = '…'): string {
 /** Первое предложение текста. */
 export const firstSentence = (text: string) => splitSentences(text)[0] ?? text
 
-/** Обрезать по словам. */
+/**
+ * Уложить текст в max символов только целыми предложениями (без обрыва на середине).
+ * Если даже первое предложение длиннее max — оно остаётся целым: обрезать мысль хуже, чем чуть превысить длину.
+ */
+export function wholeSentences(text: string, max: number): string {
+  const list = splitSentences(text)
+  let out = ''
+  for (const s of list) {
+    const next = out ? `${out} ${s}` : s
+    if (out && next.length > max) break
+    out = next
+  }
+  return out
+}
+
+/** Обрезать по словам (только для служебных подписей, не для учебного текста). */
 export function clip(text: string, max: number): string {
   if (text.length <= max) return text
   const cut = text.slice(0, max)
@@ -130,4 +159,18 @@ export function overlap(a: Set<string>, sentence: string): number {
   let n = 0
   contentStems(sentence).forEach((s) => a.has(s) && n++)
   return n
+}
+
+/** Розбити підпис на рядки цілими словами (без обрізання слів). */
+export function wrapWords(text: string, width: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    if (line && `${line} ${w}`.length > width) {
+      lines.push(line)
+      line = w
+    } else line = line ? `${line} ${w}` : w
+  }
+  if (line) lines.push(line)
+  return lines
 }

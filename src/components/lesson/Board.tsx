@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Layers, MessageCircleQuestion } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Layers, MessageCircleQuestion, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { FullContent, Tone } from '../../lib/content/types'
 import { spring } from '../../lib/motion'
@@ -22,6 +22,8 @@ interface BoardProps {
   onVoiceToggle: () => void
   /** «Закрепить на карточках →» */
   onFinish: () => void
+  /** Курс собран без Gemini — показываем плашку демо-режима над доской */
+  demoMode?: boolean
 }
 
 /** Шаг 1 урока: интерактивная ИИ-доска с пошаговой отрисовкой. */
@@ -35,6 +37,7 @@ export function Board({
   onToneChange,
   onVoiceToggle,
   onFinish,
+  demoMode = false,
 }: BoardProps) {
   const [index, setIndex] = useState(0)
   const [dir, setDir] = useState(1)
@@ -116,6 +119,15 @@ export function Board({
       {/* Холст-доска */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 md:px-8 md:pt-5">
         <div className="board-paper relative mx-auto flex min-h-full max-w-6xl flex-col rounded-[28px] border-2 border-cloud-soft p-5 md:p-8">
+          {demoMode && (
+            <p
+              role="note"
+              className="mb-4 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] font-bold leading-snug text-amber-800 md:text-[14px]"
+            >
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
+              <span>Увімкнено демо-режим (встав свій Gemini API Key у Налаштуваннях для генерації по твоїй темі)</span>
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 truncate text-[13px] font-extrabold text-cloud-accent">
               {subtopicLabel} · {subtopicTitle}

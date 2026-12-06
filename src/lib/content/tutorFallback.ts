@@ -8,11 +8,12 @@ import type { FullContent, Tone } from './types'
  */
 
 const OPEN: Record<Tone, string[]> = {
-  tutor: ['Хороший вопрос. ', 'Смотри: ', 'Давай разберём. '],
-  gossip: ['Окей, слушай: ', 'Короче, ', 'Так, внимание: '],
+  tutor: ['Гарне запитання. ', 'Дивись: ', 'Давай розберемо. '],
+  gossip: ['Окей, слухай: ', 'Коротше, ', 'Так, увага: '],
 }
 
 const pick = <T,>(list: T[], n: number) => list[n % list.length]
+const endDot = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`)
 
 /** «Объясни ещё проще»: с каждым нажатием — следующая, более короткая и бытовая подача. */
 export function simplerAnswer(content: FullContent, stepIndex: number, tone: Tone, level: number): string {
@@ -23,13 +24,13 @@ export function simplerAnswer(content: FullContent, stepIndex: number, tone: Ton
   const card = content.cards[level % content.cards.length]
 
   if (tone === 'gossip') {
-    if (level === 0) return `Окей, ещё проще: ${sentence}${notes[0] ? ` Короче: ${notes[0]}.` : ''}`
-    if (level === 1) return `Совсем на пальцах: ${firstSentence(step.tutor)} Если коротко — это и есть «${step.title}».`
-    return `Давай так: представь, что подруга спрашивает тебя «${card.q}». Ты отвечаешь: «${card.a}» Вот и всё, что нужно запомнить.`
+    if (level === 0) return `Окей, ще простіше: ${sentence}${notes[0] ? ` Коротше: ${endDot(notes[0])}` : ''}`
+    if (level === 1) return `Зовсім на пальцях: ${firstSentence(step.tutor)} Якщо коротко — це і є «${step.title}».`
+    return `Давай так: уяви, що подруга питає тебе «${card.q}». Ти відповідаєш: «${card.a}» От і все, що треба запам’ятати.`
   }
-  if (level === 0) return `Совсем просто: ${sentence}${notes.length ? ` Запомни: ${notes.join('; ')}.` : ''}`
-  if (level === 1) return `Одной фразой: ${firstSentence(step.tutor)}`
-  return `Проверим на примере. Вопрос: «${card.q}» Ответ: ${card.a}`
+  if (level === 0) return `Зовсім просто: ${sentence}${notes.length ? ` Запам’ятай: ${notes.map(endDot).join(' ')}` : ''}`
+  if (level === 1) return `Однією фразою: ${firstSentence(step.tutor)}`
+  return `Перевіримо на прикладі. Запитання: «${card.q}» Відповідь: ${card.a}`
 }
 
 /** Ответ на свободный вопрос по материалу подтемы. */
@@ -51,22 +52,22 @@ export function answerFromMaterial(content: FullContent, stepIndex: number, tone
     .sort((a, b) => b.score - a.score)
 
   const open = pick(OPEN[tone], turn)
-  if (/пример/i.test(question)) {
-    const ex = pool.find((p) => /например|пример/i.test(p.text)) ?? ranked[0]
+  if (/приклад|пример/i.test(question)) {
+    const ex = pool.find((p) => /наприклад|приклад|например|пример/i.test(p.text)) ?? ranked[0]
     const card = content.cards[turn % content.cards.length]
     return ex
       ? `${open}${ex.text}`
-      : `${open}пример из карточек: «${card.q}» — ${card.a}`
+      : `${open}приклад із карток: «${card.q}» — ${card.a}`
   }
 
   if (ranked.length === 0) {
     return tone === 'gossip'
-      ? `Хм, в этой подтеме прямого ответа на это нет. Но главное тут вот что: ${firstSentence(step.gossip)} Спроси что-нибудь про «${step.title}» — разберём.`
-      : `В материале этой подтемы нет прямого ответа на этот вопрос. Главное на слайде: ${firstSentence(step.tutor)} Задай вопрос про «${step.title}» — помогу разобраться.`
+      ? `Хм, у цій підтемі прямої відповіді на це немає. Але головне тут ось що: ${firstSentence(step.gossip)} Запитай щось про «${step.title}» — розберемо.`
+      : `У матеріалі цієї підтеми немає прямої відповіді на це запитання. Головне на слайді: ${firstSentence(step.tutor)} Постав запитання про «${step.title}» — допоможу розібратися.`
   }
 
   const best = ranked[0].text
   const second = ranked.find((r) => r.text !== best && r.score >= ranked[0].score * 0.6)?.text
-  const tail = tone === 'gossip' ? ' Понятно? Если нет — жми «Объясни ещё проще».' : ''
+  const tail = tone === 'gossip' ? ' Зрозуміло? Якщо ні — тисни «Объясни ещё проще».' : ''
   return `${open}${best}${second ? ` ${second}` : ''}${tail}`
 }

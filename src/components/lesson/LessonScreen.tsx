@@ -111,6 +111,7 @@ export function LessonScreen({ course, index, onClose, onComplete }: LessonScree
               subtopicTitle={subtopic.title}
               subtopicLabel={label}
               content={content}
+              demoMode={course.generatedBy !== 'gemini'}
               tone={tone}
               voiceEnabled={settings.voiceEnabled}
               onToneChange={setTone}

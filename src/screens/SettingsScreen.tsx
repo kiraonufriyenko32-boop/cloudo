@@ -12,35 +12,45 @@ import {
   VolumeX,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { Sheet } from '../components/Sheet'
 import { ToneSwitch } from '../components/lesson/LessonControls'
-import { checkApiKey, GEMINI_MODEL, type KeyCheck } from '../lib/gemini'
+import { checkApiKey, GEMINI_MODEL } from '../lib/gemini'
 import { rise, spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
 import { isSpeechSupported } from '../lib/speech'
 import { actions, selectSettings, useAppState } from '../lib/store'
 import { showToast } from '../lib/toast'
 
-type KeyStatus = KeyCheck | 'saved' | 'removed' | 'checking' | null
+type KeyStatus =
+  | { kind: 'checking' }
+  | { kind: 'ok'; model: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'saved' }
+  | { kind: 'removed' }
+  | null
 
-const KEY_MESSAGES: Record<Exclude<KeyStatus, null | 'checking'>, { text: string; good: boolean }> = {
-  ok: { text: 'Ключ работает — новые курсы будет собирать Gemini.', good: true },
-  saved: { text: 'Ключ сохранён в этом браузере.', good: true },
-  removed: { text: 'Ключ удалён. Новые курсы будут собираться по шаблону.', good: true },
-  invalid: { text: 'Gemini не принял ключ. Проверь, что он скопирован целиком.', good: false },
-  quota: { text: 'Ключ верный, но лимит запросов сейчас исчерпан.', good: false },
-  network: {
-    text: 'Нет связи с Gemini. Проверь интернет. В превью внутри Claude внешние запросы закрыты — там курсы собираются по шаблону.',
-    good: false,
-  },
+function keyMessage(status: KeyStatus): { text: string; good: boolean } | null {
+  switch (status?.kind) {
+    case 'ok':
+      return { text: `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Gemini.`, good: true }
+    case 'error':
+      return { text: `Ошибка Google API: ${status.message}`, good: false }
+    case 'saved':
+      return { text: 'Ключ сохранён в этом браузере.', good: true }
+    case 'removed':
+      return { text: 'Ключ удалён. Новые курсы будут собираться в демо-режиме.', good: true }
+    default:
+      return null
+  }
 }
 
 export function SettingsScreen() {
   const settings = useAppState(selectSettings)
   const [resetOpen, setResetOpen] = useState(false)
+  const hasKey = Boolean(settings.apiKey)
 
   return (
     <>
@@ -112,30 +122,36 @@ export function SettingsScreen() {
 
       <Sheet open={resetOpen} onClose={() => setResetOpen(false)} eyebrow="Осторожно" title="Начать заново?">
         <p className="text-[15px] leading-relaxed text-ink-muted">
-          Выбери, что именно сбросить. Это действие нельзя отменить.
+          Всё начнётся с чистого листа: 0 пройденных подтем, без ошибок и статистики. Это действие нельзя отменить.
         </p>
         <div className="mt-5 space-y-3">
           <ConfirmOption
             icon={RotateCcw}
-            title="Сбросить прогресс"
-            text="Монетки, разбор ошибок и статистика обнулятся. Курсы и настройки останутся."
+            title="Начать с нуля"
+            text={
+              hasKey
+                ? 'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Gemini останется.'
+                : 'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.'
+            }
             onClick={() => {
-              actions.resetProgress()
+              actions.resetAll(true)
               setResetOpen(false)
-              showToast({ tone: 'success', title: 'Прогресс сброшен', text: 'Тропинки начинаются с первой монетки.' })
+              showToast({ tone: 'success', title: 'Прогресс сброшен', text: 'Cloudo как новенький — создай первый курс.' })
             }}
           />
-          <ConfirmOption
-            icon={Trash2}
-            title="Удалить все данные"
-            text="Удалятся курсы, прогресс, настройки и ключ Gemini. Cloudo станет как при первом запуске."
-            danger
-            onClick={() => {
-              actions.resetAll()
-              setResetOpen(false)
-              showToast({ tone: 'success', title: 'Все данные удалены', text: 'Cloudo как новенький.' })
-            }}
-          />
+          {hasKey && (
+            <ConfirmOption
+              icon={Trash2}
+              title="Удалить всё, включая ключ"
+              text="То же самое, плюс ключ Gemini. Cloudo станет как при первом открытии."
+              danger
+              onClick={() => {
+                actions.resetAll(false)
+                setResetOpen(false)
+                showToast({ tone: 'success', title: 'Все данные удалены', text: 'Cloudo как при первом открытии.' })
+              }}
+            />
+          )}
         </div>
         <Button variant="soft" className="mt-4 w-full" onClick={() => setResetOpen(false)}>
           Отмена
@@ -151,20 +167,33 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
   const [status, setStatus] = useState<KeyStatus>(null)
   const dirty = value.trim() !== savedKey
 
+  // Ключ удалили снаружи (например, «Удалить всё») — поле тоже очищаем.
+  const prevSaved = useRef(savedKey)
+  useEffect(() => {
+    if (prevSaved.current && !savedKey && value.trim() === prevSaved.current) {
+      setValue('')
+      setStatus(null)
+    }
+    prevSaved.current = savedKey
+  }, [savedKey, value])
+
   const save = () => {
     actions.setApiKey(value)
-    setStatus(value.trim() ? 'saved' : 'removed')
+    setStatus({ kind: value.trim() ? 'saved' : 'removed' })
   }
 
   const check = async () => {
-    setStatus('checking')
+    setStatus({ kind: 'checking' })
     const result = await checkApiKey(value)
-    setStatus(result)
-    // Рабочий ключ сразу сохраняем — меньше лишних нажатий.
-    if (result === 'ok' || result === 'quota') actions.setApiKey(value)
+    if (result.ok) {
+      setStatus({ kind: 'ok', model: result.model })
+      // Рабочий ключ сразу сохраняем — меньше лишних нажатий.
+      actions.setApiKey(value)
+    } else setStatus({ kind: 'error', message: result.message })
   }
 
-  const message = status && status !== 'checking' ? KEY_MESSAGES[status] : null
+  const message = keyMessage(status)
+  const checking = status?.kind === 'checking'
 
   return (
     <motion.section variants={rise} aria-labelledby="gemini-title" className="rounded-3xl bg-cloud-mist p-5">
@@ -178,7 +207,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
           </h2>
           <p className="text-[14px] leading-snug text-ink-muted">
             С ключом новые курсы собирает {GEMINI_MODEL}: подтемы, схемы для доски и карточки под твою тему. Без ключа —
-            демо-режим по шаблону.
+            демо-режим.
           </p>
         </div>
       </div>
@@ -224,11 +253,11 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
           <Button
             variant="soft"
             onClick={() => void check()}
-            disabled={!value.trim() || status === 'checking'}
+            disabled={!value.trim() || checking}
             className="min-h-[44px] flex-1 px-5 text-[15px] sm:flex-none"
           >
-            {status === 'checking' && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.6} />}
-            Проверить
+            {checking && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.6} />}
+            Проверить API-ключ
           </Button>
         </div>
       </form>
@@ -237,11 +266,11 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
         <AnimatePresence mode="wait">
           {message && (
             <motion.p
-              key={status}
+              key={`${status?.kind}-${message.text}`}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`text-[14px] font-bold leading-snug ${message.good ? 'text-cloud-deep' : 'text-rose-500'}`}
+              className={`break-words text-[14px] font-bold leading-snug ${message.good ? 'text-cloud-deep' : 'text-rose-500'}`}
             >
               {message.text}
             </motion.p>

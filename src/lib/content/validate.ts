@@ -1,9 +1,12 @@
 import { clozeAnswers } from './build'
+import { wholeSentences } from './text'
 import { BOARD_H, BOARD_W, type BoardStep, type ClozeTask, type Flashcard, type QuizQuestion, type Shape, type ShapeColor, type ShapeKind, type SubtopicContent } from './types'
 
 /**
  * Проверка и «санитайзинг» контента урока. Одни и те же правила для localStorage и для ответа Gemini:
- * всё, что не прошло проверку, отбрасывается, числа зажимаются в границы холста, строки обрезаются.
+ * всё, что не прошло проверку, отбрасывается, числа зажимаются в границы холста.
+ * Учебный текст никогда не обрывается на середине: длинный текст укорачивается только целыми
+ * предложениями, а слишком длинная подпись или заметка отбрасывается целиком.
  */
 
 const KINDS = new Set<ShapeKind>(['circle', 'ellipse', 'rect', 'line', 'arrow', 'curve', 'arc', 'text', 'dot'])
@@ -18,8 +21,18 @@ const str = (v: unknown, max: number): string | undefined => {
   const s = v.replace(/\s+/g, ' ').trim()
   return s ? s.slice(0, max) : undefined
 }
+/** Строка целиком или undefined, если она длиннее max (без обрезания). */
+const whole = (v: unknown, max: number): string | undefined => {
+  const s = str(v, Infinity)
+  return s && s.length <= max ? s : undefined
+}
+/** Длинный учебный текст: укорачивается только целыми предложениями. */
+const prose = (v: unknown, max: number): string | undefined => {
+  const s = str(v, Infinity)
+  return s ? wholeSentences(s, max) : undefined
+}
 const strList = (v: unknown, maxItems: number, maxLen: number): string[] =>
-  Array.isArray(v) ? v.map((x) => str(x, maxLen)).filter((x): x is string => !!x).slice(0, maxItems) : []
+  Array.isArray(v) ? v.map((x) => whole(x, maxLen)).filter((x): x is string => !!x).slice(0, maxItems) : []
 
 export function sanitizeShape(v: unknown): Shape | null {
   if (!v || typeof v !== 'object') return null
@@ -59,7 +72,7 @@ export function sanitizeShape(v: unknown): Shape | null {
       if (out.x2 === undefined || out.y2 === undefined) return null
       break
     case 'text': {
-      const text = str(s.text, 28)
+      const text = whole(s.text, 40)
       if (!text) return null
       out.text = text
       break
@@ -71,9 +84,9 @@ export function sanitizeShape(v: unknown): Shape | null {
 function sanitizeStep(v: unknown): BoardStep | null {
   if (!v || typeof v !== 'object') return null
   const s = v as Raw
-  const title = str(s.title, 80)
-  const tutor = str(s.tutor, 900)
-  const gossip = str(s.gossip, 900)
+  const title = whole(s.title, 90)
+  const tutor = prose(s.tutor, 1400)
+  const gossip = prose(s.gossip, 1400)
   if (!title || !tutor || !gossip) return null
   const shapes = Array.isArray(s.shapes)
     ? s.shapes.map(sanitizeShape).filter((x): x is Shape => x !== null).slice(0, 18)
@@ -82,8 +95,8 @@ function sanitizeStep(v: unknown): BoardStep | null {
     title,
     tutor,
     gossip,
-    tutorNotes: strList(s.tutorNotes, 3, 90),
-    gossipNotes: strList(s.gossipNotes, 3, 90),
+    tutorNotes: strList(s.tutorNotes, 3, 160),
+    gossipNotes: strList(s.gossipNotes, 3, 160),
     shapes,
   }
 }
@@ -91,8 +104,8 @@ function sanitizeStep(v: unknown): BoardStep | null {
 function sanitizeCard(v: unknown, i: number, idPrefix: string): Flashcard | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
-  const q = str(c.q, 220)
-  const a = str(c.a, 400)
+  const q = whole(c.q, 320)
+  const a = prose(c.a, 600)
   if (!q || !a) return null
   const id = typeof c.id === 'string' && c.id ? c.id.slice(0, 80) : `${idPrefix}#${i}`
   return { id, q, a }
@@ -101,10 +114,10 @@ function sanitizeCard(v: unknown, i: number, idPrefix: string): Flashcard | null
 function sanitizeQuiz(v: unknown, i: number, idPrefix: string): QuizQuestion | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
-  const q = str(c.q, 240)
-  const why = str(c.why, 400)
-  const trap = str(c.trap, 400) ?? 'Перечитай вопрос: в неверных вариантах спрятана похожая, но другая идея.'
-  const options = Array.isArray(c.options) ? c.options.map((o) => str(o, 140)) : []
+  const q = whole(c.q, 400)
+  const why = prose(c.why, 600)
+  const trap = prose(c.trap, 600) ?? 'Перечитай запитання: у неправильних варіантах схована схожа, але інша думка.'
+  const options = Array.isArray(c.options) ? c.options.map((o) => whole(o, 200)) : []
   const correct = num(c.correct)
   if (!q || !why || options.length !== 4 || options.some((o) => !o) || correct === undefined) return null
   const idx = Math.round(correct)
@@ -116,7 +129,7 @@ function sanitizeQuiz(v: unknown, i: number, idPrefix: string): QuizQuestion | n
 function sanitizeCloze(v: unknown, i: number, idPrefix: string): ClozeTask | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
-  const text = typeof c.text === 'string' ? c.text.replace(/\s+/g, ' ').trim().slice(0, 320) : ''
+  const text = whole(c.text, 420) ?? ''
   const answers = clozeAnswers(text)
   if (answers.length < 1 || answers.length > 3 || answers.some((a) => !a || a.length > 40)) return null
   const lower = new Set(answers.map((a) => a.toLowerCase()))

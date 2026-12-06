@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Compass } from 'lucide-react'
+import { Compass, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { CoinPath } from '../components/home/CoinPath'
 import { LessonResult, type LessonResultData } from '../components/home/LessonResult'
@@ -138,6 +139,12 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
               icon={Compass}
               title="Здесь появится твой путь"
               description="Создай первый курс — и мы проложим маршрут из коротких лёгких уроков."
+              action={
+                <Button onClick={onNewCourse} className="px-6">
+                  <Plus className="h-5 w-5" strokeWidth={3} />
+                  Новый курс
+                </Button>
+              }
             />
           )}
         </div>

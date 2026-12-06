@@ -4,7 +4,7 @@ import { sanitizeContent } from './content/validate'
 import type { Tone } from './content/types'
 import { CHECK_TYPES, GRADE_MAX, GRADE_MIN, type Course, type Subtopic } from './courses'
 import { toKey } from './dates'
-import { buildSubtopics, demoCourses } from './plan'
+import { buildSubtopics } from './plan'
 
 /**
  * Единое хранилище Cloudo. Один ключ в localStorage с номером версии формата.
@@ -149,9 +149,15 @@ function parseCourseV2(v: unknown): Course | null {
   if (subtopics.length === 0) return null
   const course = c as unknown as Course
   const materials = parseMaterials(c.materials)
+  // Курсы, собранные Gemini до появления поля generatedBy, узнаём по id карточек («ai…»).
+  const generatedBy =
+    c.generatedBy === 'gemini' || subtopics.some((st) => st.content?.cards.some((card) => card.id.startsWith('ai')))
+      ? ('gemini' as const)
+      : undefined
   return {
     ...course,
     materials,
+    generatedBy,
     subtopics,
     progress: Math.max(0, Math.min(Math.floor(course.progress), subtopics.length)),
   }
@@ -163,9 +169,9 @@ function migrateCourseV1(v: unknown): Course | null {
   return { ...c, subtopics: buildSubtopics(c.checkType, c.examDate, c.prepHours), progress: 0 }
 }
 
+/** Чистый старт: ни курсов, ни монеток, ни статистики — только приглашение создать первый курс. */
 function freshState(settings: Settings = DEFAULT_SETTINGS): AppState {
-  const demos = demoCourses()
-  return { version: 2, courses: demos, activeCourseId: demos[0].id, settings, mistakes: [], stats: EMPTY_STATS }
+  return { version: 2, courses: [], activeCourseId: null, settings, mistakes: [], stats: EMPTY_STATS }
 }
 
 function readJSON(key: string): Raw | null {
@@ -181,7 +187,8 @@ function read(): AppState {
   const current = readJSON(STORAGE_KEY)
   if (current?.version === 2 && Array.isArray(current.courses)) {
     const settings = parseSettings(current.settings)
-    const courses = current.courses.map(parseCourseV2).filter((c): c is Course => c !== null)
+    // Старые версии подкладывали демо-курсы с «пройденными» монетками — убираем их.
+    const courses = current.courses.map(parseCourseV2).filter((c): c is Course => c !== null && !c.demo)
     if (courses.length === 0) return freshState(settings)
     const ids = new Set(courses.map((c) => c.id))
     const active = ids.has(current.activeCourseId as string) ? (current.activeCourseId as string) : courses[0].id
@@ -261,16 +268,8 @@ function setSettings(patch: Partial<Settings>) {
 }
 
 export const actions = {
-  /** Первый собственный курс убирает демо-курсы (и их ошибки). */
   addCourse(course: Course) {
-    const own = state.courses.filter((c) => !c.demo)
-    const ownIds = new Set(own.map((c) => c.id))
-    setState({
-      ...state,
-      courses: [course, ...own],
-      activeCourseId: course.id,
-      mistakes: state.mistakes.filter((m) => ownIds.has(m.courseId)),
-    })
+    setState({ ...state, courses: [course, ...state.courses], activeCourseId: course.id })
   },
   setActiveCourse(id: string) {
     if (state.activeCourseId === id || !state.courses.some((c) => c.id === id)) return
@@ -326,24 +325,19 @@ export const actions = {
     })
   },
 
-  /** Сбросить прогресс: монетки, ошибки и статистика. Курсы и настройки остаются. */
-  resetProgress() {
-    setState({
-      ...state,
-      courses: state.courses.map((c) => ({ ...c, progress: 0 })),
-      mistakes: [],
-      stats: EMPTY_STATS,
-    })
-  },
-
-  /** Удалить все данные: курсы, прогресс, настройки и ключ. Приложение как при первом запуске. */
-  resetAll() {
+  /**
+   * Начать с нуля: удаляются курсы, монетки, ошибки, статистика и настройки.
+   * keepApiKey — оставить сохранённый ключ Gemini, чтобы не вставлять его заново.
+   */
+  resetAll(keepApiKey: boolean) {
+    const apiKey = keepApiKey ? state.settings.apiKey : ''
     try {
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(LEGACY_KEY_V1)
     } catch {
-      /* недоступно — просто перезапишем */
+      /* хранилище недоступно — состояние всё равно обнулится в памяти */
     }
-    setState(freshState())
+    setState(freshState({ ...DEFAULT_SETTINGS, apiKey }))
   },
 }
 
