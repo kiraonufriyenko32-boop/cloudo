@@ -28,16 +28,23 @@ type KeyStatus =
   | { kind: 'checking' }
   | { kind: 'ok'; model: string }
   | { kind: 'error'; message: string }
+  | { kind: 'busy'; message: string }
   | { kind: 'saved' }
   | { kind: 'removed' }
   | null
 
-function keyMessage(status: KeyStatus): { text: string; good: boolean } | null {
+function keyMessage(status: KeyStatus): { text: string; good: boolean; warn?: boolean } | null {
   switch (status?.kind) {
     case 'ok':
       return { text: `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Gemini.`, good: true }
     case 'error':
       return { text: `Ошибка Google API: ${status.message}`, good: false }
+    case 'busy':
+      return {
+        text: `Ключ принят и сохранён, но Gemini сейчас перегружен — попробуй через пару минут. Ответ Google: ${status.message}`,
+        good: false,
+        warn: true,
+      }
     case 'saved':
       return { text: 'Ключ сохранён в этом браузере.', good: true }
     case 'removed':
@@ -189,6 +196,10 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
       setStatus({ kind: 'ok', model: result.model })
       // Рабочий ключ сразу сохраняем — меньше лишних нажатий.
       actions.setApiKey(value)
+    } else if (result.busy) {
+      // Google принял ключ, просто серверы заняты — ключ сохраняем.
+      setStatus({ kind: 'busy', message: result.message })
+      actions.setApiKey(value)
     } else setStatus({ kind: 'error', message: result.message })
   }
 
@@ -281,7 +292,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`break-words text-[14px] font-bold leading-snug ${message.good ? 'text-cloud-deep' : 'text-rose-500'}`}
+              className={`break-words text-[14px] font-bold leading-snug ${message.good ? 'text-cloud-deep' : message.warn ? 'text-amber-700' : 'text-rose-500'}`}
             >
               {message.text}
             </motion.p>

@@ -12,10 +12,10 @@ import type { MaterialItem, MaterialKind } from './materials/types'
 
 /**
  * Модели по порядку предпочтения. gemini-2.5-flash отключена Google (октябрь 2026),
- * поэтому основная — актуальная Flash; если её когда-нибудь выведут из оборота (404),
- * запрос автоматически уйдёт на следующую.
+ * поэтому основная — актуальная Flash. Если модель выведена из оборота (404), перегружена (5xx)
+ * или упёрлась в свой лимит (429), запрос автоматически уходит на следующую.
  */
-export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash'] as const
+export const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'] as const
 export const GEMINI_MODEL = GEMINI_MODELS[0]
 /** Последняя модель, которая ответила успешно — с неё и начинаем следующий запрос. */
 let workingModel: string = GEMINI_MODEL
@@ -59,7 +59,7 @@ export function describeGeminiError(e: unknown): string {
     case 'bad-response':
       return 'Gemini вернул неполный ответ'
     case 'server':
-      return 'Сервер Gemini временно недоступен'
+      return 'Серверы Gemini сейчас перегружены — попробуй через пару минут'
     case 'model':
       return 'Модель Gemini сейчас недоступна'
     default:
@@ -285,17 +285,31 @@ async function errorFromResponse(res: Response): Promise<GeminiError> {
  * Запрос к модели с автоматическим переходом на следующую модель из списка, если текущая
  * отключена (404). Возвращает успешный ответ или бросает GeminiError.
  */
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Запрос с запасными вариантами:
+ * - модель перегружена (503 «high demand») — ещё одна попытка через паузу, потом следующая модель;
+ * - лимит конкретной модели (429) или модель недоступна (404) — сразу следующая модель;
+ * - неверный ключ и плохой запрос — ошибка сразу (другая модель тут не поможет).
+ * Если не помогло ничего, наружу уходит самая содержательная ошибка (перегрузка/лимит, а не 404).
+ */
 async function callModel(suffix: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const order = [workingModel, ...GEMINI_MODELS.filter((m) => m !== workingModel)]
   let lastError: GeminiError = new GeminiError('model')
   for (const model of order) {
-    const res = await request(`${API}/${model}${suffix}`, init, timeoutMs)
-    if (res.ok) {
-      workingModel = model
-      return res
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await request(`${API}/${model}${suffix}`, init, timeoutMs)
+      if (res.ok) {
+        workingModel = model
+        return res
+      }
+      const err = await errorFromResponse(res)
+      if (err.kind === 'auth' || err.kind === 'bad-response') throw err
+      if (err.kind !== 'model' || lastError.kind === 'model') lastError = err
+      if (err.kind !== 'server') break
+      if (attempt === 0) await sleep(1500)
     }
-    lastError = await errorFromResponse(res)
-    if (lastError.kind !== 'model') throw lastError
   }
   throw lastError
 }
@@ -359,7 +373,11 @@ export function parseCourseJSON(text: string, count: number): GeneratedSubtopic[
   return out
 }
 
-export type KeyCheck = { ok: true; model: string } | { ok: false; message: string }
+/**
+ * ok — ключ работает; busy — ключ принят, но все модели перегружены или упёрлись в лимит;
+ * иначе — ошибка с точным текстом от Google.
+ */
+export type KeyCheck = { ok: true; model: string } | { ok: false; busy: boolean; message: string }
 
 /**
  * Проверка ключа настоящим запросом генерации (а не только чтением списка моделей).
@@ -367,7 +385,7 @@ export type KeyCheck = { ok: true; model: string } | { ok: false; message: strin
  */
 export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
   const key = apiKey.trim()
-  if (!key) return { ok: false, message: 'Вставь ключ в поле выше.' }
+  if (!key) return { ok: false, busy: false, message: 'Вставь ключ в поле выше.' }
   try {
     const res = await callModel(
       ':generateContent',
@@ -385,7 +403,7 @@ export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
     return { ok: true, model: workingModel }
   } catch (e) {
     const err = e instanceof GeminiError ? e : new GeminiError('network')
-    return { ok: false, message: googleErrorText(err) }
+    return { ok: false, busy: err.kind === 'server' || err.kind === 'quota', message: googleErrorText(err) }
   }
 }
 
