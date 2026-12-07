@@ -1,7 +1,6 @@
 import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  CircleCheck,
   Eye,
   EyeOff,
   KeyRound,
@@ -23,7 +22,7 @@ import { Sheet } from '../components/Sheet'
 import { ToneSwitch } from '../components/lesson/LessonControls'
 import type { Lang } from '../lib/i18n'
 import { CLAUDE_APP_URL, useClaudeAvailability } from '../lib/ai'
-import { checkApiKey, GEMINI_MODEL } from '../lib/gemini'
+import { checkApiKey, CLAUDE_MODEL } from '../lib/anthropic'
 import { rise, spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
 import { isSpeechSupported } from '../lib/speech'
@@ -44,18 +43,18 @@ function keyMessage(status: KeyStatus): { text: string; good: boolean; warn?: bo
     case 'ok':
       return {
         text: L(
-          `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Gemini.`,
-          `Ключ працює! Відповіла модель ${status.model} — нові курси збиратиме Gemini.`,
+          `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Claude.`,
+          `Ключ працює! Відповіла модель ${status.model} — нові курси збиратиме Claude.`,
         ),
         good: true,
       }
     case 'error':
-      return { text: L(`Ошибка Google API: ${status.message}`, `Помилка Google API: ${status.message}`), good: false }
+      return { text: L(`Ошибка Claude API: ${status.message}`, `Помилка Claude API: ${status.message}`), good: false }
     case 'busy':
       return {
         text: L(
-          `Ключ принят и сохранён, но Gemini сейчас перегружен — попробуй через пару минут. Ответ Google: ${status.message}`,
-          `Ключ прийнято і збережено, але Gemini зараз перевантажений — спробуй за кілька хвилин. Відповідь Google: ${status.message}`,
+          `Ключ принят и сохранён, но Claude сейчас перегружен — попробуй через пару минут. Ответ Claude API: ${status.message}`,
+          `Ключ прийнято і збережено, але Claude зараз перевантажений — спробуй за кілька хвилин. Відповідь Claude API: ${status.message}`,
         ),
         good: false,
         warn: true,
@@ -63,7 +62,13 @@ function keyMessage(status: KeyStatus): { text: string; good: boolean; warn?: bo
     case 'saved':
       return { text: L('Ключ сохранён в этом браузере.', 'Ключ збережено в цьому браузері.'), good: true }
     case 'removed':
-      return { text: L('Ключ удалён. Новые курсы будут собираться в демо-режиме.', 'Ключ видалено. Нові курси збиратимуться в демо-режимі.'), good: true }
+      return {
+        text: L(
+          'Ключ удалён. Новые курсы будут собираться в демо-режиме.',
+          'Ключ видалено. Нові курси збиратимуться в демо-режимі.',
+        ),
+        good: true,
+      }
     default:
       return null
   }
@@ -80,7 +85,7 @@ export function SettingsScreen() {
 
       <LanguageSection value={settings.lang} />
 
-      <EngineSection value={settings.aiEngine} hasKey={Boolean(settings.apiKey)} />
+      <ClaudeStatus hasKey={Boolean(settings.apiKey)} />
 
       <ApiKeySection savedKey={settings.apiKey} />
 
@@ -93,7 +98,9 @@ export function SettingsScreen() {
             <RowIcon icon={MessageCircle} />
             <span className="min-w-[140px] flex-1">
               <span className="block text-base font-bold text-ink">{L('Тон объяснения', 'Тон пояснення')}</span>
-              <span className="block text-[13px] font-semibold text-ink-faint">{L('По умолчанию на доске', 'За замовчуванням на дошці')}</span>
+              <span className="block text-[13px] font-semibold text-ink-faint">
+                {L('По умолчанию на доске', 'За замовчуванням на дошці')}
+              </span>
             </span>
             <ToneSwitch value={settings.tone} onChange={actions.setTone} />
           </li>
@@ -114,7 +121,11 @@ export function SettingsScreen() {
             <SwitchRow
               icon={Mic}
               title={L('Озвучка доски', 'Озвучення дошки')}
-              hint={isSpeechSupported() ? L('Читать объяснения вслух', 'Читати пояснення вголос') : L('Недоступна в этом браузере', 'Недоступне в цьому браузері')}
+              hint={
+                isSpeechSupported()
+                  ? L('Читать объяснения вслух', 'Читати пояснення вголос')
+                  : L('Недоступна в этом браузере', 'Недоступне в цьому браузері')
+              }
               on={settings.voiceEnabled}
               disabled={!isSpeechSupported()}
               onToggle={() => actions.setVoiceEnabled(!settings.voiceEnabled)}
@@ -129,7 +140,10 @@ export function SettingsScreen() {
         </h2>
         <div className="rounded-3xl border-2 border-cloud-soft bg-white p-4">
           <p className="text-[14px] leading-relaxed text-ink-muted">
-            {L('Курсы, прогресс и ключ хранятся только в этом браузере (localStorage).', 'Курси, прогрес і ключ зберігаються тільки в цьому браузері (localStorage).')}
+            {L(
+              'Курсы, прогресс и ключ хранятся только в этом браузере (localStorage).',
+              'Курси, прогрес і ключ зберігаються тільки в цьому браузері (localStorage).',
+            )}
           </p>
           <button
             type="button"
@@ -146,7 +160,12 @@ export function SettingsScreen() {
         {L('Cloudo · версия 1.0', 'Cloudo · версія 1.0')}
       </motion.p>
 
-      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} eyebrow={L('Осторожно', 'Обережно')} title={L('Начать заново?', 'Почати заново?')}>
+      <Sheet
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        eyebrow={L('Осторожно', 'Обережно')}
+        title={L('Начать заново?', 'Почати заново?')}
+      >
         <p className="text-[15px] leading-relaxed text-ink-muted">
           {L(
             'Всё начнётся с чистого листа: 0 пройденных подтем, без ошибок и статистики. Это действие нельзя отменить.',
@@ -159,8 +178,14 @@ export function SettingsScreen() {
             title={L('Начать с нуля', 'Почати з нуля')}
             text={
               hasKey
-                ? L('Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Gemini останется.', 'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування. Ключ Gemini залишиться.')
-                : L('Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.', 'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування.')
+                ? L(
+                    'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Claude API останется.',
+                    'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування. Ключ Claude API залишиться.',
+                  )
+                : L(
+                    'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.',
+                    'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування.',
+                  )
             }
             onClick={() => {
               actions.resetAll(true)
@@ -176,7 +201,10 @@ export function SettingsScreen() {
             <ConfirmOption
               icon={Trash2}
               title={L('Удалить всё, включая ключ', 'Видалити все, разом із ключем')}
-              text={L('То же самое, плюс ключ Gemini. Cloudo станет как при первом открытии.', 'Те саме, плюс ключ Gemini. Cloudo стане як під час першого відкриття.')}
+              text={L(
+                'То же самое, плюс ключ Claude API. Cloudo станет как при первом открытии.',
+                'Те саме, плюс ключ Claude API. Cloudo стане як під час першого відкриття.',
+              )}
               danger
               onClick={() => {
                 actions.resetAll(false)
@@ -227,7 +255,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
       // Рабочий ключ сразу сохраняем — меньше лишних нажатий.
       actions.setApiKey(value)
     } else if (result.busy) {
-      // Google принял ключ, просто серверы заняты — ключ сохраняем.
+      // Claude принял ключ, просто серверы заняты — ключ сохраняем.
       setStatus({ kind: 'busy', message: result.message })
       actions.setApiKey(value)
     } else setStatus({ kind: 'error', message: result.message })
@@ -237,19 +265,19 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
   const checking = status?.kind === 'checking'
 
   return (
-    <motion.section variants={rise} aria-labelledby="gemini-title" className="rounded-3xl bg-cloud-mist p-5">
+    <motion.section variants={rise} aria-labelledby="claude-key-title" className="rounded-3xl bg-cloud-mist p-5">
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white">
           <KeyRound className="h-5 w-5 text-cloud-deep" strokeWidth={2.3} />
         </span>
         <div className="min-w-0">
-          <h2 id="gemini-title" className="text-lg font-extrabold text-ink">
-            Gemini API
+          <h2 id="claude-key-title" className="text-lg font-extrabold text-ink">
+            Anthropic Claude API Key
           </h2>
           <p className="text-[14px] leading-snug text-ink-muted">
             {L(
-              `С ключом новые курсы собирает ${GEMINI_MODEL}: подтемы, схемы для доски и карточки под твою тему. Без ключа — демо-режим.`,
-              `З ключем нові курси збирає ${GEMINI_MODEL}: підтеми, схеми для дошки і картки під твою тему. Без ключа — демо-режим.`,
+              `С ключом курсы собирает ${CLAUDE_MODEL}: детальный разбор темы, схемы на доске, карточки и тесты. Без ключа — демо-режим.`,
+              `З ключем курси збирає ${CLAUDE_MODEL}: детальний розбір теми, схеми на дошці, картки й тести. Без ключа — демо-режим.`,
             )}
           </p>
         </div>
@@ -274,7 +302,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               setValue(e.target.value)
               setStatus(null)
             }}
-            placeholder={L('AQ.… или AIza…', 'AQ.… або AIza…')}
+            placeholder="sk-ant-…"
             autoComplete="off"
             spellCheck={false}
             className="h-12 w-full rounded-2xl border-2 border-cloud-soft bg-white pl-4 pr-12 text-base font-semibold text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
@@ -315,7 +343,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               exit={{ opacity: 0 }}
               className="text-[14px] font-bold leading-snug text-ink-muted"
             >
-              {L('Отправляю тестовый запрос в Gemini — это может занять до 30 секунд…', 'Надсилаю тестовий запит у Gemini — це може зайняти до 30 секунд…')}
+              {L('Отправляю тестовый запрос в Claude…', 'Надсилаю тестовий запит у Claude…')}
             </motion.p>
           )}
           {message && (
@@ -333,10 +361,16 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
       </div>
 
       <p className="mt-2 text-[13px] font-semibold text-ink-faint">
-        {L('Ключ (начинается с AQ. или AIza) можно получить бесплатно в', 'Ключ (починається з AQ. або AIza) можна безкоштовно отримати в')}{' '}
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-cloud-deep underline underline-offset-2">
-          Google AI Studio
+        {L('Ключ (начинается с sk-ant-) создаётся в', 'Ключ (починається з sk-ant-) створюється в')}{' '}
+        <a
+          href="https://console.anthropic.com/settings/keys"
+          target="_blank"
+          rel="noreferrer"
+          className="text-cloud-deep underline underline-offset-2"
+        >
+          Claude Console
         </a>
+        {L(' (запросы оплачиваются с баланса API)', ' (запити оплачуються з балансу API)')}
         {L('. Он хранится только в этом браузере.', '. Він зберігається тільки в цьому браузері.')}
       </p>
     </motion.section>
@@ -466,74 +500,42 @@ function LanguageSection({ value }: { value: Lang }) {
   )
 }
 
-/** Какая модель пишет курсы и отвечает в чате. */
-function EngineSection({ value, hasKey }: { value: 'claude' | 'gemini'; hasKey: boolean }) {
-  const claude = useClaudeAvailability()
-  const options = [
-    {
-      id: 'claude' as const,
-      title: 'Claude',
-      hint:
-        claude === 'yes'
-          ? L('Работает: тратит твои лимиты Claude, ключ не нужен', 'Працює: витрачає твої ліміти Claude, ключ не потрібен')
-          : claude === 'checking'
-            ? L('Проверяю…', 'Перевіряю…')
-            : L('Работает, когда Cloudo открыт в Claude', 'Працює, коли Cloudo відкрито в Claude'),
-      ok: claude === 'yes',
-    },
-    {
-      id: 'gemini' as const,
-      title: 'Gemini',
-      hint: hasKey ? L('Ключ добавлен ниже', 'Ключ додано нижче') : L('Нужен ключ Gemini — ниже', 'Потрібен ключ Gemini — нижче'),
-      ok: hasKey,
-    },
-  ]
+/** Статус Claude: внутри claude.ai ключ не нужен, на обычном сайте — нужен ключ API. */
+function ClaudeStatus({ hasKey }: { hasKey: boolean }) {
+  const inApp = useClaudeAvailability()
+  const ok = inApp === 'yes' || hasKey
   return (
-    <motion.section variants={rise} className="mb-6" aria-labelledby="engine-title">
-      <h2 id="engine-title" className="mb-3 flex items-center gap-2 text-lg font-extrabold text-ink">
-        <Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
-        {L('Искусственный интеллект', 'Штучний інтелект')}
-      </h2>
-      <div role="radiogroup" aria-labelledby="engine-title" className="grid grid-cols-2 gap-3">
-        {options.map((o) => {
-          const active = o.id === value
-          return (
-            <motion.button
-              key={o.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => {
-                if (active) return
-                playPop()
-                actions.setAiEngine(o.id)
-              }}
-              whileTap={{ scale: 0.97 }}
-              transition={spring.snappy}
-              className={`rounded-3xl border-2 p-4 text-left transition-colors ${
-                active ? 'border-cloud-accent bg-cloud-soft' : 'border-cloud-soft bg-white hover:border-cloud-accent/50'
-              }`}
-            >
-              <span className={`flex items-center gap-1.5 text-base font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>
-                {o.title}
-                {o.ok && <CircleCheck className="h-4 w-4 text-emerald-500" strokeWidth={2.6} />}
-              </span>
-              <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-ink-faint">{o.hint}</span>
-            </motion.button>
-          )
-        })}
-      </div>
-      {value === 'claude' && claude === 'no' && (
-        <p className="mt-3 text-[13px] font-semibold leading-snug text-ink-muted">
-          {L(
-            hasKey ? 'Здесь Claude недоступен, поэтому пока работает Gemini. ' : 'Здесь Claude недоступен. ',
-            hasKey ? 'Тут Claude недоступний, тому поки працює Gemini. ' : 'Тут Claude недоступний. ',
-          )}
-          <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-extrabold text-cloud-deep underline">
-            {L('Открыть Cloudo в Claude', 'Відкрити Cloudo в Claude')}
-          </a>
+    <motion.section
+      variants={rise}
+      className={`mb-6 flex items-start gap-3 rounded-3xl border-2 p-4 ${ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`}
+      aria-live="polite"
+    >
+      <Sparkles className={`mt-0.5 h-5 w-5 shrink-0 ${ok ? 'text-emerald-600' : 'text-amber-600'}`} strokeWidth={2.4} />
+      <div className="min-w-0 text-[14px] font-semibold leading-snug">
+        <p className="font-extrabold text-ink">
+          {inApp === 'yes'
+            ? L('Claude подключён через твой аккаунт', 'Claude підключено через твій акаунт')
+            : hasKey
+              ? L('Claude подключён по ключу API', 'Claude підключено за ключем API')
+              : inApp === 'checking'
+                ? L('Проверяю Claude…', 'Перевіряю Claude…')
+                : L('Claude не подключён — сейчас демо-режим', 'Claude не підключено — зараз демо-режим')}
         </p>
-      )}
+        <p className="mt-0.5 text-ink-muted">
+          {inApp === 'yes'
+            ? L(
+                'Cloudo открыт в Claude: курсы и репетитор тратят твои лимиты Claude, ключ не нужен.',
+                'Cloudo відкрито в Claude: курси й репетитор витрачають твої ліміти Claude, ключ не потрібен.',
+              )
+            : L('Добавь ключ Claude API ниже или ', 'Додай ключ Claude API нижче або ')}
+          {inApp !== 'yes' && (
+            <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-extrabold text-cloud-deep underline">
+              {L('открой Cloudo в Claude', 'відкрий Cloudo в Claude')}
+            </a>
+          )}
+          {inApp !== 'yes' && L(' — там ключ не нужен.', ' — там ключ не потрібен.')}
+        </p>
+      </div>
     </motion.section>
   )
 }

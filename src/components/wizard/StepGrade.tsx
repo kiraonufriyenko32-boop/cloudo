@@ -18,7 +18,10 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
 
   return (
     <div>
-      <StepHeading title={L('На какую оценку метим?', 'На яку оцінку цілимося?')} subtitle={L('По 12-балльной шкале.', 'За 12-бальною шкалою.')} />
+      <StepHeading
+        title={L('На какую оценку метим?', 'На яку оцінку цілимося?')}
+        subtitle={L('По 12-балльной шкале.', 'За 12-бальною шкалою.')}
+      />
 
       <div className="flex flex-col items-center rounded-3xl bg-cloud-mist px-5 pb-6 pt-7">
         <div className="relative grid h-24 w-24 place-items-center rounded-full bg-white shadow-soft">
@@ -35,7 +38,9 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
             </motion.span>
           </AnimatePresence>
         </div>
-        <p className="mt-2 text-[13px] font-bold text-ink-faint">{L('из', 'з')} {GRADE_MAX}</p>
+        <p className="mt-2 text-[13px] font-bold text-ink-faint">
+          {L('из', 'з')} {GRADE_MAX}
+        </p>
 
         <div className="mt-6 w-full">
           <label htmlFor="grade" className="sr-only">

@@ -22,8 +22,14 @@ export function blankQuestion(sentence: string, term: string, terms: string[], i
   const candidates = terms.filter((t) => t.toLowerCase() !== term.toLowerCase() && !sentence.includes(t))
   // Сначала слова той же «формы» (число к числу, прилагательное к прилагательному), потом остальные.
   const cls = wordClass(term)
-  const same = seededShuffle(candidates.filter((t) => wordClass(t) === cls), id)
-  const rest = seededShuffle(candidates.filter((t) => wordClass(t) !== cls), id)
+  const same = seededShuffle(
+    candidates.filter((t) => wordClass(t) === cls),
+    id,
+  )
+  const rest = seededShuffle(
+    candidates.filter((t) => wordClass(t) !== cls),
+    id,
+  )
   const distractors = [...same, ...rest].slice(0, 3)
   if (distractors.length < 3) return null
   return {
@@ -50,7 +56,10 @@ function deriveQuiz(content: SubtopicContent, sentences: string[], terms: string
   // Запасной путь: вопросы из флеш-карт, неверные варианты — ответы других карточек.
   const cards = content.cards
   return cards.slice(0, 3).map((card, i) => {
-    const others = seededShuffle(cards.filter((c) => c.id !== card.id), card.id).slice(0, 3)
+    const others = seededShuffle(
+      cards.filter((c) => c.id !== card.id),
+      card.id,
+    ).slice(0, 3)
     const pad = ['Жоден із варіантів', 'Це не стосується теми', 'Залежить від підручника']
     const options = [wholeSentences(card.a, 140), ...others.map((o) => wholeSentences(o.a, 140))]
     while (options.length < 4) options.push(pad[options.length - 1])
@@ -74,7 +83,10 @@ function deriveCloze(sentences: string[], terms: string[], prefix: string): Cloz
     let text = s
     found.forEach((t) => (text = blank(text, t, `[[${t}]]`)))
     if (clozeAnswers(text).length === 0) continue
-    const distractors = seededShuffle(terms.filter((t) => !found.includes(t) && !s.includes(t)), s).slice(0, 2)
+    const distractors = seededShuffle(
+      terms.filter((t) => !found.includes(t) && !s.includes(t)),
+      s,
+    ).slice(0, 2)
     out.push({ id: `${prefix}#dc${out.length}`, text, distractors })
   }
   if (out.length > 0) return out

@@ -41,7 +41,13 @@ export function HomeRail() {
           )}
           active={streak > 0}
         />
-        <StatusTile icon={Gem} tone="sky" value={String(stats.xp)} label={L('кристаллов XP', 'кристалів XP')} active={stats.xp > 0} />
+        <StatusTile
+          icon={Gem}
+          tone="sky"
+          value={String(stats.xp)}
+          label={L('кристаллов XP', 'кристалів XP')}
+          active={stats.xp > 0}
+        />
       </motion.section>
 
       {/* Квесты дня */}
@@ -95,8 +101,14 @@ function StatusTile({
 }) {
   const t = TONES[tone]
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border-2 border-b-[5px] px-3.5 py-3 ${active ? `${t.border} ${t.bg}` : 'border-cloud-soft bg-white'}`}>
-      <Icon className={`h-8 w-8 shrink-0 ${active ? t.icon : 'text-slate-300'}`} strokeWidth={2.4} fill={active ? 'currentColor' : 'none'} />
+    <div
+      className={`flex items-center gap-3 rounded-2xl border-2 border-b-[5px] px-3.5 py-3 ${active ? `${t.border} ${t.bg}` : 'border-cloud-soft bg-white'}`}
+    >
+      <Icon
+        className={`h-8 w-8 shrink-0 ${active ? t.icon : 'text-slate-300'}`}
+        strokeWidth={2.4}
+        fill={active ? 'currentColor' : 'none'}
+      />
       <span className="min-w-0">
         <span className="block text-[22px] font-extrabold leading-none tabular-nums text-ink">{value}</span>
         <span className="mt-1 block text-[12px] font-bold leading-tight text-ink-muted">{label}</span>
@@ -111,7 +123,9 @@ function QuestRow({ quest }: { quest: Quest }) {
   const complete = value >= goal
   return (
     <li className="flex items-center gap-3">
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${complete ? 'bg-amber-100 text-amber-600' : 'bg-cloud-mist text-cloud-accent'}`}>
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${complete ? 'bg-amber-100 text-amber-600' : 'bg-cloud-mist text-cloud-accent'}`}
+      >
         <Icon className="h-5 w-5" strokeWidth={2.5} />
       </span>
       <span className="min-w-0 flex-1">

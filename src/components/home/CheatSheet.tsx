@@ -20,7 +20,10 @@ interface CheatSheetProps {
  * Открытые подтемы — пройденные и текущая.
  */
 export function CheatSheet({ course, open, onClose }: CheatSheetProps) {
-  return createPortal(<AnimatePresence>{open && <Sheet key="cheat" course={course} onClose={onClose} />}</AnimatePresence>, document.body)
+  return createPortal(
+    <AnimatePresence>{open && <Sheet key="cheat" course={course} onClose={onClose} />}</AnimatePresence>,
+    document.body,
+  )
 }
 
 function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
@@ -31,10 +34,20 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
       course.subtopics.slice(0, openCount).map((s, i) => {
         const content = getSubtopicContent(course, i)
         // Мини-схема — с самого «насыщенного» слайда подтемы.
-        const richest = content.steps.reduce((a, b) => (b.shapes.length > a.shapes.length ? b : a))
+        const richest =
+          content.steps.find((st) => st.svg) ?? content.steps.reduce((a, b) => (b.shapes.length > a.shapes.length ? b : a))
         const theses = content.steps.map((st) => ({ title: st.title, text: clip(firstSentence(st.tutor), 230) }))
         const remember = [...new Set(content.steps.flatMap((st) => st.tutorNotes))].slice(0, 3)
-        return { id: s.id, title: s.title, index: i, done: i < course.progress, shapes: richest.shapes, theses, remember }
+        return {
+          id: s.id,
+          title: s.title,
+          index: i,
+          done: i < course.progress,
+          shapes: richest.shapes,
+          svg: richest.svg,
+          theses,
+          remember,
+        }
       }),
     [course, openCount],
   )
@@ -71,7 +84,10 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
         exit={{ y: 40, opacity: 0, scale: 0.98 }}
         transition={spring.soft}
       >
-        <div className="flex shrink-0 items-start gap-3 border-b border-cloud-mist px-5 pb-4 pt-4 md:px-7" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
+        <div
+          className="flex shrink-0 items-start gap-3 border-b border-cloud-mist px-5 pb-4 pt-4 md:px-7"
+          style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}
+        >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-soft">
             <NotebookText className="h-5 w-5 text-cloud-deep" strokeWidth={2.3} />
           </span>
@@ -82,7 +98,10 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
             <p className="truncate text-[14px] font-semibold text-ink-muted">{course.title}</p>
             <p className="mt-1 flex items-center gap-1.5 text-[13px] font-bold text-cloud-deep">
               <Clock className="h-3.5 w-3.5" strokeWidth={2.6} />
-              {L(`≈ ${minutes} мин на повторение · открыто ${openCount} из ${course.subtopics.length}`, `≈ ${minutes} хв на повторення · відкрито ${openCount} з ${course.subtopics.length}`)}
+              {L(
+                `≈ ${minutes} мин на повторение · открыто ${openCount} из ${course.subtopics.length}`,
+                `≈ ${minutes} хв на повторення · відкрито ${openCount} з ${course.subtopics.length}`,
+              )}
             </p>
           </div>
           <button
@@ -95,7 +114,10 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 md:px-7" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
+        <div
+          className="min-h-0 flex-1 overflow-y-auto px-5 py-5 md:px-7"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
+        >
           <ol className="space-y-5">
             {sections.map((s) => (
               <li key={s.id} className="rounded-3xl border-2 border-cloud-soft p-4 md:p-5">
@@ -105,7 +127,11 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                       s.done ? 'bg-slate-100 text-slate-500' : 'bg-cloud-accent text-white'
                     }`}
                   >
-                    {s.done ? <CircleCheck className="h-4 w-4" strokeWidth={2.6} /> : <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />}
+                    {s.done ? (
+                      <CircleCheck className="h-4 w-4" strokeWidth={2.6} />
+                    ) : (
+                      <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />
+                    )}
                   </span>
                   <h3 className="min-w-0 flex-1 text-[18px] font-extrabold leading-tight text-ink">
                     {s.index + 1}. {s.title}
@@ -116,8 +142,10 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
-                  <div className="board-paper aspect-[400/260] w-full self-start rounded-2xl border border-cloud-soft p-2">
-                    <BoardCanvas shapes={s.shapes} drawKey={`cheat-${s.id}`} instant />
+                  <div
+                    className={`board-paper w-full self-start rounded-2xl border border-cloud-soft p-2 ${s.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}
+                  >
+                    <BoardCanvas shapes={s.shapes} svg={s.svg} drawKey={`cheat-${s.id}`} instant />
                   </div>
                   <ul className="space-y-2.5">
                     {s.theses.map((t, k) => (
@@ -132,7 +160,10 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                 {s.remember.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {s.remember.map((r) => (
-                      <span key={r} className="rounded-full bg-amber-50 px-3 py-1 font-hand text-[19px] font-bold leading-tight text-amber-700">
+                      <span
+                        key={r}
+                        className="rounded-full bg-amber-50 px-3 py-1 font-hand text-[19px] font-bold leading-tight text-amber-700"
+                      >
                         {r}
                       </span>
                     ))}

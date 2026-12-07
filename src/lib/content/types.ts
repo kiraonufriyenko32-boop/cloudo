@@ -4,8 +4,24 @@ import { L } from '../i18n'
 export type Tone = 'tutor' | 'gossip'
 
 export const TONES: { id: Tone; readonly label: string; readonly short: string }[] = [
-  { id: 'tutor', get label() { return L('Дружелюбный репетитор', 'Доброзичливий репетитор') }, get short() { return L('Репетитор', 'Репетитор') } },
-  { id: 'gossip', get label() { return L('На мемах и сплетнях', 'На мемах і плітках') }, get short() { return L('Сплетни', 'Плітки') } },
+  {
+    id: 'tutor',
+    get label() {
+      return L('Дружелюбный репетитор', 'Доброзичливий репетитор')
+    },
+    get short() {
+      return L('Репетитор', 'Репетитор')
+    },
+  },
+  {
+    id: 'gossip',
+    get label() {
+      return L('На мемах и сплетнях', 'На мемах і плітках')
+    },
+    get short() {
+      return L('Сплетни', 'Плітки')
+    },
+  },
 ]
 
 export type ShapeKind = 'circle' | 'ellipse' | 'rect' | 'line' | 'arrow' | 'curve' | 'arc' | 'text' | 'dot'
@@ -46,6 +62,10 @@ export interface BoardStep {
   tutorNotes: string[]
   gossipNotes: string[]
   shapes: Shape[]
+  /** Готовая SVG-схема от ИИ (viewBox 0 0 600 260, уже очищена) — рисуется вместо shapes */
+  svg?: string
+  /** Рукописный лайфхак для запоминания (отдельно от объяснения) */
+  tip?: string
 }
 
 export interface Flashcard {

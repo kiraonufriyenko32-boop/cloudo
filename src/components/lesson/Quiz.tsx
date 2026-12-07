@@ -70,7 +70,10 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
     <div className="flex h-full flex-col">
       <div className="shrink-0 px-4 pt-2 md:px-8">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <div className="flex flex-1 items-center gap-1.5" aria-label={L(`Вопрос ${index + 1} из ${questions.length}`, `Запитання ${index + 1} з ${questions.length}`)}>
+          <div
+            className="flex flex-1 items-center gap-1.5"
+            aria-label={L(`Вопрос ${index + 1} из ${questions.length}`, `Запитання ${index + 1} з ${questions.length}`)}
+          >
             {questions.map((_, i) => (
               <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
                 <motion.div
@@ -105,7 +108,9 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
                 text={!answered ? thinkLine(index) : isRight ? praiseLine(index) : cheerLine(index)}
               />
             </div>
-            <h2 className="text-[22px] font-extrabold leading-snug tracking-tight text-ink [text-wrap:balance] md:text-[28px]">{q.q}</h2>
+            <h2 className="text-[22px] font-extrabold leading-snug tracking-tight text-ink [text-wrap:balance] md:text-[28px]">
+              {q.q}
+            </h2>
 
             <div className="mt-6 grid gap-3" role="radiogroup" aria-label={L('Варианты ответа', 'Варіанти відповіді')}>
               {order.map((optIndex, pos) => {
@@ -142,7 +147,13 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
                             : 'bg-cloud-mist text-cloud-deep'
                       }`}
                     >
-                      {state === 'correct' ? <Check className="h-4 w-4" strokeWidth={3.5} /> : state === 'wrong' ? <XIcon className="h-4 w-4" strokeWidth={3.5} /> : LETTERS[pos]}
+                      {state === 'correct' ? (
+                        <Check className="h-4 w-4" strokeWidth={3.5} />
+                      ) : state === 'wrong' ? (
+                        <XIcon className="h-4 w-4" strokeWidth={3.5} />
+                      ) : (
+                        LETTERS[pos]
+                      )}
                     </span>
                     <span className="flex-1">{q.options[optIndex]}</span>
                   </motion.button>
@@ -160,17 +171,29 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
                   className={`mt-5 rounded-2xl p-4 ${isRight ? 'bg-emerald-50' : 'bg-amber-50'}`}
                   aria-live="polite"
                 >
-                  <p className={`flex items-center gap-2 text-[15px] font-extrabold ${isRight ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {isRight ? <Lightbulb className="h-5 w-5" strokeWidth={2.4} /> : <TriangleAlert className="h-5 w-5" strokeWidth={2.4} />}
+                  <p
+                    className={`flex items-center gap-2 text-[15px] font-extrabold ${isRight ? 'text-emerald-700' : 'text-amber-700'}`}
+                  >
+                    {isRight ? (
+                      <Lightbulb className="h-5 w-5" strokeWidth={2.4} />
+                    ) : (
+                      <TriangleAlert className="h-5 w-5" strokeWidth={2.4} />
+                    )}
                     {isRight ? L('Верно! Почему так:', 'Правильно! Чому так:') : L('Ловушка!', 'Пастка!')}
                   </p>
                   {!isRight && <p className="mt-1.5 text-[15px] leading-relaxed text-ink">{q.trap}</p>}
                   <p className="mt-1.5 text-[15px] leading-relaxed text-ink">
-                    {!isRight && <span className="font-extrabold">{L('Правильно', 'Правильна відповідь')}: {q.options[q.correct]}. </span>}
+                    {!isRight && (
+                      <span className="font-extrabold">
+                        {L('Правильно', 'Правильна відповідь')}: {q.options[q.correct]}.{' '}
+                      </span>
+                    )}
                     {q.why}
                   </p>
                   {!isRight && (
-                    <p className="mt-2 text-[13px] font-semibold text-ink-faint">{L('Вопрос добавлен в «Разбор ошибок».', 'Запитання додано в «Розбір помилок».')}</p>
+                    <p className="mt-2 text-[13px] font-semibold text-ink-faint">
+                      {L('Вопрос добавлен в «Разбор ошибок».', 'Запитання додано в «Розбір помилок».')}
+                    </p>
                   )}
                 </motion.div>
               )}
@@ -179,7 +202,10 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
         </AnimatePresence>
       </div>
 
-      <div className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}>
+      <div
+        className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
+      >
         <div className="mx-auto flex max-w-2xl justify-end">
           <Button onClick={next} disabled={!answered} className="w-full sm:w-auto sm:px-10">
             {isLast ? L('К практике', 'До практики') : L('Следующий вопрос', 'Наступне запитання')}

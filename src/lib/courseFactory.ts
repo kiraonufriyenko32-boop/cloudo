@@ -1,11 +1,12 @@
+import { activeEngine, describeAiError, digestMaterials, generateOutline, generateSubtopic } from './ai'
 import { courseFromNotes, notesUsable } from './content/fromNotes'
+import { tidy } from './content/text'
 import { newId, splitTitle, type CheckType, type Course, type PrepHours } from './courses'
 import type { DateKey } from './dates'
-import { activeEngine, describeAiError, describeImages, generateOutline, generateSubtopic, type Engine } from './ai'
-import { describeGeminiError, digestMaterials, GeminiError, NOTES_PROMPT_MAX } from './gemini'
-import { needsGemini, usableOffline, type MaterialItem } from './materials/types'
+import { L } from './i18n'
+import { needsAI, usableOffline, type MaterialItem } from './materials/types'
 import { buildSubtopics } from './plan'
-import { getAppState } from './store'
+import { NOTES_PROMPT_MAX } from './prompts'
 
 export interface CourseDraft {
   title: string
@@ -15,53 +16,47 @@ export interface CourseDraft {
   prepHours: PrepHours | null
   /** Конспект пользователя (необязательно) */
   notes?: string
-  /** Прочитанные файлы и ссылки с шага «Загрузи материалы» */
+  /** Прочитанные файлы с шага «Загрузи материалы» */
   materials?: MaterialItem[]
 }
 
 /** Этап сборки — для экрана генерации */
 export type BuildStage = 'materials' | 'course'
 
-/** Сколько уроков Gemini пишет до открытия курса (остальные — в фоне). */
+/** Сколько уроков Claude пишет до открытия курса (остальные — в фоне). */
 const FIRST_LESSONS = 2
 
 export interface CourseBuildResult {
   course: Course
-  /** ai — курс собрал Gemini; demo — без ИИ (конспект или шаблон) */
+  /** ai — курс собрал Claude; demo — без ИИ (конспект или шаблон) */
   mode: 'ai' | 'demo'
-  /** Почему включился демо-режим */
-  reason?: string
-  /** Демо-режим из-за отсутствия ключа (а не из-за ошибки) */
-  noKey?: boolean
   /** Конспект был, но его не хватило для курса — использован шаблон */
   notesTooShort?: boolean
-  /** Сколько материалов не удалось использовать (нет ключа или Gemini не смог их прочитать) */
+  /** Сколько материалов Claude не смог прочитать */
   skipped?: number
-  /** Почему не удалось прочитать видео/ссылки (курс всё равно собран) */
-  digestError?: string
-  /** Какая модель собрала курс */
-  engine?: Engine
 }
 
 /**
- * Собрать курс. С ключом — Gemini (по конспекту, если он есть). Без ключа или при ошибке —
- * демо-генератор: из конспекта, а если его нет или он слишком короткий — умный шаблон.
- * Никогда не бросает исключений: курс создаётся всегда.
+ * Claude не справился: курс НЕ подменяется тихо демо-версией — ученик видит причину
+ * и сам выбирает «Спробувати ще раз» или «Зібрати в демо-режимі».
  */
-export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildStage) => void): Promise<CourseBuildResult> {
-  const template = buildSubtopics(draft.checkType, draft.examDate, draft.prepHours)
+export class CourseBuildError extends Error {
+  constructor(message: string) {
+    super(message)
+  }
+}
+
+/** Текст, который браузер прочитал сам: конспект + документы, презентации и PDF с текстом. */
+function localTextOf(draft: CourseDraft): string {
   const items = (draft.materials ?? []).filter((m) => m.status === 'ready')
-  const geminiItems = items.filter(needsGemini)
-  // Всё, что браузер прочитал сам: конспект + тексты документов, презентаций и PDF.
-  const localText = [draft.notes?.trim() ?? '', ...items.filter(usableOffline).map((m) => m.text!.trim())]
-    .filter(Boolean)
-    .join('\n\n')
-    .slice(0, NOTES_PROMPT_MAX)
-  let notes = localText
-  let hasNotes = notes.length > 0
-  const materials = items.length ? items.map((m) => ({ kind: m.kind, name: m.name })) : undefined
-  const id = newId()
-  const base: Omit<Course, 'subtopics'> = {
+  return tidy(
+    [draft.notes?.trim() ?? '', ...items.filter(usableOffline).map((m) => m.text!.trim())].filter(Boolean).join('\n\n'),
+  ).slice(0, NOTES_PROMPT_MAX)
+}
+
+function baseOf(draft: CourseDraft, id: string): Omit<Course, 'subtopics'> {
+  const items = (draft.materials ?? []).filter((m) => m.status === 'ready')
+  return {
     id,
     title: draft.title,
     targetGrade: draft.targetGrade,
@@ -69,75 +64,61 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
     examDate: draft.examDate,
     prepHours: draft.prepHours,
     progress: 0,
-    materials,
+    materials: items.length ? items.map((m) => ({ kind: m.kind, name: m.name })) : undefined,
     createdAt: Date.now(),
   }
+}
 
-  /** Курс без ИИ: из конспекта, если получилось, иначе по шаблону. */
-  const offline = (extra: Partial<CourseBuildResult>): CourseBuildResult => {
-    const fromNotes = hasNotes && notesUsable(notes) ? courseFromNotes(notes, template.length, id, splitTitle(draft.title).topic ?? draft.title) : null
-    if (fromNotes) {
-      return {
-        course: { ...base, fromNotes: true, subtopics: fromNotes.map((s) => ({ id: newId(), title: s.title, content: s.content })) },
-        mode: 'demo',
-        ...extra,
-      }
+/** Курс без ИИ: из конспекта, если получилось, иначе по шаблону. Никогда не бросает. */
+export function buildDemoCourse(draft: CourseDraft): CourseBuildResult {
+  const template = buildSubtopics(draft.checkType, draft.examDate, draft.prepHours)
+  const notes = localTextOf(draft)
+  const id = newId()
+  const base = baseOf(draft, id)
+  const fromNotes =
+    notes && notesUsable(notes) ? courseFromNotes(notes, template.length, id, splitTitle(draft.title).topic ?? draft.title) : null
+  const skipped = (draft.materials ?? []).filter(needsAI).length || undefined
+  if (fromNotes) {
+    return {
+      course: {
+        ...base,
+        fromNotes: true,
+        subtopics: fromNotes.map((s) => ({ id: newId(), title: s.title, content: s.content })),
+      },
+      mode: 'demo',
+      skipped,
     }
-    return { course: { ...base, subtopics: template }, mode: 'demo', notesTooShort: hasNotes, ...extra }
   }
+  return { course: { ...base, subtopics: template }, mode: 'demo', notesTooShort: notes.length > 0, skipped }
+}
 
+/**
+ * Собрать курс. Есть Claude (внутри claude.ai или ключ API) — его собирает Claude:
+ * план (секунды) → первые уроки параллельно → курс готов, остальные уроки дописываются в фоне.
+ * Нет Claude — демо-режим. Если Claude есть, но не справился — CourseBuildError.
+ */
+export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildStage) => void): Promise<CourseBuildResult> {
   const engine = await activeEngine()
-  if (!engine) {
-    return offline({
-      reason: describeGeminiError(new GeminiError('no-key')),
-      noKey: true,
-      skipped: geminiItems.length || undefined,
-    })
-  }
-  const apiKey = getAppState().settings.apiKey
+  if (!engine) return buildDemoCourse(draft)
 
-  // Шаг 1: материалы, которые браузер не прочитал сам, превращаем в текст-конспект.
-  // Видео, аудио, YouTube и ссылки умеет смотреть Gemini; фото и сканы — и Claude.
+  const template = buildSubtopics(draft.checkType, draft.examDate, draft.prepHours)
+  const items = (draft.materials ?? []).filter((m) => m.status === 'ready')
+  let notes = localTextOf(draft)
   let skipped = 0
-  let digestError: string | undefined
-  if (geminiItems.length) {
+
+  // Шаг 1: фото и сканы Claude переписывает в текст-конспект.
+  const forAI = items.filter(needsAI)
+  if (forAI.length) {
     onStage?.('materials')
-    const images = geminiItems.filter((m) => m.kind === 'image' && m.file)
-    const viaGemini = apiKey ? geminiItems : geminiItems.filter((m) => !images.includes(m))
-    const digests: string[] = []
-    if (viaGemini.length && apiKey) {
-      try {
-        const digest = await digestMaterials(viaGemini, draft.title, apiKey)
-        digests.push(digest.text)
-        skipped += digest.failed
-        if (digest.error) digestError = describeGeminiError(digest.error)
-      } catch (e) {
-        skipped += viaGemini.length
-        digestError = describeAiError(e)
-      }
-    } else skipped += viaGemini.length
-    if (!apiKey && images.length && engine === 'claude') {
-      try {
-        digests.push(await describeImages(images.map((m) => m.file!), draft.title))
-      } catch (e) {
-        skipped += images.length
-        digestError = describeAiError(e)
-      }
-    }
-    const digestText = digests.filter(Boolean).join('\n\n')
-    if (digestText) {
-      notes = [localText, digestText].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
-      hasNotes = true
-    }
+    const digest = await digestMaterials(forAI, draft.title, engine)
+    skipped = digest.failed
+    if (digest.text) notes = tidy([notes, digest.text].filter(Boolean).join('\n\n')).slice(0, NOTES_PROMPT_MAX)
   }
-  const extra = { skipped: skipped || undefined, digestError }
 
   // Шаг 2: сам маршрут.
   onStage?.('course')
-  // Быстрая схема: план курса (секунды) → первые два урока параллельно → курс готов.
-  // Остальные уроки дописываются в фоне (aiQueue), пока ученик проходит первые.
+  const req = { ...draft, notes: notes || undefined, count: template.length }
   try {
-    const req = { ...draft, notes: hasNotes ? notes : undefined, count: template.length }
     const plan = await generateOutline(engine, req)
     const first = await Promise.allSettled(plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(engine, req, plan, i)))
     if (first[0].status === 'rejected') throw first[0].reason
@@ -148,17 +129,19 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
     }))
     return {
       course: {
-        ...base,
-        fromNotes: hasNotes || undefined,
-        generatedBy: engine,
+        ...baseOf(draft, newId()),
+        fromNotes: notes ? true : undefined,
+        generatedBy: 'claude',
         subtopics,
         aiPlan: subtopics.every((st) => st.content) ? undefined : { focus: plan.map((p) => p.focus), notes: req.notes },
       },
       mode: 'ai',
-      engine,
-      ...extra,
+      skipped: skipped || undefined,
     }
   } catch (e) {
-    return offline({ reason: describeAiError(e), ...extra })
+    throw new CourseBuildError(describeAiError(e))
   }
 }
+
+export const buildErrorText = (e: unknown) =>
+  e instanceof CourseBuildError ? e.message : L('Что-то пошло не так', 'Щось пішло не так')

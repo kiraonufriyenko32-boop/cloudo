@@ -145,7 +145,11 @@ const tools = (): { id: MarkerTool; label: string; icon: typeof PenLine; dot?: s
 /** Панель инструментов маркера. Повторное нажатие на инструмент выключает рисование. */
 export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbarProps) {
   return (
-    <div className="flex items-center gap-1 rounded-2xl border border-cloud-soft bg-white p-1 shadow-soft" role="toolbar" aria-label={L('Маркер', 'Маркер')}>
+    <div
+      className="flex items-center gap-1 rounded-2xl border border-cloud-soft bg-white p-1 shadow-soft"
+      role="toolbar"
+      aria-label={L('Маркер', 'Маркер')}
+    >
       {tools().map(({ id, label, icon: Icon, dot }) => {
         const active = tool === id
         return (
@@ -158,9 +162,20 @@ export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbar
             onClick={() => onTool(active ? null : id)}
             className="relative grid h-10 w-10 place-items-center rounded-xl"
           >
-            {active && <motion.span layoutId="marker-tool" className="absolute inset-0 rounded-xl bg-cloud-soft" transition={spring.bouncy} />}
+            {active && (
+              <motion.span
+                layoutId="marker-tool"
+                className="absolute inset-0 rounded-xl bg-cloud-soft"
+                transition={spring.bouncy}
+              />
+            )}
             <Icon className={`relative h-[18px] w-[18px] ${active ? 'text-cloud-deep' : 'text-ink-muted'}`} strokeWidth={2.4} />
-            {dot && <span className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white" style={{ background: dot }} />}
+            {dot && (
+              <span
+                className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white"
+                style={{ background: dot }}
+              />
+            )}
           </button>
         )
       })}

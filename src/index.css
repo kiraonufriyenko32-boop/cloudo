@@ -73,7 +73,9 @@
     transform: scale(1.15);
   }
   .cloud-range:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 4px #e0f2fe, 0 6px 16px -4px rgba(2, 132, 199, 0.45);
+    box-shadow:
+      0 0 0 4px #e0f2fe,
+      0 6px 16px -4px rgba(2, 132, 199, 0.45);
   }
   .cloud-range:focus-visible::-moz-range-thumb {
     box-shadow: 0 0 0 4px #e0f2fe;
@@ -91,6 +93,27 @@
   }
   .anim-glow {
     animation: cloud-glow 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) var(--glow-delay, 0s) infinite;
+  }
+  /* SVG-схема от ИИ на доске */
+  .ai-scheme svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .ai-scheme text {
+    font-family: Caveat, Nunito, cursive;
+    font-weight: 700;
+  }
+  /* Контуры прорисовываются, затем проявляются заливки и подписи */
+  .ai-scheme-draw :is(rect, circle, ellipse, line, polyline, polygon, path):not([stroke-dasharray]) {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: scheme-draw 1.1s ease-out forwards;
+  }
+  .ai-scheme-draw text {
+    opacity: 0;
+    animation: scheme-fade 0.5s ease-out 0.7s forwards;
   }
   /* Ілюстрації вдоль тропинки: лёгкое покачивание */
   .anim-sway {
@@ -132,6 +155,18 @@
   }
   50% {
     transform: translateY(-4px);
+  }
+}
+
+@keyframes scheme-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scheme-fade {
+  to {
+    opacity: 1;
   }
 }
 
@@ -193,8 +228,12 @@
   .anim-glow,
   .anim-sway,
   .anim-bubble,
-  .anim-wiggle {
+  .anim-wiggle,
+  .ai-scheme-draw :is(rect, circle, ellipse, line, polyline, polygon, path),
+  .ai-scheme-draw text {
     animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 

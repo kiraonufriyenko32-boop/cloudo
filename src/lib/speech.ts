@@ -19,8 +19,7 @@ function pickVoice(): SpeechSynthesisVoice | null {
     // Учебный контент — на украинском, поэтому ищем украинский голос.
     const uk = voices.filter((v) => v.lang?.toLowerCase().startsWith('uk'))
     // Предпочитаем «естественные» / Google / облачные голоса — они звучат мягче.
-    cachedVoice =
-      uk.find((v) => /natural|neural|google|online/i.test(v.name)) ?? uk.find((v) => v.localService) ?? uk[0] ?? null
+    cachedVoice = uk.find((v) => /natural|neural|google|online/i.test(v.name)) ?? uk.find((v) => v.localService) ?? uk[0] ?? null
     return cachedVoice
   } catch {
     return null

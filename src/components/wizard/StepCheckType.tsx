@@ -13,7 +13,10 @@ interface StepCheckTypeProps {
 export function StepCheckType({ value, onChange }: StepCheckTypeProps) {
   return (
     <div>
-      <StepHeading title={L('К чему готовимся?', 'До чого готуємося?')} subtitle={L('От этого зависит формат заданий.', 'Від цього залежить формат завдань.')} />
+      <StepHeading
+        title={L('К чему готовимся?', 'До чого готуємося?')}
+        subtitle={L('От этого зависит формат заданий.', 'Від цього залежить формат завдань.')}
+      />
 
       <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={L('Тип проверки', 'Тип перевірки')}>
         {CHECK_TYPES.map(({ id, label, hint, icon: Icon }) => {
@@ -29,9 +32,7 @@ export function StepCheckType({ value, onChange }: StepCheckTypeProps) {
               whileHover={{ y: -2 }}
               transition={spring.bouncy}
               className={`relative flex min-h-[132px] flex-col items-start justify-between rounded-3xl border-2 p-4 text-left transition-colors duration-200 ${
-                selected
-                  ? 'border-cloud-accent bg-cloud-soft/70'
-                  : 'border-cloud-soft bg-white hover:border-cloud-accent/40'
+                selected ? 'border-cloud-accent bg-cloud-soft/70' : 'border-cloud-soft bg-white hover:border-cloud-accent/40'
               }`}
             >
               <span

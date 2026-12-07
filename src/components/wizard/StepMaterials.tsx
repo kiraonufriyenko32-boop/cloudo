@@ -1,3 +1,4 @@
+import { canReadMaterial, type Engine } from '../../lib/ai'
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -5,12 +6,10 @@ import {
   CirclePlay,
   Clapperboard,
   FileText,
-  Gamepad2,
   Image as ImageIcon,
   Link2,
   Loader2,
   Music,
-  Plus,
   Presentation,
   TriangleAlert,
   Upload,
@@ -18,14 +17,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useId, useRef, useState, type DragEvent } from 'react'
-import { readFile, readLink } from '../../lib/materials/extract'
-import {
-  MAX_TOTAL_BYTES,
-  formatBytes,
-  needsGemini,
-  type MaterialItem,
-  type MaterialKind,
-} from '../../lib/materials/types'
+import { readFile } from '../../lib/materials/extract'
+import { MAX_TOTAL_BYTES, formatBytes, needsAI, type MaterialItem, type MaterialKind } from '../../lib/materials/types'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
 import { NOTES_MAX_CHARS } from '../../lib/content/fromNotes'
@@ -53,7 +46,7 @@ const labels = (): Record<MaterialKind, string> => ({
   link: L('Ссылка', 'Посилання'),
 })
 
-const ACCEPT = '.pdf,.pptx,.docx,.txt,.md,application/pdf,text/plain,image/*,video/*,audio/*'
+const ACCEPT = '.pdf,.pptx,.docx,.txt,.md,application/pdf,text/plain,image/*'
 
 interface StepMaterialsProps {
   items: MaterialItem[]
@@ -62,48 +55,35 @@ interface StepMaterialsProps {
   onRemove: (id: string) => void
   notes: string
   onNotesChange: (value: string) => void
-  hasKey: boolean
-  /** Cloudo открыт в Claude — фото и сканы прочитает Claude */
-  claudeReady: boolean
+  /** Кто прочитает фото и сканы: Claude внутри claude.ai, Claude API или никто (демо) */
+  engine: Engine | null
 }
 
 /** Шаг 5: материалы курса — файлы, ссылки и текст конспекта. Всё необязательно. */
-export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotesChange, hasKey, claudeReady }: StepMaterialsProps) {
+export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotesChange, engine }: StepMaterialsProps) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [link, setLink] = useState('')
-  const [linkError, setLinkError] = useState('')
   const [dragging, setDragging] = useState(false)
   const notesId = useId()
 
   const totalBytes = items.reduce((n, m) => n + (m.file?.size ?? 0), 0)
-  const waits = (m: MaterialItem) => needsGemini(m) && !hasKey && !(claudeReady && m.kind === 'image')
-  const geminiOnly = items.filter(waits)
+  const waits = (m: MaterialItem) => needsAI(m) && !canReadMaterial(m, engine)
+  const unread = items.filter(waits)
 
   const addFiles = (files: FileList | File[]) => {
     for (const file of Array.from(files)) {
       // Сразу показываем карточку «читаю…», потом подменяем результатом.
-      const placeholder: MaterialItem = { id: `tmp-${crypto.randomUUID?.() ?? Math.random()}`, kind: 'document', name: file.name, size: file.size, status: 'reading', note: L('читаю…', 'читаю…') }
+      const placeholder: MaterialItem = {
+        id: `tmp-${crypto.randomUUID?.() ?? Math.random()}`,
+        kind: 'document',
+        name: file.name,
+        size: file.size,
+        status: 'reading',
+        note: L('читаю…', 'читаю…'),
+      }
       onAdd(placeholder)
       void readFile(file).then((item) => onUpdate(placeholder.id, item))
     }
     playPop()
-  }
-
-  const addLink = () => {
-    if (!link.trim()) return
-    const res = readLink(link)
-    if ('error' in res) {
-      setLinkError(res.error)
-      return
-    }
-    if (items.some((m) => m.url === res.url)) {
-      setLinkError(L('Эта ссылка уже добавлена', 'Це посилання вже додано'))
-      return
-    }
-    playPop()
-    onAdd(res)
-    setLink('')
-    setLinkError('')
   }
 
   const onDrop = (e: DragEvent) => {
@@ -116,7 +96,10 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
     <div>
       <StepHeading
         title={L('Загрузи материалы', 'Завантаж матеріали')}
-        subtitle={L('Необязательно, но так маршрут будет точно по твоему курсу: презентации, параграф учебника, видео, ссылки на YouTube и онлайн-игры.', 'Необов’язково, але так маршрут буде точно за твоїм курсом: презентації, параграф підручника, відео, посилання на YouTube та онлайн-ігри.')}
+        subtitle={L(
+          'Необязательно, но так маршрут будет точно по твоему курсу: презентации, параграф учебника, конспект, фото страниц.',
+          'Необов’язково, але так маршрут буде точно за твоїм курсом: презентації, параграф підручника, конспект, фото сторінок.',
+        )}
       />
 
       {/* Файлы */}
@@ -138,10 +121,10 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         </span>
         <span className="text-base font-extrabold text-ink">{L('Добавить файлы', 'Додати файли')}</span>
         <span className="text-[13px] font-semibold leading-snug text-ink-muted">
-          {L('PDF, PowerPoint, Word, фото страниц, видео, аудио · до 50 МБ', 'PDF, PowerPoint, Word, фото сторінок, відео, аудіо · до 50 МБ')}
+          {L('PDF, PowerPoint, Word, фото страниц · до 50 МБ', 'PDF, PowerPoint, Word, фото сторінок · до 50 МБ')}
         </span>
         <span className="mt-1 flex gap-2 text-cloud-accent" aria-hidden>
-          {[FileText, Presentation, ImageIcon, Clapperboard, Music].map((Icon, i) => (
+          {[FileText, Presentation, ImageIcon].map((Icon, i) => (
             <Icon key={i} className="h-4 w-4" strokeWidth={2.4} />
           ))}
         </span>
@@ -158,46 +141,6 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         }}
       />
 
-      {/* Ссылки */}
-      <form
-        className="mt-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          addLink()
-        }}
-      >
-        <label htmlFor="material-link" className="mb-1.5 flex items-center gap-1.5 text-[13px] font-extrabold text-ink-muted">
-          <Gamepad2 className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
-          {L('Ссылка на YouTube, онлайн-игру или страницу', 'Посилання на YouTube, онлайн-гру або сторінку')}
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="material-link"
-            type="text"
-            inputMode="url"
-            autoCapitalize="off"
-            spellCheck={false}
-            value={link}
-            onChange={(e) => {
-              setLink(e.target.value)
-              setLinkError('')
-            }}
-            placeholder="https://youtube.com/watch?v=…"
-            autoComplete="off"
-            className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-cloud-soft bg-white px-4 text-base text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
-          />
-          <button
-            type="submit"
-            disabled={!link.trim()}
-            aria-label={L('Добавить ссылку', 'Додати посилання')}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cloud-accent text-white shadow-button disabled:opacity-40 disabled:shadow-none"
-          >
-            <Plus className="h-5 w-5" strokeWidth={3} />
-          </button>
-        </div>
-        {linkError && <p className="mt-1.5 text-[13px] font-bold text-rose-500">{linkError}</p>}
-      </form>
-
       {/* Список материалов */}
       <ul className="mt-4 space-y-2" aria-label={L('Добавленные материалы', 'Додані матеріали')}>
         <AnimatePresence initial={false}>
@@ -209,17 +152,26 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
 
       {totalBytes > MAX_TOTAL_BYTES && (
         <p className="mt-2 text-[13px] font-bold text-rose-500">
-          {L(`Вместе файлы весят ${formatBytes(totalBytes)} — больше лимита ${formatBytes(MAX_TOTAL_BYTES)}. Убери самые тяжёлые или замени видео ссылкой на YouTube.`, `Разом файли важать ${formatBytes(totalBytes)} — більше за ліміт ${formatBytes(MAX_TOTAL_BYTES)}. Прибери найважчі або заміни відео посиланням на YouTube.`)}
+          {L(
+            `Вместе файлы весят ${formatBytes(totalBytes)} — больше лимита ${formatBytes(MAX_TOTAL_BYTES)}. Убери самые тяжёлые.`,
+            `Разом файли важать ${formatBytes(totalBytes)} — більше за ліміт ${formatBytes(MAX_TOTAL_BYTES)}. Прибери найважчі.`,
+          )}
         </p>
       )}
 
-      {geminiOnly.length > 0 && (
+      {unread.length > 0 && (
         <div className="mt-3 flex gap-2.5 rounded-2xl bg-amber-50 p-3.5 text-[13px] font-semibold leading-snug text-amber-800">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
           <span>
-            {claudeReady
-              ? L('Видео, YouTube и ссылки смотрит только Gemini — добавь его ключ в Настройках. Фото и тексты прочитает Claude.', 'Відео, YouTube і посилання дивиться тільки Gemini — додай його ключ у Налаштуваннях. Фото й тексти прочитає Claude.')
-              : L('Видео, фото, YouTube, ссылки и сканы читает только ИИ — открой Cloudo в Claude или добавь ключ Gemini в Настройках. Без этого курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.', 'Відео, фото, YouTube, посилання і скани читає тільки ШІ — відкрий Cloudo в Claude або додай ключ Gemini в Налаштуваннях. Без цього курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.')}
+            {engine === 'app'
+              ? L(
+                  'PDF-сканы без текста Claude здесь не читает — сфотографируй страницы или вставь текст в поле ниже.',
+                  'PDF-скани без тексту Claude тут не читає — сфотографуй сторінки або встав текст у поле нижче.',
+                )
+              : L(
+                  'Фото и сканы читает только Claude — добавь ключ Claude API в Настройках или открой Cloudo в Claude. Без этого курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.',
+                  'Фото й скани читає тільки Claude — додай ключ Claude API в Налаштуваннях або відкрий Cloudo в Claude. Без цього курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.',
+                )}
           </span>
         </div>
       )}
@@ -235,7 +187,10 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
           value={notes}
           onChange={(e) => onNotesChange(e.target.value.slice(0, NOTES_MAX_CHARS))}
           rows={6}
-          placeholder={L('Вставь текст. Заголовки разделов на отдельных строках помогут разбить тему на подтемы.', 'Встав текст. Заголовки розділів на окремих рядках допоможуть розбити тему на підтеми.')}
+          placeholder={L(
+            'Вставь текст. Заголовки разделов на отдельных строках помогут разбить тему на подтемы.',
+            'Встав текст. Заголовки розділів на окремих рядках допоможуть розбити тему на підтеми.',
+          )}
           className="w-full resize-y rounded-2xl border-2 border-cloud-soft bg-white p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-faint/80 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
         />
         <p className="mt-1 text-right text-[12px] font-semibold tabular-nums text-ink-faint">
@@ -249,7 +204,11 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
 function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; waitsForKey: boolean; onRemove: () => void }) {
   const Icon = item.status === 'reading' ? Loader2 : ICON[item.kind]
   const tone =
-    item.status === 'error' ? 'border-rose-200 bg-rose-50/60' : waitsForKey ? 'border-amber-200 bg-amber-50/50' : 'border-cloud-soft bg-white'
+    item.status === 'error'
+      ? 'border-rose-200 bg-rose-50/60'
+      : waitsForKey
+        ? 'border-amber-200 bg-amber-50/50'
+        : 'border-cloud-soft bg-white'
 
   return (
     <motion.li
@@ -270,10 +229,12 @@ function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; wait
             item.status === 'error' ? 'text-rose-500' : waitsForKey ? 'text-amber-700' : 'text-ink-faint'
           }`}
         >
-          {item.status === 'ready' && !waitsForKey && <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={2.6} />}
+          {item.status === 'ready' && !waitsForKey && (
+            <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={2.6} />
+          )}
           <span>
             {item.status !== 'reading' && `${labels()[item.kind]} · `}
-            {waitsForKey ? L('нужен ИИ: Claude или ключ Gemini', 'потрібен ШІ: Claude або ключ Gemini') : item.note}
+            {waitsForKey ? L('нужен Claude', 'потрібен Claude') : item.note}
           </span>
         </span>
       </span>

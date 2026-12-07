@@ -1,6 +1,18 @@
 import { clozeAnswers } from './build'
-import { wholeSentences } from './text'
-import { BOARD_H, BOARD_W, type BoardStep, type ClozeTask, type Flashcard, type QuizQuestion, type Shape, type ShapeColor, type ShapeKind, type SubtopicContent } from './types'
+import { sanitizeSvg } from './svg'
+import { tidy, wholeSentences } from './text'
+import {
+  BOARD_H,
+  BOARD_W,
+  type BoardStep,
+  type ClozeTask,
+  type Flashcard,
+  type QuizQuestion,
+  type Shape,
+  type ShapeColor,
+  type ShapeKind,
+  type SubtopicContent,
+} from './types'
 
 /**
  * Проверка и «санитайзинг» контента урока. Одни и те же правила для localStorage и для ответа Gemini:
@@ -18,7 +30,7 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 const str = (v: unknown, max: number): string | undefined => {
   if (typeof v !== 'string') return undefined
-  const s = v.replace(/\s+/g, ' ').trim()
+  const s = tidy(v.replace(/\s+/g, ' ').trim())
   return s ? s.slice(0, max) : undefined
 }
 /** Строка целиком или undefined, если она длиннее max (без обрезания). */
@@ -32,7 +44,12 @@ const prose = (v: unknown, max: number): string | undefined => {
   return s ? wholeSentences(s, max) : undefined
 }
 const strList = (v: unknown, maxItems: number, maxLen: number): string[] =>
-  Array.isArray(v) ? v.map((x) => whole(x, maxLen)).filter((x): x is string => !!x).slice(0, maxItems) : []
+  Array.isArray(v)
+    ? v
+        .map((x) => whole(x, maxLen))
+        .filter((x): x is string => !!x)
+        .slice(0, maxItems)
+    : []
 
 export function sanitizeShape(v: unknown): Shape | null {
   if (!v || typeof v !== 'object') return null
@@ -89,15 +106,25 @@ function sanitizeStep(v: unknown): BoardStep | null {
   const gossip = prose(s.gossip, 1400)
   if (!title || !tutor || !gossip) return null
   const shapes = Array.isArray(s.shapes)
-    ? s.shapes.map(sanitizeShape).filter((x): x is Shape => x !== null).slice(0, 18)
+    ? s.shapes
+        .map(sanitizeShape)
+        .filter((x): x is Shape => x !== null)
+        .slice(0, 18)
     : []
+  const svg = sanitizeSvg(s.svg)
+  // Слайд без схемы не нужен: ни пустой доски, ни одинокой коробки.
+  if (!svg && shapes.length < 3) return null
+  const tip = prose(s.tip, 400)
   return {
     title,
     tutor,
     gossip,
     tutorNotes: strList(s.tutorNotes, 3, 160),
     gossipNotes: strList(s.gossipNotes, 3, 160),
-    shapes,
+    shapes: svg ? [] : shapes,
+    ...(svg ? { svg } : {}),
+    // Лайфхак не должен повторять объяснение.
+    ...(tip && !tutor.includes(tip) ? { tip } : {}),
   }
 }
 
@@ -142,17 +169,31 @@ function sanitizeCloze(v: unknown, i: number, idPrefix: string): ClozeTask | nul
 export function sanitizeContent(v: unknown, idPrefix: string): SubtopicContent | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
-  const steps = Array.isArray(c.steps) ? c.steps.map(sanitizeStep).filter((x): x is BoardStep => x !== null).slice(0, 5) : []
+  const steps = Array.isArray(c.steps)
+    ? c.steps
+        .map(sanitizeStep)
+        .filter((x): x is BoardStep => x !== null)
+        .slice(0, 5)
+    : []
   const cards = Array.isArray(c.cards)
-    ? c.cards.map((x, i) => sanitizeCard(x, i, idPrefix)).filter((x): x is Flashcard => x !== null).slice(0, 6)
+    ? c.cards
+        .map((x, i) => sanitizeCard(x, i, idPrefix))
+        .filter((x): x is Flashcard => x !== null)
+        .slice(0, 6)
     : []
   if (steps.length < 2 || cards.length < 3) return null
   const out: SubtopicContent = { steps, cards }
   const quiz = Array.isArray(c.quiz)
-    ? c.quiz.map((x, i) => sanitizeQuiz(x, i, idPrefix)).filter((x): x is QuizQuestion => x !== null).slice(0, 5)
+    ? c.quiz
+        .map((x, i) => sanitizeQuiz(x, i, idPrefix))
+        .filter((x): x is QuizQuestion => x !== null)
+        .slice(0, 5)
     : []
   const practice = Array.isArray(c.practice)
-    ? c.practice.map((x, i) => sanitizeCloze(x, i, idPrefix)).filter((x): x is ClozeTask => x !== null).slice(0, 4)
+    ? c.practice
+        .map((x, i) => sanitizeCloze(x, i, idPrefix))
+        .filter((x): x is ClozeTask => x !== null)
+        .slice(0, 4)
     : []
   // Неполные этапы не сохраняем — их аккуратно доберёт ensureFull из материала подтемы.
   if (quiz.length >= 2) out.quiz = quiz

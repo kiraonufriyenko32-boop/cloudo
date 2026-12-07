@@ -1,12 +1,6 @@
 import { getLang, L } from './i18n'
 import type { MaterialRef } from './materials/types'
-import {
-  ClipboardCheck,
-  GraduationCap,
-  ListChecks,
-  PenLine,
-  type LucideIcon,
-} from 'lucide-react'
+import { ClipboardCheck, GraduationCap, ListChecks, PenLine, type LucideIcon } from 'lucide-react'
 import type { SubtopicContent } from './content/types'
 import type { DateKey } from './dates'
 
@@ -56,20 +50,75 @@ export const GRADE_MIN = 1
 export const GRADE_MAX = 12
 
 export const CHECK_TYPES: { id: CheckType; readonly label: string; readonly hint: string; icon: LucideIcon }[] = [
-  { id: 'test', get label() { return L('Тест', 'Тест') }, get hint() { return L('Варианты ответов', 'Варіанти відповідей') }, icon: ListChecks },
-  { id: 'independent', get label() { return L('Самостоятельная', 'Самостійна') }, get hint() { return L('Короткая проверка', 'Коротка перевірка') }, icon: PenLine },
-  { id: 'control', get label() { return L('Контрольная', 'Контрольна') }, get hint() { return L('Задачи и вопросы', 'Задачі й запитання') }, icon: ClipboardCheck },
-  { id: 'exam', get label() { return L('Экзамен / Зачёт', 'Іспит / Залік') }, get hint() { return L('Весь материал', 'Увесь матеріал') }, icon: GraduationCap },
+  {
+    id: 'test',
+    get label() {
+      return L('Тест', 'Тест')
+    },
+    get hint() {
+      return L('Варианты ответов', 'Варіанти відповідей')
+    },
+    icon: ListChecks,
+  },
+  {
+    id: 'independent',
+    get label() {
+      return L('Самостоятельная', 'Самостійна')
+    },
+    get hint() {
+      return L('Короткая проверка', 'Коротка перевірка')
+    },
+    icon: PenLine,
+  },
+  {
+    id: 'control',
+    get label() {
+      return L('Контрольная', 'Контрольна')
+    },
+    get hint() {
+      return L('Задачи и вопросы', 'Задачі й запитання')
+    },
+    icon: ClipboardCheck,
+  },
+  {
+    id: 'exam',
+    get label() {
+      return L('Экзамен / Зачёт', 'Іспит / Залік')
+    },
+    get hint() {
+      return L('Весь материал', 'Увесь матеріал')
+    },
+    icon: GraduationCap,
+  },
 ]
 
-export const checkTypeLabel = (id: CheckType) =>
-  CHECK_TYPES.find((c) => c.id === id)?.label ?? ''
+export const checkTypeLabel = (id: CheckType) => CHECK_TYPES.find((c) => c.id === id)?.label ?? ''
 
 export const PREP_HOURS: { value: PrepHours; readonly label: string }[] = [
-  { value: 1, get label() { return L('1 час', '1 година') } },
-  { value: 2, get label() { return L('2 часа', '2 години') } },
-  { value: 3, get label() { return L('3 часа', '3 години') } },
-  { value: 4, get label() { return L('4+ часа', '4+ години') } },
+  {
+    value: 1,
+    get label() {
+      return L('1 час', '1 година')
+    },
+  },
+  {
+    value: 2,
+    get label() {
+      return L('2 часа', '2 години')
+    },
+  },
+  {
+    value: 3,
+    get label() {
+      return L('3 часа', '3 години')
+    },
+  },
+  {
+    value: 4,
+    get label() {
+      return L('4+ часа', '4+ години')
+    },
+  },
 ]
 
 /** Быстрый выбор предмета на текущем языке */
@@ -81,7 +130,8 @@ export const subjectChips = () =>
 export function gradeHint(grade: number): string {
   if (grade >= 10) return L('Режим профи: разберём все тонкости без зубрёжки', 'Режим профі: розберемо всі тонкощі без зубріння')
   if (grade >= 7) return L('Уверенный темп: чётко по делу', 'Впевнений темп: чітко по суті')
-  if (grade >= 4) return L('Крепкая база: спокойно разберём основы шаг за шагом', 'Міцна база: спокійно розберемо основи крок за кроком')
+  if (grade >= 4)
+    return L('Крепкая база: спокойно разберём основы шаг за шагом', 'Міцна база: спокійно розберемо основи крок за кроком')
   return L('Лёгкий старт: только самое главное, без перегруза', 'Легкий старт: тільки найголовніше, без перевантаження')
 }
 

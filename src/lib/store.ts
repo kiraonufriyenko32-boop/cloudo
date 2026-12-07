@@ -22,12 +22,10 @@ export interface Settings {
   tone: Tone
   /** Озвучка доски (Web Speech API) */
   voiceEnabled: boolean
-  /** Личный ключ Gemini API — хранится только в этом браузере */
+  /** Личный ключ Claude API (sk-ant-…) — хранится только в этом браузере */
   apiKey: string
   /** Язык интерфейса */
   lang: Lang
-  /** Какой ИИ предпочитать: Claude (лимиты ученика, внутри Claude) или Gemini (по ключу) */
-  aiEngine: 'claude' | 'gemini'
 }
 
 export interface Mistake {
@@ -69,7 +67,7 @@ export interface AppState {
 }
 
 /** Новым пользователям — украинский интерфейс. */
-const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk', aiEngine: 'claude' }
+const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk' }
 const emptyDay = (date = ''): DayStats => ({ date, xp: 0, lessons: 0, cards: 0 })
 const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [], today: emptyDay() }
 
@@ -91,10 +89,10 @@ function parseSettings(v: unknown): Settings {
     soundEnabled: typeof s.soundEnabled === 'boolean' ? s.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
     tone: s.tone === 'gossip' || s.tone === 'tutor' ? s.tone : DEFAULT_SETTINGS.tone,
     voiceEnabled: typeof s.voiceEnabled === 'boolean' ? s.voiceEnabled : DEFAULT_SETTINGS.voiceEnabled,
-    apiKey: typeof s.apiKey === 'string' ? s.apiKey.trim().slice(0, 200) : '',
+    // Ключ Claude API (sk-ant-…). Старые ключи Gemini (AQ., AIza…) больше не нужны — сбрасываем.
+    apiKey: typeof s.apiKey === 'string' && s.apiKey.trim().startsWith('sk-ant-') ? s.apiKey.trim().slice(0, 300) : '',
     // У сохранений до появления выбора языка интерфейс был русским — так и оставляем.
     lang: s.lang === 'uk' || s.lang === 'ru' ? s.lang : 'ru',
-    aiEngine: s.aiEngine === 'gemini' ? 'gemini' : 'claude',
   }
 }
 
@@ -105,8 +103,13 @@ function parseMistakes(v: unknown): Mistake[] {
     if (!m || typeof m !== 'object') return false
     const r = m as Raw
     const ok =
-      typeof r.key === 'string' && typeof r.courseId === 'string' && typeof r.courseTitle === 'string' &&
-      typeof r.subtopicTitle === 'string' && typeof r.q === 'string' && typeof r.a === 'string' && typeof r.addedAt === 'number'
+      typeof r.key === 'string' &&
+      typeof r.courseId === 'string' &&
+      typeof r.courseTitle === 'string' &&
+      typeof r.subtopicTitle === 'string' &&
+      typeof r.q === 'string' &&
+      typeof r.a === 'string' &&
+      typeof r.addedAt === 'number'
     if (!ok || seen.has(r.key as string)) return false
     seen.add(r.key as string)
     return true
@@ -122,7 +125,10 @@ function parseStats(v: unknown): Stats {
     xp: n(s.xp),
     minutes: n(s.minutes),
     learned: strings(s.learned),
-    activeDays: strings(s.activeDays).filter((d) => DATE_RE.test(d)).sort().slice(-400),
+    activeDays: strings(s.activeDays)
+      .filter((d) => DATE_RE.test(d))
+      .sort()
+      .slice(-400),
     today: parseDay(s.today, n),
   }
 }
@@ -178,7 +184,13 @@ const MATERIAL_KINDS = new Set<MaterialKind>(['document', 'presentation', 'pdf',
 function parseMaterials(v: unknown): MaterialRef[] | undefined {
   if (!Array.isArray(v)) return undefined
   const out = v
-    .filter((m): m is MaterialRef => !!m && typeof m === 'object' && MATERIAL_KINDS.has((m as MaterialRef).kind) && typeof (m as MaterialRef).name === 'string')
+    .filter(
+      (m): m is MaterialRef =>
+        !!m &&
+        typeof m === 'object' &&
+        MATERIAL_KINDS.has((m as MaterialRef).kind) &&
+        typeof (m as MaterialRef).name === 'string',
+    )
     .slice(0, 30)
     .map((m) => ({ kind: m.kind, name: m.name.slice(0, 200) }))
   return out.length ? out : undefined
@@ -258,7 +270,9 @@ function read(): AppState {
         : {
             version: 2,
             courses,
-            activeCourseId: courses.some((c) => c.id === legacy.activeCourseId) ? (legacy.activeCourseId as string) : courses[0].id,
+            activeCourseId: courses.some((c) => c.id === legacy.activeCourseId)
+              ? (legacy.activeCourseId as string)
+              : courses[0].id,
             settings: { ...DEFAULT_SETTINGS, lang: 'ru' },
             mistakes: [],
             stats: EMPTY_STATS,
@@ -318,7 +332,7 @@ function setSettings(patch: Partial<Settings>) {
 }
 
 export const actions = {
-  /** Gemini дописал урок подтемы. Когда готовы все — план больше не нужен. */
+  /** Claude дописал урок подтемы. Когда готовы все — план больше не нужен. */
   setSubtopicContent(courseId: string, subtopicId: string, content: SubtopicContent) {
     setState({
       ...state,
@@ -365,9 +379,8 @@ export const actions = {
   setSoundEnabled: (soundEnabled: boolean) => setSettings({ soundEnabled }),
   setTone: (tone: Tone) => setSettings({ tone }),
   setVoiceEnabled: (voiceEnabled: boolean) => setSettings({ voiceEnabled }),
-  setApiKey: (apiKey: string) => setSettings({ apiKey: apiKey.trim() }),
+  setApiKey: (apiKey: string) => setSettings({ apiKey: apiKey.trim().slice(0, 300) }),
   setLang: (lang: Lang) => setSettings({ lang }),
-  setAiEngine: (aiEngine: 'claude' | 'gemini') => setSettings({ aiEngine }),
 
   /** Засчитать подтему. Продвигает маршрут, только если это текущая монетка (повтор пройденной не сдвигает). */
   completeSubtopic(courseId: string, index: number) {

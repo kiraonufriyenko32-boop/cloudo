@@ -2,13 +2,13 @@ import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { claudeAvailability, ENGINE_NAME, useClaudeAvailability, type Engine } from '../../lib/ai'
+import { canReadMaterial, engineNow, useClaudeAvailability, type Engine } from '../../lib/ai'
 import { resumePending } from '../../lib/aiQueue'
-import { buildCourse, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
+import { buildCourse, buildDemoCourse, type BuildStage, type CourseBuildResult, type CourseDraft } from '../../lib/courseFactory'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
 import { daysFromToday, type DateKey } from '../../lib/dates'
 import { spring } from '../../lib/motion'
-import { actions, getAppState } from '../../lib/store'
+import { actions } from '../../lib/store'
 import { showToast } from '../../lib/toast'
 import { Button } from '../Button'
 import { Generating } from './Generating'
@@ -17,7 +17,7 @@ import { StepDate } from './StepDate'
 import { StepGrade } from './StepGrade'
 import { StepMaterials } from './StepMaterials'
 import { StepSubject } from './StepSubject'
-import { MAX_TOTAL_BYTES, needsGemini, type MaterialItem } from '../../lib/materials/types'
+import { MAX_TOTAL_BYTES, needsAI, type MaterialItem } from '../../lib/materials/types'
 import { useAppState } from '../../lib/store'
 
 const STEP_COUNT = 5
@@ -72,7 +72,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   const [dir, setDir] = useState(1)
   const [draft, setDraft] = useState<Draft>(INITIAL)
   const [generating, setGenerating] = useState(false)
-  /** Запущенная сборка курса (Gemini или шаблон) */
+  /** Запущенная сборка курса (Claude или демо) */
   const [task, setTask] = useState<Promise<CourseBuildResult> | null>(null)
   const [usesAI, setUsesAI] = useState<Engine | null>(null)
   const [readsMaterials, setReadsMaterials] = useState(false)
@@ -92,28 +92,31 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     if (!valid) return
     if (isLast) {
       if (!draft.date || !draft.checkType || generating) return
-      const prepHours = daysFromToday(draft.date) === 1 ? draft.hours : null
-      const { apiKey, aiEngine } = getAppState().settings
-      const claude = claudeAvailability() === 'yes'
-      const engine = aiEngine === 'claude' && claude ? 'claude' : apiKey ? 'gemini' : claude ? 'claude' : null
-      setUsesAI(engine)
-      setReadsMaterials(engine !== null && draft.materials.some(needsGemini))
-      setTask(
-        buildCourse({
-          title: draft.title.trim().replace(/\s+/g, ' '),
-          targetGrade: draft.grade,
-          checkType: draft.checkType,
-          examDate: draft.date,
-          prepHours,
-          notes: draft.notes.trim() || undefined,
-          materials: draft.materials.filter((m) => m.status === 'ready'),
-        }, setStage),
-      )
-      setGenerating(true)
+      startBuild()
       return
     }
     setDir(1)
     setStep((s) => s + 1)
+  }
+
+  const courseDraft = (): CourseDraft => ({
+    title: draft.title.trim().replace(/\s+/g, ' '),
+    targetGrade: draft.grade,
+    checkType: draft.checkType!,
+    examDate: draft.date!,
+    prepHours: daysFromToday(draft.date!) === 1 ? draft.hours : null,
+    notes: draft.notes.trim() || undefined,
+    materials: draft.materials.filter((m) => m.status === 'ready'),
+  })
+
+  /** Запустить сборку курса (и при «Спробувати ще раз»). */
+  const startBuild = () => {
+    const engine = engineNow()
+    setUsesAI(engine)
+    setReadsMaterials(draft.materials.some((m) => needsAI(m) && canReadMaterial(m, engine)))
+    setStage(undefined)
+    setTask(buildCourse(courseDraft(), setStage))
+    setGenerating(true)
   }
 
   const goBack = () => {
@@ -125,38 +128,52 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   const finish = useCallback(
     (result: CourseBuildResult) => {
       actions.addCourse(result.course)
-      // Остальные уроки Gemini дописывает в фоне, пока ученик проходит первые.
+      // Остальные уроки Claude дописывает в фоне, пока ученик проходит первые.
       void resumePending()
       onCreated(result.course)
       const n = result.skipped ?? 0
       const skippedNote = n
-        ? result.noKey
+        ? result.mode === 'demo'
           ? L(
-              ` Видео, фото и ссылки (${n}) читает только ИИ: открой Cloudo в Claude или добавь ключ Gemini в Настройках.`,
-              ` Відео, фото й посилання (${n}) читає тільки ШІ: відкрий Cloudo в Claude або додай ключ Gemini в Налаштуваннях.`,
+              ` Фото и сканы (${n}) читает только Claude: открой Cloudo в Claude или добавь ключ Claude API в Настройках.`,
+              ` Фото й скани (${n}) читає тільки Claude: відкрий Cloudo в Claude або додай ключ Claude API в Налаштуваннях.`,
             )
-          : L(` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')} — проверь, что видео на YouTube публичные, а сайты открываются без входа.`, ` Не вдалося вивчити ${n} ${plural(n, 'матеріал', 'матеріали', 'матеріалів')} — перевір, що відео на YouTube публічні, а сайти відкриваються без входу.`)
+          : L(
+              ` Не получилось прочитать ${n} ${plural(n, 'файл', 'файла', 'файлов')} — вставь их текст в поле конспекта.`,
+              ` Не вдалося прочитати ${n} ${plural(n, 'файл', 'файли', 'файлів')} — встав їхній текст у поле конспекту.`,
+            )
         : ''
-      const source = result.course.materials?.length ? L('твоим материалам', 'твоїми матеріалами') : L('твоему конспекту', 'твоїм конспектом')
+      const source = result.course.materials?.length
+        ? L('твоим материалам', 'твоїми матеріалами')
+        : L('твоему конспекту', 'твоїм конспектом')
       if (result.mode === 'ai') {
         showToast({
           tone: 'success',
-          title: L(`Маршрут собран с ${ENGINE_NAME[result.engine ?? 'gemini']}`, `Маршрут зібрано з ${ENGINE_NAME[result.engine ?? 'gemini']}`),
+          title: L('Маршрут собран с Claude', 'Маршрут зібрано з Claude'),
           text:
-            (result.course.fromNotes ? L(`Подтемы, доска, тест и карточки — строго по ${source}.`, `Підтеми, дошка, тест і картки — суворо за ${source}.`) : L('Подтемы, доска и карточки — под твою тему и цель.', 'Підтеми, дошка і картки — під твою тему і мету.')) +
+            (result.course.fromNotes
+              ? L(
+                  `Подтемы, доска, тест и карточки — строго по ${source}.`,
+                  `Підтеми, дошка, тест і картки — суворо за ${source}.`,
+                )
+              : L('Подтемы, доска и карточки — под твою тему и цель.', 'Підтеми, дошка і картки — під твою тему і мету.')) +
             skippedNote,
         })
       } else {
         const how = result.course.fromNotes
-          ? L(`Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`, `Курс зібрано за ${source} без ШІ: підтеми й завдання — з їхнього тексту.`)
+          ? L(
+              `Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`,
+              `Курс зібрано за ${source} без ШІ: підтеми й завдання — з їхнього тексту.`,
+            )
           : result.notesTooShort
-            ? L('Текста в материалах маловато, поэтому курс собран по умному шаблону.', 'Тексту в матеріалах замало, тому курс зібрано за розумним шаблоном.')
+            ? L(
+                'Текста в материалах маловато, поэтому курс собран по умному шаблону.',
+                'Тексту в матеріалах замало, тому курс зібрано за розумним шаблоном.',
+              )
             : L('Курс собран по умному шаблону.', 'Курс зібрано за розумним шаблоном.')
         showToast({
           title: L('Демо-режим', 'Демо-режим'),
-          text: result.noKey
-            ? `${how}${skippedNote || L(' Открой Cloudo в Claude или добавь ключ Gemini — маршрут будет ещё точнее.', ' Відкрий Cloudo в Claude або додай ключ Gemini — маршрут буде ще точнішим.')}`
-            : `${result.reason}. ${how}${skippedNote}`,
+          text: `${how}${skippedNote || L(' С ключом Claude API в Настройках маршрут будет полноценным.', ' З ключем Claude API в Налаштуваннях маршрут буде повноцінним.')}`,
         })
       }
     },
@@ -225,11 +242,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         {/* Верхняя панель */}
         <div className="shrink-0 px-5 pb-1" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex h-16 items-center justify-between gap-3">
-            <IconButton
-              label={L('Назад', 'Назад')}
-              onClick={goBack}
-              hidden={step === 0 || generating}
-            >
+            <IconButton label={L('Назад', 'Назад')} onClick={goBack} hidden={step === 0 || generating}>
               <ArrowLeft className="h-5 w-5" strokeWidth={2.6} />
             </IconButton>
 
@@ -242,7 +255,9 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                 transition={{ duration: 0.15 }}
                 className="text-[15px] font-extrabold text-ink-muted"
               >
-                {generating ? L('Почти готово', 'Майже готово') : L(`Шаг ${step + 1} из ${STEP_COUNT}`, `Крок ${step + 1} з ${STEP_COUNT}`)}
+                {generating
+                  ? L('Почти готово', 'Майже готово')
+                  : L(`Шаг ${step + 1} из ${STEP_COUNT}`, `Крок ${step + 1} з ${STEP_COUNT}`)}
               </motion.p>
             </AnimatePresence>
 
@@ -277,7 +292,18 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
               animate={{ opacity: 1, scale: 1 }}
               transition={spring.soft}
             >
-              {task && <Generating title={draft.title.trim()} task={task} usesAI={usesAI} readsMaterials={readsMaterials} stage={stage} onDone={finish} />}
+              {task && (
+                <Generating
+                  title={draft.title.trim()}
+                  task={task}
+                  usesAI={usesAI}
+                  readsMaterials={readsMaterials}
+                  stage={stage}
+                  onDone={finish}
+                  onRetry={startBuild}
+                  onDemo={() => finish(buildDemoCourse(courseDraft()))}
+                />
+              )}
             </motion.div>
           ) : (
             <AnimatePresence mode="popLayout" custom={dir} initial={false}>
@@ -291,22 +317,14 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                 transition={spring.soft}
                 className="px-5 pb-6 pt-7"
               >
-                {step === 0 && (
-                  <StepSubject
-                    value={draft.title}
-                    onChange={(v) => update('title', v)}
-                    onSubmit={goNext}
-                  />
-                )}
+                {step === 0 && <StepSubject value={draft.title} onChange={(v) => update('title', v)} onSubmit={goNext} />}
                 {step === 1 && <StepGrade value={draft.grade} onChange={(v) => update('grade', v)} />}
                 {step === 2 && <StepCheckType value={draft.checkType} onChange={(v) => update('checkType', v)} />}
                 {step === 3 && (
                   <StepDate
                     date={draft.date}
                     hours={draft.hours}
-                    onDateChange={(v) =>
-                      setDraft((d) => ({ ...d, date: v, hours: daysFromToday(v) === 1 ? d.hours : null }))
-                    }
+                    onDateChange={(v) => setDraft((d) => ({ ...d, date: v, hours: daysFromToday(v) === 1 ? d.hours : null }))}
                     onHoursChange={(v) => update('hours', v)}
                   />
                 )}
@@ -320,8 +338,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                     onRemove={(id) => setDraft((d) => ({ ...d, materials: d.materials.filter((m) => m.id !== id) }))}
                     notes={draft.notes}
                     onNotesChange={(v) => update('notes', v)}
-                    hasKey={hasKey}
-                    claudeReady={claudeState === 'yes'}
+                    engine={claudeState === 'yes' ? 'app' : hasKey ? 'api' : null}
                   />
                 )}
               </motion.div>

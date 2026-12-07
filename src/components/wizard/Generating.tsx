@@ -1,9 +1,11 @@
-import { ENGINE_NAME, type Engine } from '../../lib/ai'
+import type { Engine } from '../../lib/ai'
+import { Mascot } from '../art/Mascot'
+import { Button } from '../Button'
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Cloud, Sparkles } from 'lucide-react'
+import { Check, Cloud, RotateCcw, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { BuildStage, CourseBuildResult } from '../../lib/courseFactory'
+import { buildErrorText, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
 import { spring } from '../../lib/motion'
 
 const stagesBase = () => [
@@ -14,32 +16,41 @@ const stagesBase = () => [
 const STAGE_COUNT = 3
 const STEP_MS = 600
 
-/** Если Gemini думает дольше — показываем спокойную подсказку */
+/** Если Claude думает дольше — показываем спокойную подсказку */
 const SLOW_HINT_MS = 3500
 
 interface GeneratingProps {
   title: string
-  /** Сборка курса (Gemini или шаблон) — уже запущена */
+  /** Сборка курса (Claude или шаблон) — уже запущена */
   task: Promise<CourseBuildResult>
-  /** Есть ключ: значит, ждём Gemini */
-  /** Какая модель собирает курс (null — демо-режим) */
+  /** Claude собирает курс (null — демо-режим) */
   usesAI: Engine | null
-  /** Gemini сначала изучает видео, фото и ссылки — первая галочка ждёт конца этого этапа */
+  /** Claude сначала читает фото и сканы — первая галочка ждёт конца этого этапа */
   readsMaterials?: boolean
   /** Текущий этап сборки */
   stage?: BuildStage
   onDone: (result: CourseBuildResult) => void
+  /** Claude не справился: собрать заново */
+  onRetry: () => void
+  /** Claude не справился: собрать в демо-режиме */
+  onDemo: () => void
 }
 
 /**
  * Экран сборки плана. Первые две галочки загораются каждые 0,6 с,
- * третья — когда курс действительно готов (Gemini ответил или сработал шаблон).
+ * третья — когда курс действительно готов (Claude ответил или сработал шаблон).
  */
-export function Generating({ title, task, usesAI, readsMaterials = false, stage, onDone }: GeneratingProps) {
-  const name = usesAI ? ENGINE_NAME[usesAI] : ''
-  const STAGES = readsMaterials ? [L('Изучаем твои материалы…', 'Вивчаємо твої матеріали…'), ...stagesBase().slice(1)] : stagesBase()
+export function Generating({ title, task, usesAI, readsMaterials = false, stage, onDone, onRetry, onDemo }: GeneratingProps) {
+  const [error, setError] = useState<string | null>(null)
+  const STAGES = readsMaterials
+    ? [L('Изучаем твои материалы…', 'Вивчаємо твої матеріали…'), ...stagesBase().slice(1)]
+    : stagesBase()
   const [done, setDone] = useState(0)
   const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    setError(null)
+    setDone(0)
+  }, [task])
   const onDoneRef = useRef(onDone)
   useEffect(() => {
     onDoneRef.current = onDone
@@ -55,6 +66,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
     }
     timers.push(window.setTimeout(() => alive && setSlow(true), SLOW_HINT_MS))
 
+    task.catch((e: unknown) => alive && setError(buildErrorText(e)))
     void task.then((result) => {
       if (!alive) return
       // Третья галочка — не раньше, чем через 1,8 с от старта, чтобы ритм не ломался.
@@ -82,6 +94,27 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
     return () => clearTimeout(t)
   }, [readsMaterials, stage])
 
+  if (error) {
+    return (
+      <div role="alert" className="flex h-full flex-col items-center justify-center px-6 pb-10 text-center">
+        <Mascot mood="sad" size={110} />
+        <h2 className="mt-5 text-[24px] font-extrabold leading-tight tracking-tight text-ink">
+          {L('Claude не смог собрать курс', 'Claude не зміг зібрати курс')}
+        </h2>
+        <p className="mt-2 max-w-[36ch] text-[15px] font-semibold text-rose-600">{error}</p>
+        <div className="mt-7 flex w-full max-w-sm flex-col gap-3">
+          <Button onClick={onRetry}>
+            <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
+            {L('Попробовать ещё раз', 'Спробувати ще раз')}
+          </Button>
+          <Button variant="soft" onClick={onDemo}>
+            {L('Собрать в демо-режиме', 'Зібрати в демо-режимі')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 pb-10 text-center">
       <div className="relative mb-8 grid h-28 w-28 place-items-center">
@@ -99,7 +132,14 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
         </motion.span>
       </div>
 
-      <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">{L('Собираем маршрут', 'Збираємо маршрут')}</h2>
+      <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+        {L('Собираем маршрут', 'Збираємо маршрут')}
+      </h2>
+      {usesAI && (
+        <p className="mt-2 max-w-[34ch] text-[15px] font-semibold text-ink-muted">
+          {L('Claude детально разбирает материал и рисует схемы…', 'Claude детально розбирає матеріал і малює схеми…')}
+        </p>
+      )}
       <p className="mt-1 max-w-[32ch] truncate text-[15px] font-bold text-cloud-deep">{title}</p>
 
       <ul className="mt-8 w-full max-w-sm space-y-3 text-left" aria-live="polite">
@@ -149,8 +189,14 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
             >
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
               {readsMaterials && stage !== 'course'
-                ? L(`${name} изучает твои материалы — с большими файлами это может занять пару минут.`, `${name} вивчає твої матеріали — з великими файлами це може зайняти кілька хвилин.`)
-                : L(`${name} пишет план и первые уроки — обычно до минуты. Остальные допишутся, пока ты учишься.`, `${name} пише план і перші уроки — зазвичай до хвилини. Решта допишеться, поки ти вчишся.`)}
+                ? L(
+                    'Claude читает фото и сканы — с большими файлами это может занять пару минут.',
+                    'Claude читає фото й скани — з великими файлами це може зайняти кілька хвилин.',
+                  )
+                : L(
+                    'Claude пишет план и первые уроки со схемами — обычно 1–2 минуты. Остальные допишутся, пока ты учишься.',
+                    'Claude пише план і перші уроки зі схемами — зазвичай 1–2 хвилини. Решта допишеться, поки ти вчишся.',
+                  )}
             </motion.p>
           )}
         </AnimatePresence>

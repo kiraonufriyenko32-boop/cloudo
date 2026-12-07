@@ -37,7 +37,10 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
     <div>
       <StepHeading
         title={L('Какой предмет изучаем?', 'Який предмет вивчаємо?')}
-        subtitle={L('Можно уточнить тему через двоеточие — так маршрут получится точнее.', 'Можна уточнити тему через двокрапку — так маршрут вийде точнішим.')}
+        subtitle={L(
+          'Можно уточнить тему через двоеточие — так маршрут получится точнее.',
+          'Можна уточнити тему через двокрапку — так маршрут вийде точнішим.',
+        )}
       />
 
       <form
@@ -85,7 +88,6 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
           )
         })}
       </div>
-
     </div>
   )
 }

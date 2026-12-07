@@ -23,7 +23,7 @@ interface BoardProps {
   onVoiceToggle: () => void
   /** «Закрепить на карточках →» */
   onFinish: () => void
-  /** Курс собран без Gemini — показываем плашку демо-режима над доской */
+  /** Курс собран без Claude — показываем плашку демо-режима над доской */
   demoMode?: boolean
 }
 
@@ -51,7 +51,10 @@ export function Board({
   const step = steps[index]
   const isLast = index === steps.length - 1
   const text = tone === 'tutor' ? step.tutor : step.gossip
-  const notes = tone === 'tutor' ? step.tutorNotes : step.gossipNotes
+  // Рукописный блок — отдельный лайфхак, а не повтор объяснения.
+  const notes = (step.tip ? [step.tip] : tone === 'tutor' ? step.tutorNotes : step.gossipNotes).filter(
+    (n) => !text.toLowerCase().includes(n.toLowerCase()),
+  )
 
   const go = useCallback(
     (delta: number) => {
@@ -92,7 +95,10 @@ export function Board({
       {/* Шапка доски: прогресс слайдов, озвучка и тон */}
       <div className="shrink-0 px-4 pt-2 md:px-8">
         <div className="flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={L(`Шаг ${index + 1} из ${steps.length}`, `Крок ${index + 1} з ${steps.length}`)}>
+          <div
+            className="flex min-w-0 flex-1 items-center gap-1.5"
+            aria-label={L(`Шаг ${index + 1} из ${steps.length}`, `Крок ${index + 1} з ${steps.length}`)}
+          >
             {steps.map((_, i) => (
               <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
                 <motion.div
@@ -126,7 +132,12 @@ export function Board({
               className="mb-4 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] font-bold leading-snug text-amber-800 md:text-[14px]"
             >
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
-              <span>Увімкнено демо-режим (встав свій Gemini API Key у Налаштуваннях для генерації по твоїй темі)</span>
+              <span>
+                {L(
+                  'Включён демо-режим (вставь свой Anthropic Claude API Key в Настройках, чтобы Claude собрал урок по твоей теме)',
+                  'Увімкнено демо-режим (встав свій Anthropic Claude API Key у Налаштуваннях, щоб Claude зібрав урок по твоїй темі)',
+                )}
+              </span>
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -177,8 +188,8 @@ export function Board({
                     tool ? 'ring-2 ring-cloud-accent/40' : ''
                   }`}
                 >
-                  <div className="relative aspect-[400/260] w-full">
-                    <BoardCanvas shapes={step.shapes} drawKey={`step-${index}`} />
+                  <div className={`relative w-full ${step.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}>
+                    <BoardCanvas shapes={step.shapes} svg={step.svg} drawKey={`step-${index}`} />
                     <MarkerLayer
                       tool={tool}
                       strokes={strokes[index] ?? []}
@@ -187,7 +198,12 @@ export function Board({
                   </div>
                   {tool && (
                     <p className="mt-2 text-center text-[12px] font-semibold text-ink-faint">
-                      {tool === 'eraser' ? L('Проведи по пометке, чтобы стереть', 'Проведи по позначці, щоб стерти') : L('Рисуй пальцем, стилусом или мышкой прямо по схеме', 'Малюй пальцем, стилусом або мишкою просто по схемі')}
+                      {tool === 'eraser'
+                        ? L('Проведи по пометке, чтобы стереть', 'Проведи по позначці, щоб стерти')
+                        : L(
+                            'Рисуй пальцем, стилусом или мышкой прямо по схеме',
+                            'Малюй пальцем, стилусом або мишкою просто по схемі',
+                          )}
                     </p>
                   )}
                 </div>
@@ -234,7 +250,13 @@ export function Board({
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <Button variant="soft" onClick={() => go(-1)} disabled={index === 0} className="px-4 md:px-6" aria-label={L('Назад', 'Назад')}>
+          <Button
+            variant="soft"
+            onClick={() => go(-1)}
+            disabled={index === 0}
+            className="px-4 md:px-6"
+            aria-label={L('Назад', 'Назад')}
+          >
             <ArrowLeft className="h-5 w-5" strokeWidth={2.8} />
             <span className="hidden sm:inline">{L('Назад', 'Назад')}</span>
           </Button>

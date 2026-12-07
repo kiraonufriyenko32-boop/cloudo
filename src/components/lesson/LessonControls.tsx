@@ -45,7 +45,11 @@ export function ToneSwitch({ value, onChange }: { value: Tone; onChange: (t: Ton
             className="relative min-h-[40px] rounded-xl px-3 text-[13px] font-extrabold sm:px-4 sm:text-[14px]"
           >
             {active && (
-              <motion.span layoutId="tone-pill" className="absolute inset-0 rounded-xl bg-white shadow-soft" transition={spring.bouncy} />
+              <motion.span
+                layoutId="tone-pill"
+                className="absolute inset-0 rounded-xl bg-white shadow-soft"
+                transition={spring.bouncy}
+              />
             )}
             <span className={`relative whitespace-nowrap ${active ? 'text-cloud-deep' : 'text-ink-faint'}`}>
               <span className="lg:hidden">{t.short}</span>
@@ -91,7 +95,10 @@ export function VoiceButton({ enabled, onToggle }: { enabled: boolean; onToggle:
             initial={false}
             animate={
               enabled && speaking
-                ? { height: [6, 18, 8, 14, 6], transition: { duration: 0.9, repeat: Infinity, delay: i * 0.12, ease: 'easeInOut' } }
+                ? {
+                    height: [6, 18, 8, 14, 6],
+                    transition: { duration: 0.9, repeat: Infinity, delay: i * 0.12, ease: 'easeInOut' },
+                  }
                 : { height: enabled ? [10, 6, 12, 8][i] : 4, transition: { duration: 0.2 } }
             }
           />

@@ -111,14 +111,24 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
   return (
     <div className="flex h-full flex-col">
       {/* Шапка: выход и прогресс по карточкам */}
-      <div className="shrink-0 px-4 md:px-8" style={onClose ? { paddingTop: 'max(12px, env(safe-area-inset-top))' } : { paddingTop: 8 }}>
+      <div
+        className="shrink-0 px-4 md:px-8"
+        style={onClose ? { paddingTop: 'max(12px, env(safe-area-inset-top))' } : { paddingTop: 8 }}
+      >
         <div className="mx-auto flex max-w-2xl items-center gap-3 md:pt-2">
           {onClose && (
             <RoundButton label={L('Выйти', 'Вийти')} onClick={onClose}>
               <X className="h-5 w-5" strokeWidth={2.6} />
             </RoundButton>
           )}
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cloud-soft" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={known.length} aria-label={L('Выучено карточек', 'Вивчено карток')}>
+          <div
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-cloud-soft"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={known.length}
+            aria-label={L('Выучено карточек', 'Вивчено карток')}
+          >
             <motion.div
               className="h-full rounded-full bg-cloud-accent"
               initial={false}
@@ -150,7 +160,11 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
             <div
               key={`behind-${i}`}
               className="absolute inset-0 rounded-[28px] border-2 border-cloud-soft bg-white"
-              style={{ transform: `translateY(${(i + 1) * 10}px) scale(${1 - (i + 1) * 0.04})`, zIndex: -i - 1, opacity: 1 - (i + 1) * 0.25 }}
+              style={{
+                transform: `translateY(${(i + 1) * 10}px) scale(${1 - (i + 1) * 0.04})`,
+                zIndex: -i - 1,
+                opacity: 1 - (i + 1) * 0.25,
+              }}
               aria-hidden
             />
           ))}
@@ -170,7 +184,17 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                 <motion.button
                   type="button"
                   onClick={flip}
-                  aria-label={flipped ? L(`Ответ: ${card.a}. Нажми, чтобы снова увидеть вопрос`, `Відповідь: ${card.a}. Натисни, щоб знову побачити запитання`) : L(`Вопрос: ${card.q}. Нажми, чтобы увидеть ответ`, `Запитання: ${card.q}. Натисни, щоб побачити відповідь`)}
+                  aria-label={
+                    flipped
+                      ? L(
+                          `Ответ: ${card.a}. Нажми, чтобы снова увидеть вопрос`,
+                          `Відповідь: ${card.a}. Натисни, щоб знову побачити запитання`,
+                        )
+                      : L(
+                          `Вопрос: ${card.q}. Нажми, чтобы увидеть ответ`,
+                          `Запитання: ${card.q}. Натисни, щоб побачити відповідь`,
+                        )
+                  }
                   className="flip-card relative block h-full w-full text-left"
                   initial={false}
                   animate={{ rotateY: flipped ? 180 : 0 }}
@@ -182,10 +206,14 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-[13px] font-extrabold text-cloud-accent">{L('Вопрос', 'Запитання')}</span>
                       {retried.has(card.key) && (
-                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-extrabold text-rose-500">{L('сложная', 'складна')}</span>
+                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-extrabold text-rose-500">
+                          {L('сложная', 'складна')}
+                        </span>
                       )}
                     </span>
-                    {card.caption && <span className="mt-1 truncate text-[13px] font-semibold text-ink-faint">{card.caption}</span>}
+                    {card.caption && (
+                      <span className="mt-1 truncate text-[13px] font-semibold text-ink-faint">{card.caption}</span>
+                    )}
                     <span className="flex flex-1 items-center justify-center text-center text-[22px] font-extrabold leading-snug text-ink [text-wrap:balance] md:text-[28px]">
                       {card.q}
                     </span>
@@ -246,7 +274,9 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
             )}
           </AnimatePresence>
           {!flipped && card && (
-            <p className="w-full text-center text-[14px] font-semibold text-ink-faint">{L('Сначала вспомни ответ, потом переверни', 'Спершу згадай відповідь, потім переверни')}</p>
+            <p className="w-full text-center text-[14px] font-semibold text-ink-faint">
+              {L('Сначала вспомни ответ, потом переверни', 'Спершу згадай відповідь, потім переверни')}
+            </p>
           )}
         </div>
       </div>

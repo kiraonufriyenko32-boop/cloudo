@@ -13,7 +13,7 @@ import { LessonScreen } from '../components/lesson/LessonScreen'
 import { Mascot } from '../components/art/Mascot'
 import { ensureSubtopic } from '../lib/aiQueue'
 import { emitHomeReceive } from '../lib/events'
-import { describeAiError, ENGINE_NAME } from '../lib/ai'
+import { describeAiError } from '../lib/ai'
 import { showToast } from '../lib/toast'
 import { rise, spring } from '../lib/motion'
 import { playClick } from '../lib/sound'
@@ -74,7 +74,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
       const open = () => setLesson({ courseId: course.id, index, startedAt: Date.now() })
       // Урок ещё дописывается Gemini — ждём его (или запускаем) вместо демо-шаблона.
       if (course.generatedBy && !course.subtopics[index].content) {
-        setPreparing({ title: course.subtopics[index].title, engine: ENGINE_NAME[course.generatedBy] })
+        setPreparing({ title: course.subtopics[index].title, engine: course.generatedBy === 'gemini' ? 'Gemini' : 'Claude' })
         ensureSubtopic(course.id, index)
           .catch((e: unknown) => {
             showToast({
@@ -98,7 +98,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
 
   const closeLesson = useCallback(() => setLesson(null), [])
 
-  const lessonCourse = lesson ? courses.find((c) => c.id === lesson.courseId) ?? null : null
+  const lessonCourse = lesson ? (courses.find((c) => c.id === lesson.courseId) ?? null) : null
 
   // 1. Все карточки «Знаю!» → статистика + карточка итогов
   const completeLesson = useCallback(
@@ -224,7 +224,10 @@ function PreparingLesson({ title, engine }: { title: string; engine: string }) {
       <h2 className="mt-5 text-[24px] font-extrabold tracking-tight text-ink">{L('Готовим урок…', 'Готуємо урок…')}</h2>
       <p className="mt-1 text-[16px] font-bold text-cloud-deep">{title}</p>
       <p className="mt-3 max-w-[34ch] text-[14px] text-ink-muted">
-        {L(`${engine} дописывает объяснения и задания — обычно это 10–30 секунд.`, `${engine} дописує пояснення й завдання — зазвичай це 10–30 секунд.`)}
+        {L(
+          `${engine} дописывает объяснения и задания — обычно это 10–30 секунд.`,
+          `${engine} дописує пояснення й завдання — зазвичай це 10–30 секунд.`,
+        )}
       </p>
     </motion.div>
   )

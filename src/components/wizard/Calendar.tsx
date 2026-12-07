@@ -18,14 +18,7 @@ interface CalendarProps {
 
 const monthIndex = (d: Date) => d.getFullYear() * 12 + d.getMonth()
 
-export function Calendar({
-  value,
-  minDate,
-  monthsAhead = 12,
-  onChange,
-  viewMonth,
-  onViewMonthChange,
-}: CalendarProps) {
+export function Calendar({ value, minDate, monthsAhead = 12, onChange, viewMonth, onViewMonthChange }: CalendarProps) {
   const [dir, setDir] = useState(1)
   const minKey = toKey(minDate)
   const todayKey = toKey(new Date())
@@ -109,18 +102,12 @@ export function Calendar({
               )}
               <span
                 className={`relative tabular-nums ${
-                  selected
-                    ? 'text-white'
-                    : disabled
-                      ? 'text-ink-faint/40'
-                      : 'text-ink hover:text-cloud-deep'
+                  selected ? 'text-white' : disabled ? 'text-ink-faint/40' : 'text-ink hover:text-cloud-deep'
                 }`}
               >
                 {day}
               </span>
-              {isToday && !selected && (
-                <span className="absolute bottom-1.5 h-1 w-1 rounded-full bg-ink-faint/50" aria-hidden />
-              )}
+              {isToday && !selected && <span className="absolute bottom-1.5 h-1 w-1 rounded-full bg-ink-faint/50" aria-hidden />}
             </button>
           )
         })}

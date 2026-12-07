@@ -14,12 +14,13 @@ export function Header({ onNewCourse }: { onNewCourse: () => void }) {
   const parts = course ? splitTitle(course.title) : null
 
   return (
-    <header
-      className="sticky top-0 z-30 bg-white"
-      style={{ paddingTop: 'env(safe-area-inset-top)' }}
-    >
+    <header className="sticky top-0 z-30 bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5 md:px-8">
-        <a href="#" className="flex shrink-0 items-center gap-2 rounded-2xl lg:invisible" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
+        <a
+          href="#"
+          className="flex shrink-0 items-center gap-2 rounded-2xl lg:invisible"
+          aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}
+        >
           <motion.span
             className="grid h-9 w-9 place-items-center rounded-2xl bg-cloud-soft"
             whileHover={{ rotate: -8, scale: 1.06 }}
@@ -40,18 +41,17 @@ export function Header({ onNewCourse }: { onNewCourse: () => void }) {
           }}
           aria-haspopup="dialog"
           className={`flex min-h-[40px] min-w-0 items-center gap-2 rounded-full border py-1.5 pl-3 pr-2.5 text-sm font-bold ${
-            parts
-              ? 'border-cloud-soft bg-cloud-mist text-cloud-deep'
-              : 'border-dashed border-cloud-soft bg-white text-ink-faint'
+            parts ? 'border-cloud-soft bg-cloud-mist text-cloud-deep' : 'border-dashed border-cloud-soft bg-white text-ink-faint'
           }`}
           whileTap={{ scale: 0.96 }}
           transition={spring.snappy}
-          aria-label={parts ? L(`Текущий набор: ${course!.title}`, `Поточний набір: ${course!.title}`) : L('Курс ещё не выбран', 'Курс ще не вибрано')}
+          aria-label={
+            parts
+              ? L(`Текущий набор: ${course!.title}`, `Поточний набір: ${course!.title}`)
+              : L('Курс ещё не выбран', 'Курс ще не вибрано')
+          }
         >
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${parts ? 'bg-cloud-accent' : 'bg-ink-faint/50'}`}
-            aria-hidden
-          />
+          <span className={`h-2 w-2 shrink-0 rounded-full ${parts ? 'bg-cloud-accent' : 'bg-ink-faint/50'}`} aria-hidden />
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={course?.id ?? 'none'}

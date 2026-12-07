@@ -61,17 +61,13 @@ export function TabBar({ active, onChange }: TabBarProps) {
                   animate={{ y: isActive ? -1 : 0, scale: isActive ? 1.08 : 1 }}
                   transition={spring.bouncy}
                 >
-                  <motion.span
-                    className="block"
-                    data-tab-icon={id}
-                    animate={id === 'home' ? receive : undefined}
-                  >
-                  <Icon
-                    className={`h-[22px] w-[22px] transition-colors duration-200 ${
-                      isActive ? 'text-cloud-deep' : 'text-ink-faint'
-                    }`}
-                    strokeWidth={isActive ? 2.5 : 2.2}
-                  />
+                  <motion.span className="block" data-tab-icon={id} animate={id === 'home' ? receive : undefined}>
+                    <Icon
+                      className={`h-[22px] w-[22px] transition-colors duration-200 ${
+                        isActive ? 'text-cloud-deep' : 'text-ink-faint'
+                      }`}
+                      strokeWidth={isActive ? 2.5 : 2.2}
+                    />
                   </motion.span>
                   {id === 'mistakes' && (
                     <AnimatePresence>

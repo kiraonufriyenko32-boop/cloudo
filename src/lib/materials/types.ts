@@ -6,12 +6,12 @@
 export type MaterialKind =
   | 'document' // .docx, .txt, .md — текст читается в браузере
   | 'presentation' // .pptx — текст слайдов читается в браузере
-  | 'pdf' // текст читается в браузере; сам файл уходит в Gemini (видит и картинки)
-  | 'image' // фото страницы учебника, схема — только Gemini
-  | 'video' // видеофайл — только Gemini
-  | 'audio' // запись урока — только Gemini
-  | 'youtube' // публичное видео YouTube — только Gemini
-  | 'link' // страница, онлайн-игра, викторина — только Gemini (URL context)
+  | 'pdf' // текст читается в браузере; скан (без текста) читает Claude
+  | 'image' // фото страницы учебника, схемы — читает Claude
+  | 'video' // старые курсы: видео (Claude видео не смотрит)
+  | 'audio' // старые курсы: аудио
+  | 'youtube' // старые курсы: ссылка YouTube
+  | 'link' // старые курсы: ссылка на страницу
 
 export type MaterialStatus = 'reading' | 'ready' | 'error'
 
@@ -23,9 +23,9 @@ export interface MaterialItem {
   size?: number
   mime?: string
   status: MaterialStatus
-  /** Текст, извлечённый в браузере (работает и без ключа Gemini) */
+  /** Текст, извлечённый в браузере (работает и без Claude) */
   text?: string
-  /** Сам файл — для отправки в Gemini */
+  /** Сам файл — для отправки в Claude (фото, сканы) */
   file?: File
   /** Адрес для youtube / link */
   url?: string
@@ -42,12 +42,12 @@ export interface MaterialRef {
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
 export const MAX_TOTAL_BYTES = 60 * 1024 * 1024
 
-/** Можно ли использовать материал без Gemini (есть извлечённый текст). */
+/** Можно ли использовать материал без ИИ (есть извлечённый текст). */
 export const usableOffline = (m: MaterialItem) => m.status === 'ready' && !!m.text && m.text.trim().length > 0
 
-/** Материал, который понимает только Gemini (сам файл или ссылка). */
-export const needsGemini = (m: MaterialItem) =>
-  m.status === 'ready' && (m.kind === 'image' || m.kind === 'video' || m.kind === 'audio' || m.kind === 'youtube' || m.kind === 'link' || (m.kind === 'pdf' && !usableOffline(m)))
+/** Материал, который может прочитать только Claude: фото и сканы без текста. */
+export const needsAI = (m: MaterialItem) =>
+  m.status === 'ready' && (m.kind === 'image' || (m.kind === 'pdf' && !usableOffline(m)))
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} Б`

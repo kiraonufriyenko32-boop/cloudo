@@ -160,8 +160,18 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
           <p className="mx-auto mt-1 max-w-[26ch] truncate text-[15px] font-bold text-cloud-deep">{result.subtopicTitle}</p>
 
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <Stat icon={<Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={L(`${result.minutes} мин`, `${result.minutes} хв`)} label={L('время', 'час')} delay={0.25} />
-            <Stat icon={<Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={`+${result.xp} XP`} label={L('опыт', 'досвід')} delay={0.33} />
+            <Stat
+              icon={<Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />}
+              value={L(`${result.minutes} мин`, `${result.minutes} хв`)}
+              label={L('время', 'час')}
+              delay={0.25}
+            />
+            <Stat
+              icon={<Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />}
+              value={`+${result.xp} XP`}
+              label={L('опыт', 'досвід')}
+              delay={0.33}
+            />
           </div>
 
           <Button className="mt-6 w-full" onClick={() => void flyHome()}>

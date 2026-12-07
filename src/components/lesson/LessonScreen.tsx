@@ -170,10 +170,20 @@ function StageBar({ phase }: { phase: Phase }) {
           >
             <span
               className={`relative flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-1.5 text-[12px] font-extrabold transition-colors duration-300 sm:px-3 sm:text-[14px] ${
-                active ? 'text-white' : done ? 'bg-cloud-mist text-cloud-deep' : 'bg-white text-ink-faint ring-1 ring-inset ring-cloud-soft'
+                active
+                  ? 'text-white'
+                  : done
+                    ? 'bg-cloud-mist text-cloud-deep'
+                    : 'bg-white text-ink-faint ring-1 ring-inset ring-cloud-soft'
               }`}
             >
-              {active && <motion.span layoutId="stage-pill" className="absolute inset-0 rounded-2xl bg-cloud-accent shadow-button" transition={spring.bouncy} />}
+              {active && (
+                <motion.span
+                  layoutId="stage-pill"
+                  className="absolute inset-0 rounded-2xl bg-cloud-accent shadow-button"
+                  transition={spring.bouncy}
+                />
+              )}
               <span
                 className={`relative grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${
                   active ? 'bg-white/25' : done ? 'bg-cloud-accent text-white' : 'bg-cloud-mist'

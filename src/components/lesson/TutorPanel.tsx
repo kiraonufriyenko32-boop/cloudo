@@ -5,14 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { answerFromMaterial, simplerAnswer } from '../../lib/content/tutorFallback'
 import type { FullContent, Tone } from '../../lib/content/types'
 import { activeEngine, askTutor } from '../../lib/ai'
-import type { TutorTurn } from '../../lib/gemini'
+import type { TutorTurn } from '../../lib/prompts'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
 
 interface Message extends TutorTurn {
   id: number
-  /** Откуда ответ: Gemini или материал урока */
-  source?: 'gemini' | 'claude' | 'material' | 'material-fallback'
+  /** Откуда ответ: Claude или материал урока */
+  source?: 'claude' | 'material' | 'material-fallback'
 }
 
 interface TutorPanelProps {
@@ -26,12 +26,12 @@ interface TutorPanelProps {
 }
 
 const GREETING: Record<Tone, (title: string) => string> = {
-  tutor: (t) => `Привіт! Я поруч. Запитай що завгодно про слайд «${t}» — або натисни «${L('Объясни ещё проще', 'Поясни ще простіше')}».`,
+  tutor: (t) =>
+    `Привіт! Я поруч. Запитай що завгодно про слайд «${t}» — або натисни «${L('Объясни ещё проще', 'Поясни ще простіше')}».`,
   gossip: (t) => `Привіт-привіт! Що незрозуміло в «${t}»? Питай, розкладу по поличках і без занудства.`,
 }
 
 const sourceLabel = (): Record<NonNullable<Message['source']>, string> => ({
-  gemini: L('ответ Gemini', 'відповідь Gemini'),
   claude: L('ответ Claude', 'відповідь Claude'),
   material: L('подсказка из материала урока', 'підказка з матеріалу уроку'),
   'material-fallback': L('ИИ недоступен — подсказка из материала урока', 'ШІ недоступний — підказка з матеріалу уроку'),
@@ -77,7 +77,7 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
   const ask = async (question: string, simpler = false) => {
     if (busy) return
     playPop()
-    const history = messages.filter((m) => m.role === 'user' || m.source === 'gemini').map(({ role, text }) => ({ role, text }))
+    const history = messages.filter((m) => m.role === 'user' || m.source === 'claude').map(({ role, text }) => ({ role, text }))
     setMessages((m) => [...m, { id: ++msgId, role: 'user', text: question }])
     setInput('')
     setBusy(true)
@@ -85,14 +85,16 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
     const level = simplerLevel.current[stepIndex] ?? 0
     if (simpler) simplerLevel.current[stepIndex] = level + 1
     const local = () =>
-      simpler ? simplerAnswer(content, stepIndex, tone, level) : answerFromMaterial(content, stepIndex, tone, question, messages.length)
+      simpler
+        ? simplerAnswer(content, stepIndex, tone, level)
+        : answerFromMaterial(content, stepIndex, tone, question, messages.length)
 
     const engine = await activeEngine()
     let reply: Message
     if (engine) {
       try {
         const text = await askTutor(engine, { courseTitle, subtopicTitle, step, tone, question, history, simpler })
-        reply = { id: ++msgId, role: 'tutor', text, source: engine }
+        reply = { id: ++msgId, role: 'tutor', text, source: 'claude' }
       } catch {
         reply = { id: ++msgId, role: 'tutor', text: local(), source: 'material-fallback' }
       }
@@ -134,7 +136,10 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
               <div className="min-w-0 flex-1">
                 <p className="text-base font-extrabold text-ink">{L('Репетитор', 'Репетитор')}</p>
                 <p className="truncate text-[12px] font-semibold text-ink-faint">
-                  {tone === 'tutor' ? L('Дружелюбный репетитор', 'Доброзичливий репетитор') : L('На мемах и сплетнях', 'На мемах і плітках')} · {L('слайд', 'слайд')} «{step.title}»
+                  {tone === 'tutor'
+                    ? L('Дружелюбный репетитор', 'Доброзичливий репетитор')
+                    : L('На мемах и сплетнях', 'На мемах і плітках')}{' '}
+                  · {L('слайд', 'слайд')} «{step.title}»
                 </p>
               </div>
               <button
@@ -164,7 +169,9 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                     >
                       {m.text}
                     </p>
-                    {m.source && <span className="mt-1 px-1 text-[11px] font-semibold text-ink-faint">{sourceLabel()[m.source]}</span>}
+                    {m.source && (
+                      <span className="mt-1 px-1 text-[11px] font-semibold text-ink-faint">{sourceLabel()[m.source]}</span>
+                    )}
                   </div>
                 </motion.div>
               ))}
@@ -182,10 +189,23 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
               )}
             </div>
 
-            <div className="border-t border-cloud-mist px-3 pb-3 pt-2.5" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+            <div
+              className="border-t border-cloud-mist px-3 pb-3 pt-2.5"
+              style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
+            >
               <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-                <QuickButton icon={Wand2} label={L('Объясни ещё проще', 'Поясни ще простіше')} disabled={busy} onClick={() => void ask(L('Объясни ещё проще', 'Поясни ще простіше'), true)} />
-                <QuickButton icon={Lightbulb} label={L('Приведи пример', 'Наведи приклад')} disabled={busy} onClick={() => void ask(L('Приведи пример', 'Наведи приклад'))} />
+                <QuickButton
+                  icon={Wand2}
+                  label={L('Объясни ещё проще', 'Поясни ще простіше')}
+                  disabled={busy}
+                  onClick={() => void ask(L('Объясни ещё проще', 'Поясни ще простіше'), true)}
+                />
+                <QuickButton
+                  icon={Lightbulb}
+                  label={L('Приведи пример', 'Наведи приклад')}
+                  disabled={busy}
+                  onClick={() => void ask(L('Приведи пример', 'Наведи приклад'))}
+                />
               </div>
               <form
                 className="flex items-center gap-2"
@@ -224,7 +244,17 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
   )
 }
 
-function QuickButton({ icon: Icon, label, onClick, disabled }: { icon: typeof Wand2; label: string; onClick: () => void; disabled: boolean }) {
+function QuickButton({
+  icon: Icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: typeof Wand2
+  label: string
+  onClick: () => void
+  disabled: boolean
+}) {
   return (
     <button
       type="button"

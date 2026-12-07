@@ -13,7 +13,7 @@ const OPEN: Record<Tone, string[]> = {
   gossip: ['Окей, слухай: ', 'Коротше, ', 'Так, увага: '],
 }
 
-const pick = <T,>(list: T[], n: number) => list[n % list.length]
+const pick = <T>(list: T[], n: number) => list[n % list.length]
 const endDot = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`)
 
 /** «Объясни ещё проще»: с каждым нажатием — следующая, более короткая и бытовая подача. */
@@ -56,9 +56,7 @@ export function answerFromMaterial(content: FullContent, stepIndex: number, tone
   if (/приклад|пример/i.test(question)) {
     const ex = pool.find((p) => /наприклад|приклад|например|пример/i.test(p.text)) ?? ranked[0]
     const card = content.cards[turn % content.cards.length]
-    return ex
-      ? `${open}${ex.text}`
-      : `${open}приклад із карток: «${card.q}» — ${card.a}`
+    return ex ? `${open}${ex.text}` : `${open}приклад із карток: «${card.q}» — ${card.a}`
   }
 
   if (ranked.length === 0) {

@@ -55,7 +55,8 @@ export function ProfileScreen() {
         <div className="min-w-0">
           <p className="truncate text-xl font-extrabold text-ink">{L('Ученик Cloudo', 'Учень Cloudo')}</p>
           <p className="text-[15px] font-semibold text-ink-muted">
-            {stats.xp} XP · {stats.minutes} {plural(stats.minutes, L('минута', 'хвилина'), L('минуты', 'хвилини'), L('минут', 'хвилин'))} {L('учёбы', 'навчання')}
+            {stats.xp} XP · {stats.minutes}{' '}
+            {plural(stats.minutes, L('минута', 'хвилина'), L('минуты', 'хвилини'), L('минут', 'хвилин'))} {L('учёбы', 'навчання')}
           </p>
         </div>
       </motion.div>
@@ -102,7 +103,10 @@ export function ProfileScreen() {
                     </span>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-white">
-                    <div className="h-full rounded-full bg-cloud-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full rounded-full bg-cloud-accent transition-[width] duration-500"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                 </li>
               )

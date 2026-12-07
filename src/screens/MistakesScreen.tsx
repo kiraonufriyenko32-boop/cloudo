@@ -24,13 +24,22 @@ export function MistakesScreen() {
         <EmptyState
           icon={CircleCheck}
           title={L('Ошибок нет — ты идёшь идеально!', 'Помилок немає — ти йдеш ідеально!')}
-          description={L('Карточки, на которых нажмёшь «Повторить», появятся здесь — и мы их спокойно отработаем.', 'Картки, на яких натиснеш «Повторити», з’являться тут — і ми їх спокійно відпрацюємо.')}
+          description={L(
+            'Карточки, на которых нажмёшь «Повторить», появятся здесь — и мы их спокойно отработаем.',
+            'Картки, на яких натиснеш «Повторити», з’являться тут — і ми їх спокійно відпрацюємо.',
+          )}
         />
       ) : (
         <>
           <motion.div variants={rise} className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[15px] font-bold text-ink-muted">
-              {mistakes.length} {plural(mistakes.length, L('сложная карточка', 'складна картка'), L('сложные карточки', 'складні картки'), L('сложных карточек', 'складних карток'))}
+              {mistakes.length}{' '}
+              {plural(
+                mistakes.length,
+                L('сложная карточка', 'складна картка'),
+                L('сложные карточки', 'складні картки'),
+                L('сложных карточек', 'складних карток'),
+              )}
             </p>
             <Button onClick={() => setTraining([...mistakes])} className="w-full sm:w-auto">
               <Dumbbell className="h-5 w-5" strokeWidth={2.6} />
@@ -108,16 +117,29 @@ function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) 
       {done ? (
         <div className="flex h-full flex-col items-center justify-center px-6 text-center">
           <Mascot mood="happy" size={120} />
-          <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">{L('Ошибки отработаны!', 'Помилки відпрацьовано!')}</h2>
+          <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">
+            {L('Ошибки отработаны!', 'Помилки відпрацьовано!')}
+          </h2>
           <p className="mt-2 max-w-[32ch] text-[15px] text-ink-muted">
-            {L('Все карточки из этой тренировки теперь в копилке выученных.', 'Усі картки з цього тренування тепер у скарбничці вивчених.')}
+            {L(
+              'Все карточки из этой тренировки теперь в копилке выученных.',
+              'Усі картки з цього тренування тепер у скарбничці вивчених.',
+            )}
           </p>
           <Button className="mt-8 w-full max-w-xs" onClick={onClose}>
             {L('Готово', 'Готово')}
           </Button>
         </div>
       ) : (
-        <Flashcards repair cards={deck} title={L('Отработка ошибок', 'Відпрацювання помилок')} onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
+        <Flashcards
+          repair
+          cards={deck}
+          title={L('Отработка ошибок', 'Відпрацювання помилок')}
+          onClose={onClose}
+          onRetry={onRetry}
+          onKnow={onKnow}
+          onDone={onDone}
+        />
       )}
     </motion.div>,
     document.body,

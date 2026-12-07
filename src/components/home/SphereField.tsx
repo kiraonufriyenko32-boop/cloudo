@@ -48,10 +48,8 @@ interface SphereProps {
   onSelect: (id: string) => void
 }
 
-const ACTIVE_BG =
-  'radial-gradient(circle at 32% 26%, #F0F9FF 0%, #7DD3FC 24%, #38BDF8 58%, #0284C7 100%)'
-const IDLE_BG =
-  'radial-gradient(circle at 32% 26%, #FFFFFF 0%, #E0F2FE 38%, #BAE6FD 76%, #7DD3FC 100%)'
+const ACTIVE_BG = 'radial-gradient(circle at 32% 26%, #F0F9FF 0%, #7DD3FC 24%, #38BDF8 58%, #0284C7 100%)'
+const IDLE_BG = 'radial-gradient(circle at 32% 26%, #FFFFFF 0%, #E0F2FE 38%, #BAE6FD 76%, #7DD3FC 100%)'
 
 const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereProps) {
   const { subject, topic } = splitTitle(course.title)
@@ -69,7 +67,10 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
         onSelect(course.id)
       }}
       aria-pressed={active}
-      aria-label={L(`${course.title}, пройдено ${course.progress} из ${total}`, `${course.title}, пройдено ${course.progress} з ${total}`)}
+      aria-label={L(
+        `${course.title}, пройдено ${course.progress} из ${total}`,
+        `${course.title}, пройдено ${course.progress} з ${total}`,
+      )}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
@@ -92,25 +93,14 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
               : '0 12px 24px -14px rgba(2,132,199,0.45), inset 0 -5px 10px rgba(56,189,248,0.25)',
           }}
         >
-          <span
-            className="absolute left-[22%] top-[14%] h-[22%] w-[32%] -rotate-[24deg] rounded-full bg-white/70"
-            aria-hidden
-          />
-          <span
-            className={`relative text-[13px] font-extrabold tabular-nums ${
-              active ? 'text-white' : 'text-cloud-deep/80'
-            }`}
-          >
+          <span className="absolute left-[22%] top-[14%] h-[22%] w-[32%] -rotate-[24deg] rounded-full bg-white/70" aria-hidden />
+          <span className={`relative text-[13px] font-extrabold tabular-nums ${active ? 'text-white' : 'text-cloud-deep/80'}`}>
             {course.progress}/{total}
           </span>
         </span>
       </span>
       <span className="w-full text-center leading-tight">
-        <span
-          className={`block truncate text-[13px] font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}
-        >
-          {subject}
-        </span>
+        <span className={`block truncate text-[13px] font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{subject}</span>
         {topic && <span className="block truncate text-[12px] font-semibold text-ink-muted">{topic}</span>}
       </span>
     </motion.button>

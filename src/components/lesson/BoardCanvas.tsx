@@ -22,26 +22,29 @@ interface BoardCanvasProps {
   drawKey: string
   /** Сразу готовая схема, без анимации отрисовки (шпаргалка) */
   instant?: boolean
+  /** Готовая очищенная SVG-схема от ИИ — рисуется вместо shapes */
+  svg?: string
 }
 
 /** Живая схема на доске: контуры прорисовываются (pathLength 0 → 1), подписи проявляются от руки. */
-export const BoardCanvas = memo(function BoardCanvas({ shapes, drawKey, instant }: BoardCanvasProps) {
+export const BoardCanvas = memo(function BoardCanvas({ shapes, drawKey, instant, svg }: BoardCanvasProps) {
+  if (svg) return <SvgScheme svg={svg} drawKey={drawKey} instant={instant} />
   return (
     <MotionConfig transition={instant ? { duration: 0, delay: 0 } : undefined}>
-    <svg
-      key={drawKey}
-      viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
-      className="h-full w-full overflow-visible"
-      role="img"
-      aria-label={L('Схема к объяснению', 'Схема до пояснення')}
-      fill="none"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {shapes.map((shape, i) => (
-        <ShapeView key={i} shape={shape} delay={instant ? 0 : 0.15 + i * GAP_S} instant={instant} />
-      ))}
-    </svg>
+      <svg
+        key={drawKey}
+        viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
+        className="h-full w-full overflow-visible"
+        role="img"
+        aria-label={L('Схема к объяснению', 'Схема до пояснення')}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {shapes.map((shape, i) => (
+          <ShapeView key={i} shape={shape} delay={instant ? 0 : 0.15 + i * GAP_S} instant={instant} />
+        ))}
+      </svg>
     </MotionConfig>
   )
 })
@@ -49,7 +52,7 @@ export const BoardCanvas = memo(function BoardCanvas({ shapes, drawKey, instant 
 function ShapeView({ shape, delay, instant }: { shape: Shape; delay: number; instant?: boolean }) {
   const color = COLORS[shape.color ?? 'deep']
   const draw = {
-    initial: instant ? false as const : { pathLength: 0, opacity: 0 },
+    initial: instant ? (false as const) : { pathLength: 0, opacity: 0 },
     animate: { pathLength: 1, opacity: 1 },
     transition: { pathLength: { duration: DRAW_S, delay, ease: 'easeInOut' as const }, opacity: { duration: 0.01, delay } },
   }
@@ -126,7 +129,10 @@ function ShapeView({ shape, delay, instant }: { shape: Shape; delay: number; ins
             {...common}
             initial={instant ? false : { pathLength: 0, opacity: 0 }}
             animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ pathLength: { duration: 0.2, delay: delay + DRAW_S }, opacity: { duration: 0.01, delay: delay + DRAW_S } }}
+            transition={{
+              pathLength: { duration: 0.2, delay: delay + DRAW_S },
+              opacity: { duration: 0.01, delay: delay + DRAW_S },
+            }}
           />
         </g>
       )
@@ -150,7 +156,21 @@ function ShapeView({ shape, delay, instant }: { shape: Shape; delay: number; ins
 }
 
 /** Подпись «от руки»: проявляется слева направо, как будто её пишут маркером. Длинная — в две строки целыми словами. */
-function HandText({ x, y, text, color, delay, instant }: { x: number; y: number; text: string; color: string; delay: number; instant?: boolean }) {
+function HandText({
+  x,
+  y,
+  text,
+  color,
+  delay,
+  instant,
+}: {
+  x: number
+  y: number
+  text: string
+  color: string
+  delay: number
+  instant?: boolean
+}) {
   const lines = text.length > 22 ? splitInTwo(text) : [text]
   const longest = Math.max(...lines.map((l) => l.length))
   const size = lines.length > 1 ? 18 : 20
@@ -198,4 +218,23 @@ function splitInTwo(text: string): string[] {
     if (text[i] === ' ' && (best === -1 || Math.abs(i - mid) < Math.abs(best - mid))) best = i
   }
   return best === -1 ? [text] : [text.slice(0, best), text.slice(best + 1)]
+}
+
+/**
+ * SVG-схема от ИИ. Разметка уже прошла белый список (lib/content/svg.ts), поэтому её можно
+ * вставить как есть. Появление: контуры «прорисовываются», подписи проявляются чуть позже.
+ */
+function SvgScheme({ svg, drawKey, instant }: { svg: string; drawKey: string; instant?: boolean }) {
+  return (
+    <motion.div
+      key={drawKey}
+      role="img"
+      aria-label={L('Схема к объяснению', 'Схема до пояснення')}
+      className={`ai-scheme w-full ${instant ? '' : 'ai-scheme-draw'}`}
+      initial={instant ? false : { opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.35, ease: 'easeOut' }}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  )
 }

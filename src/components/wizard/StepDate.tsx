@@ -3,16 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarDays, Clock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PREP_HOURS, type PrepHours } from '../../lib/courses'
-import {
-  addDays,
-  daysFromToday,
-  formatLong,
-  formatRelative,
-  fromKey,
-  startOfToday,
-  toKey,
-  type DateKey,
-} from '../../lib/dates'
+import { addDays, daysFromToday, formatLong, formatRelative, fromKey, startOfToday, toKey, type DateKey } from '../../lib/dates'
 import { spring } from '../../lib/motion'
 import { Calendar } from './Calendar'
 import { StepHeading } from './StepHeading'
@@ -81,13 +72,7 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
         })}
       </div>
 
-      <Calendar
-        value={date}
-        minDate={tomorrow}
-        onChange={pick}
-        viewMonth={viewMonth}
-        onViewMonthChange={setViewMonth}
-      />
+      <Calendar value={date} minDate={tomorrow} onChange={pick} viewMonth={viewMonth} onViewMonthChange={setViewMonth} />
 
       <div className="mt-4 flex min-h-[24px] items-center gap-2 text-[15px] font-bold text-ink-muted" aria-live="polite">
         <CalendarDays className="h-[18px] w-[18px] shrink-0 text-cloud-accent" strokeWidth={2.4} />
@@ -116,7 +101,11 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
                 <Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
                 {L('Сколько часов у тебя есть на подготовку?', 'Скільки годин у тебе є на підготовку?')}
               </h3>
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={L('Часы на подготовку', 'Години на підготовку')}>
+              <div
+                className="grid grid-cols-4 gap-2"
+                role="radiogroup"
+                aria-label={L('Часы на подготовку', 'Години на підготовку')}
+              >
                 {PREP_HOURS.map(({ value, label }) => {
                   const selected = hours === value
                   return (

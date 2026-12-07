@@ -45,7 +45,10 @@ export function Practice({ tasks, title, onDone }: PracticeProps) {
     <div className="flex h-full flex-col">
       <div className="shrink-0 px-4 pt-2 md:px-8">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <div className="flex flex-1 items-center gap-1.5" aria-label={L(`Задание ${index + 1} из ${tasks.length}`, `Завдання ${index + 1} з ${tasks.length}`)}>
+          <div
+            className="flex flex-1 items-center gap-1.5"
+            aria-label={L(`Задание ${index + 1} из ${tasks.length}`, `Завдання ${index + 1} з ${tasks.length}`)}
+          >
             {tasks.map((_, i) => (
               <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
                 <motion.div
@@ -172,13 +175,28 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
               if (seg.kind === 'text') return <span key={i}>{seg.value}</span>
               const chipId = filled[seg.index]
               const word = chips.find((c) => c.id === chipId)?.word
-              const state = result ? (result[seg.index] ? 'ok' : 'bad') : chipId !== null ? 'filled' : seg.index === active ? 'active' : 'empty'
+              const state = result
+                ? result[seg.index]
+                  ? 'ok'
+                  : 'bad'
+                : chipId !== null
+                  ? 'filled'
+                  : seg.index === active
+                    ? 'active'
+                    : 'empty'
               return (
                 <motion.button
                   key={i}
                   type="button"
                   onClick={() => clearBlank(seg.index)}
-                  aria-label={word ? L(`Пропуск ${seg.index + 1}: ${word}. Нажми, чтобы убрать`, `Пропуск ${seg.index + 1}: ${word}. Натисни, щоб прибрати`) : L(`Пропуск ${seg.index + 1}: пусто`, `Пропуск ${seg.index + 1}: порожньо`)}
+                  aria-label={
+                    word
+                      ? L(
+                          `Пропуск ${seg.index + 1}: ${word}. Нажми, чтобы убрать`,
+                          `Пропуск ${seg.index + 1}: ${word}. Натисни, щоб прибрати`,
+                        )
+                      : L(`Пропуск ${seg.index + 1}: пусто`, `Пропуск ${seg.index + 1}: порожньо`)
+                  }
                   animate={state === 'bad' ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0 }}
                   transition={{ duration: 0.35 }}
                   className={`mx-1 inline-flex min-h-[44px] min-w-[96px] items-center justify-center rounded-xl border-2 px-3 align-middle text-[18px] leading-none transition-colors md:text-[20px] ${
@@ -225,19 +243,33 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
 
           <div className="mt-5 min-h-[28px] text-center" aria-live="polite">
             {result && !solved && (
-              <p className="text-[15px] font-bold text-rose-500">{L('Почти! Подсвеченные слова вернулись в плашки — попробуй ещё раз.', 'Майже! Підсвічені слова повернулися в плашки — спробуй ще раз.')}</p>
+              <p className="text-[15px] font-bold text-rose-500">
+                {L(
+                  'Почти! Подсвеченные слова вернулись в плашки — попробуй ещё раз.',
+                  'Майже! Підсвічені слова повернулися в плашки — спробуй ще раз.',
+                )}
+              </p>
             )}
             {solved && (
-              <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 text-[16px] font-extrabold text-emerald-600">
+              <motion.p
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="inline-flex items-center gap-2 text-[16px] font-extrabold text-emerald-600"
+              >
                 <Check className="h-5 w-5" strokeWidth={3} />
-                {attempts === 1 ? L('Идеально с первого раза!', 'Ідеально з першого разу!') : L('Готово — мысль собрана!', 'Готово — думку зібрано!')}
+                {attempts === 1
+                  ? L('Идеально с первого раза!', 'Ідеально з першого разу!')
+                  : L('Готово — мысль собрана!', 'Готово — думку зібрано!')}
               </motion.p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}>
+      <div
+        className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
+      >
         <div className="mx-auto flex max-w-2xl justify-end gap-3">
           {!solved && filled.some((x) => x !== null) && (
             <Button

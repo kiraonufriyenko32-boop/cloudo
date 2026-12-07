@@ -11,8 +11,32 @@ export interface TabConfig {
 }
 
 export const TABS: TabConfig[] = [
-  { id: 'home', get label() { return L('Главная', 'Головна') }, icon: House },
-  { id: 'mistakes', get label() { return L('Ошибки', 'Помилки') }, icon: RotateCcw },
-  { id: 'profile', get label() { return L('Профиль', 'Профіль') }, icon: UserRound },
-  { id: 'settings', get label() { return L('Настройки', 'Налаштування') }, icon: Settings },
+  {
+    id: 'home',
+    get label() {
+      return L('Главная', 'Головна')
+    },
+    icon: House,
+  },
+  {
+    id: 'mistakes',
+    get label() {
+      return L('Ошибки', 'Помилки')
+    },
+    icon: RotateCcw,
+  },
+  {
+    id: 'profile',
+    get label() {
+      return L('Профиль', 'Профіль')
+    },
+    icon: UserRound,
+  },
+  {
+    id: 'settings',
+    get label() {
+      return L('Настройки', 'Налаштування')
+    },
+    icon: Settings,
+  },
 ]

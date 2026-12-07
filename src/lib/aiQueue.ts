@@ -1,7 +1,7 @@
 import type { Course } from './courses'
 import type { SubtopicContent } from './content/types'
 import { activeEngine, generateSubtopic, isFatalAiError } from './ai'
-import type { CourseRequest, OutlineItem } from './gemini'
+import type { CourseRequest, OutlineItem } from './prompts'
 import { actions, getAppState } from './store'
 
 /**
@@ -58,8 +58,7 @@ export function ensureSubtopic(courseId: string, index: number): Promise<Subtopi
 }
 
 /** Сколько уроков курса ещё не готово. */
-export const pendingCount = (course: Course) =>
-  course.generatedBy ? course.subtopics.filter((st) => !st.content).length : 0
+export const pendingCount = (course: Course) => (course.generatedBy ? course.subtopics.filter((st) => !st.content).length : 0)
 
 /** Дописать все недостающие уроки во всех курсах Gemini (по порядку тропинки). */
 let again = false

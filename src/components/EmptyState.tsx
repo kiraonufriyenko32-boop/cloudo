@@ -14,10 +14,7 @@ interface EmptyStateProps {
 /** Пустое состояние в едином стиле: «облачная» иллюстрация + заголовок + пояснение. */
 export function EmptyState({ icon: Icon, title, description, action, compact }: EmptyStateProps) {
   return (
-    <motion.div
-      variants={rise}
-      className={`flex flex-col items-center text-center ${compact ? 'py-8' : 'py-12'}`}
-    >
+    <motion.div variants={rise} className={`flex flex-col items-center text-center ${compact ? 'py-8' : 'py-12'}`}>
       <div className="relative mb-6 grid h-28 w-28 place-items-center">
         <span className="absolute inset-0 rounded-full bg-cloud-mist" />
         <span className="absolute inset-4 rounded-full bg-cloud-soft" />

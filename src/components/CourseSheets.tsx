@@ -29,7 +29,12 @@ const deleteText = (course: Course) =>
 /** Подтверждение удаления одного набора. */
 export function DeleteCourseSheet({ course, onClose }: { course: Course | null; onClose: () => void }) {
   return (
-    <Sheet open={course !== null} onClose={onClose} eyebrow={L('Осторожно', 'Обережно')} title={L('Удалить набор?', 'Видалити набір?')}>
+    <Sheet
+      open={course !== null}
+      onClose={onClose}
+      eyebrow={L('Осторожно', 'Обережно')}
+      title={L('Удалить набор?', 'Видалити набір?')}
+    >
       {course && (
         <>
           <p className="text-[15px] leading-relaxed text-ink-muted">{deleteText(course)}</p>

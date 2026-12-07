@@ -7,7 +7,7 @@ import { initSound } from './lib/sound'
 import { useAppState } from './lib/store'
 
 initSound()
-// Если в прошлый раз Gemini не успел дописать уроки — продолжаем в фоне.
+// Если в прошлый раз Claude не успел дописать уроки — продолжаем в фоне.
 void resumePending()
 
 /** При смене языка приложение перемонтируется — все тексты сразу на новом языке. */

@@ -1,57 +1,59 @@
 import { useSyncExternalStore } from 'react'
-import { sanitizeContent } from './content/validate'
 import type { SubtopicContent } from './content/types'
+import { callClaude, ClaudeApiError, describeClaudeApiError, fileToBase64, type ContentBlock } from './anthropic'
+import { L } from './i18n'
+import type { MaterialItem } from './materials/types'
 import {
-  askTutor as askGemini,
+  BadResponseError,
   cleanTutorText,
-  describeGeminiError,
-  generateOutline as geminiOutline,
-  generateSubtopic as geminiSubtopic,
-  GeminiError,
+  DIGEST_PROMPT,
   outlinePrompt,
+  parseModelJSON,
   parseOutline,
+  parseSubtopic,
   subtopicPrompt,
   tutorQuestion,
   tutorRules,
   type CourseRequest,
   type OutlineItem,
   type TutorRequest,
-} from './gemini'
-import { L } from './i18n'
+} from './prompts'
 import { getAppState } from './store'
 
 /**
- * Какая модель пишет курсы и отвечает в чате.
- * - Claude: когда Cloudo открыт внутри Claude (claude.ai или приложение) — запросы идут
- *   с лимитов самого ученика, без ключей (возможность `sample` артефакта).
- * - Gemini: когда есть ключ Gemini (например, на GitHub Pages, где Claude недоступен).
+ * Кто пишет курсы и отвечает в чате — всегда Claude, двумя путями:
+ * - 'app': Cloudo открыт внутри Claude (claude.ai или приложение) — запросы идут с лимитов
+ *   самого ученика, ключ не нужен (возможность `sample` артефакта);
+ * - 'api': на обычном сайте — Claude API по ключу ученика (sk-ant-…).
  */
-export type Engine = 'claude' | 'gemini'
+export type Engine = 'app' | 'api'
 
-export const ENGINE_NAME: Record<Engine, string> = { claude: 'Claude', gemini: 'Gemini' }
-
-/** Ссылка на Cloudo внутри Claude — там генерирует Claude. */
+/** Ссылка на Cloudo внутри Claude. */
 export const CLAUDE_APP_URL = 'https://claude.ai/artifact/Cd153yZaKMrjVY2uQamt25'
 
-// ---------- Claude через артефакт ----------
+const OUTLINE_TIMEOUT_MS = 90_000
+const SUBTOPIC_TIMEOUT_MS = 240_000
+const TUTOR_TIMEOUT_MS = 90_000
+const DIGEST_TIMEOUT_MS = 240_000
 
-interface SampleError {
-  code: string
-  message: string
-  text?: string
-  reason?: string
+// ---------- Claude внутри claude.ai ----------
+
+type SampleOptions = {
+  modelTier?: 'quick' | 'default' | 'complex'
+  effort?: 'low' | 'medium' | 'high'
+  cache?: boolean
+  images?: Blob[]
 }
-type SampleOptions = { modelTier?: 'quick' | 'default' | 'complex'; effort?: 'low' | 'medium' | 'high'; cache?: boolean; images?: Blob[] }
 interface SampleFn {
-  (input: string | { role: 'user' | 'assistant'; content: string }[], opts?: SampleOptions): Promise<{ text: string; truncated: boolean }>
+  (
+    input: string | { role: 'user' | 'assistant'; content: string }[],
+    opts?: SampleOptions,
+  ): Promise<{ text: string; truncated: boolean }>
   json<T = unknown>(input: string, opts?: SampleOptions): Promise<T>
 }
-interface ClaudeRuntime {
-  use(name: string): Promise<unknown>
-}
 
-/** Ошибка вызова Claude: код из среды артефакта. */
-export class ClaudeError extends Error {
+/** Ошибка вызова Claude внутри claude.ai: код из среды артефакта. */
+export class AppClaudeError extends Error {
   code: string
   constructor(code: string, message = code) {
     super(message)
@@ -67,7 +69,7 @@ const listeners = new Set<() => void>()
 /** Функция `sample` среды Claude или null, если Cloudo открыт не внутри Claude. */
 export function getClaudeSample(): Promise<SampleFn | null> {
   if (samplePromise) return samplePromise
-  const runtime = (window as unknown as { claude?: ClaudeRuntime }).claude
+  const runtime = (window as unknown as { claude?: { use(name: string): Promise<unknown> } }).claude
   samplePromise =
     typeof runtime?.use === 'function'
       ? runtime.use('sample').then(
@@ -82,109 +84,156 @@ export function getClaudeSample(): Promise<SampleFn | null> {
   return samplePromise
 }
 
-/** Для интерфейса: доступен ли Claude в этом окне. */
 export const claudeAvailability = (): Availability => availability
-export function subscribeClaude(listener: () => void): () => void {
+function subscribeClaude(listener: () => void): () => void {
   listeners.add(listener)
   void getClaudeSample()
   return () => listeners.delete(listener)
 }
-
-const asClaudeError = (e: unknown): ClaudeError => {
-  const err = e as Partial<SampleError> | undefined
-  return new ClaudeError(typeof err?.code === 'string' ? err.code : 'upstream_error', typeof err?.message === 'string' ? err.message : '')
+/** React-хук: открыт ли Cloudo внутри Claude ('checking' пока среда отвечает). */
+export function useClaudeAvailability(): Availability {
+  return useSyncExternalStore(subscribeClaude, claudeAvailability)
 }
 
-async function claudeJSON(prompt: string, opts: SampleOptions): Promise<unknown> {
+const asAppError = (e: unknown): AppClaudeError => {
+  const err = e as { code?: unknown; message?: unknown } | undefined
+  return new AppClaudeError(
+    typeof err?.code === 'string' ? err.code : 'upstream_error',
+    typeof err?.message === 'string' ? err.message : '',
+  )
+}
+
+async function appText(input: Parameters<SampleFn>[0], opts: SampleOptions): Promise<string> {
   const sample = await getClaudeSample()
-  if (!sample) throw new ClaudeError('not_available')
+  if (!sample) throw new AppClaudeError('not_available')
   try {
-    return await sample.json(prompt, opts)
+    const { text, truncated } = await sample(input, opts)
+    if (truncated) throw new AppClaudeError('bad_response')
+    return text
   } catch (e) {
-    throw asClaudeError(e)
+    throw e instanceof AppClaudeError ? e : asAppError(e)
   }
 }
 
-/** Формат JSON для Claude (у Gemini он задаётся схемой ответа). */
-const OUTLINE_FORMAT =
-  '\n\nФормат відповіді — тільки JSON без пояснень: {"subtopics":[{"title":"…","focus":"…"}]}'
-const SUBTOPIC_FORMAT = `
+// ---------- Выбор пути ----------
 
-Формат відповіді — тільки один JSON-об'єкт без пояснень і без markdown:
-{"steps":[{"title":"…","tutor":"…","gossip":"…","tutorNotes":["…"],"gossipNotes":["…"],"shapes":[{"kind":"rect","x":40,"y":60,"w":120,"h":50,"r":12,"color":"sky","fill":true},{"kind":"text","x":100,"y":92,"text":"…","color":"ink"},{"kind":"arrow","x":170,"y":85,"x2":230,"y2":85,"color":"deep"}]}],
- "cards":[{"q":"…","a":"…"}],
- "quiz":[{"q":"…","options":["…","…","…","…"],"correct":0,"why":"…","trap":"…"}],
- "practice":[{"text":"… [[слово]] …","distractors":["…","…"]}]}`
-
-// ---------- Выбор модели ----------
-
-/** Модель для новых запросов: выбранная в Настройках, если она доступна, иначе другая. */
+/** Внутри Claude — его лимиты (ключ не нужен); на обычном сайте — Claude API по ключу. */
 export async function activeEngine(): Promise<Engine | null> {
-  const { aiEngine, apiKey } = getAppState().settings
-  const claude = await getClaudeSample()
-  if (aiEngine === 'claude' && claude) return 'claude'
-  if (apiKey) return 'gemini'
-  return claude ? 'claude' : null
+  if (await getClaudeSample()) return 'app'
+  return getAppState().settings.apiKey ? 'api' : null
+}
+
+/** Синхронная оценка для интерфейса (когда ответ среды уже известен). */
+export function engineNow(): Engine | null {
+  if (availability === 'yes') return 'app'
+  return getAppState().settings.apiKey ? 'api' : null
+}
+
+async function ask(engine: Engine, prompt: string, maxTokens: number, timeoutMs: number): Promise<string> {
+  if (engine === 'app') return appText(prompt, { modelTier: 'default' })
+  return callClaude(getAppState().settings.apiKey, { messages: [{ role: 'user', content: prompt }], maxTokens, timeoutMs })
 }
 
 export async function generateOutline(engine: Engine, req: CourseRequest): Promise<OutlineItem[]> {
-  if (engine === 'gemini') return geminiOutline(req, getAppState().settings.apiKey)
-  return parseOutline(await claudeJSON(outlinePrompt(req) + OUTLINE_FORMAT, { modelTier: 'default', effort: 'low' }), req.count)
+  return parseOutline(parseModelJSON(await ask(engine, outlinePrompt(req), 2000, OUTLINE_TIMEOUT_MS)), req.count)
 }
 
-export async function generateSubtopic(engine: Engine, req: CourseRequest, plan: OutlineItem[], index: number): Promise<SubtopicContent> {
-  if (engine === 'gemini') return geminiSubtopic(req, plan, index, getAppState().settings.apiKey)
-  const value = await claudeJSON(subtopicPrompt(req, plan, index) + SUBTOPIC_FORMAT, { modelTier: 'default' })
-  const content = sanitizeContent(value, `ai${Date.now().toString(36)}-${index}`)
-  if (!content) throw new ClaudeError('bad_response')
-  return content
+export async function generateSubtopic(
+  engine: Engine,
+  req: CourseRequest,
+  plan: OutlineItem[],
+  index: number,
+): Promise<SubtopicContent> {
+  const text = await ask(engine, subtopicPrompt(req, plan, index), 16_000, SUBTOPIC_TIMEOUT_MS)
+  return parseSubtopic(parseModelJSON(text), `ai${Date.now().toString(36)}-${index}`)
 }
 
 export async function askTutor(engine: Engine, req: TutorRequest): Promise<string> {
-  if (engine === 'gemini') return askGemini(req, getAppState().settings.apiKey)
-  const sample = await getClaudeSample()
-  if (!sample) throw new ClaudeError('not_available')
-  const turns = [
-    { role: 'user' as const, content: tutorRules(req) },
-    ...req.history.slice(-6).map((t) => ({ role: t.role === 'user' ? ('user' as const) : ('assistant' as const), content: t.text })),
-    { role: 'user' as const, content: tutorQuestion(req) },
-  ]
-  try {
-    const { text } = await sample(turns, { modelTier: 'default', effort: 'low', cache: false })
-    const clean = cleanTutorText(text)
-    if (!clean) throw new ClaudeError('empty_completion')
-    return clean
-  } catch (e) {
-    throw e instanceof ClaudeError ? e : asClaudeError(e)
-  }
-}
-
-/** Пересказ фото и сканов через Claude (видео и ссылки Claude здесь не открывает). */
-export async function describeImages(images: Blob[], title: string): Promise<string> {
-  const sample = await getClaudeSample()
-  if (!sample) throw new ClaudeError('not_available')
-  try {
-    const { text } = await sample(
-      [
-        `Це фото навчальних матеріалів учня з теми «${title}» (сторінки підручника, конспект, дошка).`,
-        'Перепиши й структуруй УСЕ навчальне, що на них видно: заголовки розділів на окремих рядках, під ними цілі речення; визначення у вигляді «Термін — це …».',
-        'Зберігай точні дати, числа, формули й імена. Пиши українською. Нічого не вигадуй.',
-      ].join('\n'),
-      { modelTier: 'default', images },
+  const history = req.history
+    .slice(-6)
+    .map((t) => ({ role: t.role === 'user' ? ('user' as const) : ('assistant' as const), content: t.text }))
+  let text: string
+  if (engine === 'app') {
+    text = await appText(
+      [{ role: 'user', content: tutorRules(req) }, ...history, { role: 'user', content: tutorQuestion(req) }],
+      {
+        modelTier: 'default',
+        effort: 'low',
+        cache: false,
+      },
     )
-    return text.trim()
-  } catch (e) {
-    throw asClaudeError(e)
+  } else {
+    // История должна начинаться с реплики ученика.
+    const turns = history[0]?.role === 'assistant' ? history.slice(1) : history
+    text = await callClaude(getAppState().settings.apiKey, {
+      system: tutorRules(req),
+      messages: [...turns, { role: 'user', content: tutorQuestion(req) }],
+      maxTokens: 1200,
+      timeoutMs: TUTOR_TIMEOUT_MS,
+    })
+  }
+  const clean = cleanTutorText(text)
+  if (!clean) throw new BadResponseError()
+  return clean
+}
+
+/** Что из материалов Claude может прочитать сам: фото (оба пути) и PDF-сканы (только API). */
+export function canReadMaterial(m: MaterialItem, engine: Engine | null): boolean {
+  if (!engine) return false
+  if (m.kind === 'image') return true
+  return m.kind === 'pdf' && engine === 'api'
+}
+
+/**
+ * Пересказ фото и сканов через Claude. Возвращает конспект и сколько материалов
+ * прочитать не удалось. Не бросает: курс собирается и без них.
+ */
+export async function digestMaterials(
+  items: MaterialItem[],
+  title: string,
+  engine: Engine,
+): Promise<{ text: string; failed: number; error?: unknown }> {
+  const readable = items.filter((m) => m.file && canReadMaterial(m, engine))
+  let failed = items.length - readable.length
+  if (!readable.length) return { text: '', failed }
+  try {
+    if (engine === 'app') {
+      const text = await appText(DIGEST_PROMPT(title), { modelTier: 'default', images: readable.map((m) => m.file!) })
+      return { text: text.trim(), failed }
+    }
+    const blocks: ContentBlock[] = []
+    for (const m of readable) {
+      const data = await fileToBase64(m.file!)
+      blocks.push(
+        m.kind === 'pdf'
+          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } }
+          : { type: 'image', source: { type: 'base64', media_type: m.file!.type || 'image/jpeg', data } },
+      )
+    }
+    blocks.push({ type: 'text', text: DIGEST_PROMPT(title) })
+    const text = await callClaude(getAppState().settings.apiKey, {
+      messages: [{ role: 'user', content: blocks }],
+      maxTokens: 8000,
+      timeoutMs: DIGEST_TIMEOUT_MS,
+    })
+    return { text: text.trim(), failed }
+  } catch (error) {
+    failed += readable.length
+    return { text: '', failed, error }
   }
 }
 
-/** Понятное описание ошибки любой модели. */
+/** Понятное описание ошибки. */
 export function describeAiError(e: unknown): string {
-  if (e instanceof GeminiError) return describeGeminiError(e)
-  const code = e instanceof ClaudeError ? e.code : 'upstream_error'
+  if (e instanceof ClaudeApiError) return describeClaudeApiError(e)
+  if (e instanceof BadResponseError) return L('Claude вернул неполный ответ', 'Claude повернув неповну відповідь')
+  const code = e instanceof AppClaudeError ? e.code : 'upstream_error'
   switch (code) {
     case 'not_available':
-      return L('Claude доступен, только когда Cloudo открыт в Claude', 'Claude доступний, лише коли Cloudo відкрито в Claude')
+      return L(
+        'Claude недоступен: нужен ключ Claude API или Cloudo, открытый в Claude',
+        'Claude недоступний: потрібен ключ Claude API або Cloudo, відкритий у Claude',
+      )
     case 'not_granted':
       return L('Ты не разрешила Cloudo обращаться к Claude', 'Ти не дозволила Cloudo звертатися до Claude')
     case 'rate_limited':
@@ -206,12 +255,8 @@ export function describeAiError(e: unknown): string {
 
 /** Ошибка, после которой дальше пробовать бессмысленно (ключ, лимит, запрет). */
 export function isFatalAiError(e: unknown): boolean {
-  if (e instanceof GeminiError) return e.kind === 'auth' || e.kind === 'quota' || e.kind === 'no-key'
-  if (e instanceof ClaudeError) return ['not_granted', 'rate_limited', 'session_expired', 'sampling_disabled', 'not_available'].includes(e.code)
+  if (e instanceof ClaudeApiError) return e.kind === 'auth' || e.kind === 'quota' || e.kind === 'no-key'
+  if (e instanceof AppClaudeError)
+    return ['not_granted', 'rate_limited', 'session_expired', 'sampling_disabled', 'not_available'].includes(e.code)
   return false
-}
-
-/** React-хук: доступен ли Claude в этом окне ('checking' пока среда отвечает). */
-export function useClaudeAvailability(): Availability {
-  return useSyncExternalStore(subscribeClaude, claudeAvailability)
 }

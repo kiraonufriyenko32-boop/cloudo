@@ -1,4 +1,3 @@
-import { ENGINE_NAME } from '../../lib/ai'
 import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { CalendarDays, FileText, Loader2, NotebookText, Target, Trash2 } from 'lucide-react'
@@ -15,7 +14,7 @@ export function PathHeader({ course }: { course: Course }) {
   const { subject, topic } = splitTitle(course.title)
   const total = course.subtopics.length
   const pending = pendingCount(course)
-  const engineName = course.generatedBy ? ENGINE_NAME[course.generatedBy] : ''
+  const engineName = course.generatedBy === 'gemini' ? 'Gemini' : 'Claude'
   const days = daysFromToday(course.examDate)
   const soon = days <= 2
   const [cheatOpen, setCheatOpen] = useState(false)

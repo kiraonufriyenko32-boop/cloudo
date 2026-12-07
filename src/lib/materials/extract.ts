@@ -1,3 +1,4 @@
+import { tidy } from '../content/text'
 import { L } from '../i18n'
 import { unzipSync, strFromU8 } from 'fflate'
 import { newId } from '../courses'
@@ -25,7 +26,9 @@ function decodeXml(s: string): string {
 function paragraphs(xml: string, ns: 'w' | 'a'): string[] {
   return xml
     .split(new RegExp(`</${ns}:p>`))
-    .map((p) => decodeXml([...p.matchAll(new RegExp(`<${ns}:t(?:\\s[^>]*)?>([^<]*)</${ns}:t>`, 'g'))].map((m) => m[1]).join('')).trim())
+    .map((p) =>
+      decodeXml([...p.matchAll(new RegExp(`<${ns}:t(?:\\s[^>]*)?>([^<]*)</${ns}:t>`, 'g'))].map((m) => m[1]).join('')).trim(),
+    )
     .filter(Boolean)
 }
 
@@ -109,8 +112,20 @@ export async function readFile(file: File): Promise<MaterialItem> {
       status: 'error',
       file: undefined,
       note: L(
-        'Этот формат не поддерживается. Подойдут PDF, PowerPoint (.pptx), Word (.docx), .txt, фото, видео и аудио.',
-        'Цей формат не підтримується. Підійдуть PDF, PowerPoint (.pptx), Word (.docx), .txt, фото, відео й аудіо.',
+        'Этот формат не поддерживается. Подойдут PDF, PowerPoint (.pptx), Word (.docx), .txt и фото.',
+        'Цей формат не підтримується. Підійдуть PDF, PowerPoint (.pptx), Word (.docx), .txt і фото.',
+      ),
+    }
+  }
+  if (kind === 'video' || kind === 'audio') {
+    return {
+      ...base,
+      kind,
+      status: 'error',
+      file: undefined,
+      note: L(
+        'Claude не смотрит видео и аудио — вставь расшифровку или конспект текстом ниже.',
+        'Claude не дивиться відео й аудіо — встав розшифровку або конспект текстом нижче.',
       ),
     }
   }
@@ -120,60 +135,53 @@ export async function readFile(file: File): Promise<MaterialItem> {
       kind,
       status: 'error',
       file: undefined,
-      note: L(
-        `Файл ${formatBytes(file.size)} — больше лимита 50 МБ.${kind === 'video' ? ' Загрузи видео на YouTube и добавь ссылку.' : ''}`,
-        `Файл ${formatBytes(file.size)} — більше за ліміт 50 МБ.${kind === 'video' ? ' Завантаж відео на YouTube і додай посилання.' : ''}`,
-      ),
+      note: L(`Файл ${formatBytes(file.size)} — больше лимита 50 МБ.`, `Файл ${formatBytes(file.size)} — більше за ліміт 50 МБ.`),
     }
   }
 
   try {
     if (kind === 'document') {
-      const text = file.name.toLowerCase().endsWith('.docx') ? extractDocx(new Uint8Array(await file.arrayBuffer())) : await file.text()
-      const clean = text.trim().slice(0, MAX_TEXT)
+      const text = file.name.toLowerCase().endsWith('.docx')
+        ? extractDocx(new Uint8Array(await file.arrayBuffer()))
+        : await file.text()
+      const clean = tidy(text).trim().slice(0, MAX_TEXT)
       if (!clean) return { ...base, kind, status: 'error', note: L('В файле нет текста', 'У файлі немає тексту') }
-      // Текстовые документы Gemini не нужен как файл — отправляем извлечённый текст.
+      // Текстовые документы не нужны как файл — дальше идёт извлечённый текст.
       return { ...base, kind, status: 'ready', text: clean, file: undefined, note: readNote(clean) }
     }
     if (kind === 'presentation') {
-      const text = extractPptx(new Uint8Array(await file.arrayBuffer())).trim().slice(0, MAX_TEXT)
+      const text = tidy(extractPptx(new Uint8Array(await file.arrayBuffer())))
+        .trim()
+        .slice(0, MAX_TEXT)
       if (!text) return { ...base, kind, status: 'error', note: L('На слайдах нет текста', 'На слайдах немає тексту') }
       return { ...base, kind, status: 'ready', text, file: undefined, note: `${readNote(text)} ${L('со слайдов', 'зі слайдів')}` }
     }
     if (kind === 'pdf') {
       let text = ''
       try {
-        text = (await extractPdf(file)).trim().slice(0, MAX_TEXT)
+        text = tidy(await extractPdf(file))
+          .trim()
+          .slice(0, MAX_TEXT)
       } catch {
         text = ''
       }
       return text.length >= 80
         ? { ...base, kind, status: 'ready', text, note: readNote(text) }
-        : { ...base, kind, status: 'ready', note: L('текста нет (скан) — прочитает Gemini', 'тексту немає (скан) — прочитає Gemini') }
+        : {
+            ...base,
+            kind,
+            status: 'ready',
+            note: L('текста нет (скан) — прочитает Claude', 'тексту немає (скан) — прочитає Claude'),
+          }
     }
-    return { ...base, kind, status: 'ready', note: `${formatBytes(file.size)} · ${L('прочитает Gemini', 'прочитає Gemini')}` }
+    return { ...base, kind, status: 'ready', note: `${formatBytes(file.size)} · ${L('прочитает Claude', 'прочитає Claude')}` }
   } catch {
-    return { ...base, kind, status: 'error', file: undefined, note: L('Не удалось прочитать файл — возможно, он повреждён', 'Не вдалося прочитати файл — можливо, він пошкоджений') }
+    return {
+      ...base,
+      kind,
+      status: 'error',
+      file: undefined,
+      note: L('Не удалось прочитать файл — возможно, он повреждён', 'Не вдалося прочитати файл — можливо, він пошкоджений'),
+    }
   }
-}
-
-const YT = /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i
-
-/** Разобрать ссылку: YouTube → видео, остальное — страница (игра, викторина, статья). */
-export function readLink(raw: string): MaterialItem | { error: string } {
-  const value = raw.trim()
-  const withProto = /^https?:\/\//i.test(value) ? value : `https://${value}`
-  let url: URL
-  try {
-    url = new URL(withProto)
-  } catch {
-    return { error: L('Это не похоже на ссылку', 'Це не схоже на посилання') }
-  }
-  if (!url.hostname.includes('.')) return { error: L('Это не похоже на ссылку', 'Це не схоже на посилання') }
-  const yt = withProto.match(YT)
-  if (yt) {
-    const canonical = `https://www.youtube.com/watch?v=${yt[1]}`
-    return { id: newId(), kind: 'youtube', name: canonical, url: canonical, status: 'ready', note: L('видео YouTube · посмотрит Gemini', 'відео YouTube · перегляне Gemini') }
-  }
-  return { id: newId(), kind: 'link', name: url.href, url: url.href, status: 'ready', note: `${url.hostname} · ${L('прочитает Gemini', 'прочитає Gemini')}` }
 }

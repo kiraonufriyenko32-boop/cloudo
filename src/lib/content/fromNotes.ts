@@ -1,13 +1,15 @@
 import { C, R, T, step } from './build'
 import { blankQuestion } from './derive'
-import { blank, extractTerms, isHeading, seededShuffle, splitSentences, termIn, words, wrapWords } from './text'
+import { chainScheme, definitionScheme, mindMapScheme, type SchemeItem } from './demoSvg'
+import { blank, extractTerms, isHeading, seededShuffle, sentenceSubject, splitSentences, termIn, words, wrapWords } from './text'
 import type { BoardStep, ClozeTask, Flashcard, FullContent, QuizQuestion, Shape } from './types'
 
 /**
  * Демо-генератор «з конспекту»: будує маршрут суворо за текстом учня, без нейромережі.
  * Підтеми — за заголовками (якщо є) або рівними смисловими частинами. На слайдах — тільки
- * цілі речення з конспекту, без обрізання; на дошці — картка з назвою слайда, а не набір
- * вирваних слів. Картки — з визначень; тест і «Збери думку» — з ключових термінів.
+ * цілі речення з конспекту, без обрізання; на дошці — багатоелементна SVG-схема (визначення,
+ * карта думок або ланцюжок понять). Картки — «термін → повне визначення»; тест і «Збери думку» —
+ * з ключових термінів (пропуски лишаються тільки в практиці).
  */
 
 export interface NotesSubtopic {
@@ -30,7 +32,11 @@ export function notesUsable(text: string): boolean {
 }
 
 function sections(text: string, count: number): Section[] {
-  const lines = text.replace(/\r/g, '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+  const lines = text
+    .replace(/\r/g, '')
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
   const byHeading: Section[] = []
   let current: Section = { heading: null, sentences: [] }
   for (const line of lines) {
@@ -71,7 +77,7 @@ function definition(sentence: string): { term: string; meaning: string } | null 
 function titleFor(section: Section, index: number): string {
   if (section.heading) return section.heading
   const def = definition(section.sentences[0] ?? '')
-  return def ? capitalize(def.term) : `Частина ${index + 1}`
+  return def ? capitalize(def.term) : (itemsOf(section.sentences)[0]?.term ?? `Частина ${index + 1}`)
 }
 
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
@@ -105,7 +111,10 @@ function boardFor(title: string, k: number, total: number, topic: string): Shape
 function keyFacts(chunk: string[], fallback: string[]): string[] {
   const score = (s: string) => (definition(s) ? 3 : 0) + (/\d/.test(s) ? 2 : 0) - s.length / 100
   const pick = (list: string[]) =>
-    [...list].filter((s) => s.length <= 130).sort((a, b) => score(b) - score(a)).slice(0, 3)
+    [...list]
+      .filter((s) => s.length <= 130)
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 3)
   const own = pick(chunk)
   if (own.length >= 2) return own
   const more = [...own, ...pick(fallback.filter((s) => !own.includes(s)))].slice(0, 2)
@@ -115,7 +124,59 @@ function keyFacts(chunk: string[], fallback: string[]): string[] {
   return shortest && shortest.length <= 220 ? [shortest] : []
 }
 
-function stepsFor(sec: Section, title: string, topic: string, i: number): BoardStep[] {
+/** Поняття в називному відмінку: терміни з визначень і підмети речень («Хлорофіл», «Темнова фаза»). */
+function itemsOf(sentences: string[]): SchemeItem[] {
+  const out: SchemeItem[] = []
+  const seen = new Set<string>()
+  for (const s of sentences) {
+    const def = definition(s)
+    const term = def?.term ?? sentenceSubject(s)
+    if (!term || term.length > 40 || seen.has(term.toLowerCase())) continue
+    seen.add(term.toLowerCase())
+    const rest = def
+      ? def.meaning
+      : s
+          .slice(s.indexOf(term) + term.length)
+          .replace(/^[\s,—–-]+/, '')
+          .replace(/[.;]+$/, '')
+    out.push({ term: capitalize(term), note: rest ? rest : undefined })
+  }
+  return out
+}
+
+/** Поняття слайда в порядку появи; якщо їх замало — добираємо з усього розділу. */
+function chunkItems(chunk: string[], section: SchemeItem[], course: SchemeItem[]): SchemeItem[] {
+  const own = itemsOf(chunk)
+  if (own.length >= 2) return own.slice(0, 4)
+  const seen = new Set(own.map((t) => t.term.toLowerCase()))
+  const fresh = (list: SchemeItem[]) =>
+    list.filter((t) => !seen.has(t.term.toLowerCase()) && (seen.add(t.term.toLowerCase()), true))
+  const more = [...own, ...fresh(section)]
+  return (more.length >= 2 ? more : [...more, ...fresh(course)]).slice(0, 4)
+}
+
+/** Схема слайда: визначення → «термін → пояснення», інакше ланцюжок понять або карта думок. */
+function schemeFor(chunk: string[], title: string, items: SchemeItem[], k: number): string | null {
+  const def = definition(chunk[0] ?? '')
+  const terms = items.map((t) => t.term)
+  if (def) {
+    const svg = definitionScheme(def.term, def.meaning, terms)
+    if (svg) return svg
+  }
+  return k % 2 === 1
+    ? (chainScheme(title, items) ?? mindMapScheme(title, terms))
+    : (mindMapScheme(title, terms) ?? chainScheme(title, items))
+}
+
+/** Підказка «від руки» — не повтор абзацу, а коротка шпаргалка з ключових слів. */
+function tipFor(terms: string[], k: number): string | undefined {
+  const list = terms.slice(0, 3).map(capitalize)
+  if (list.length < 2) return undefined
+  return k % 2 === 0 ? `Ключові слова слайда: ${list.join(', ')}.` : `Поняття по черзі: ${list.join(' → ')}.`
+}
+
+function stepsFor(sec: Section, title: string, topic: string, i: number, courseItems: SchemeItem[]): BoardStep[] {
+  const sectionItems = itemsOf(sec.sentences)
   const n = sec.sentences.length
   // 2–4 цілі речення на слайд; щонайменше 2 слайди, якщо речень хоча б два.
   const slides = Math.min(5, Math.max(n >= 2 ? 2 : 1, Math.ceil(n / 3)))
@@ -123,50 +184,56 @@ function stepsFor(sec: Section, title: string, topic: string, i: number): BoardS
   const chunks: string[][] = []
   for (let k = 0; k < n; k += per) chunks.push(sec.sentences.slice(k, k + per))
 
+  const make = (stepTitle: string, chunk: string[], k: number, total: number, gossipText: string): BoardStep => {
+    const text = chunk.join(' ')
+    const items = chunkItems(chunk, sectionItems, courseItems)
+    const svg = schemeFor(chunk, title, items, k)
+    const tip = tipFor(
+      items.map((t) => t.term),
+      k,
+    )
+    const base = step(stepTitle, text, gossipText, [], [], svg ? [] : boardFor(k === 0 ? title : stepTitle, k, total, topic))
+    return { ...base, ...(svg ? { svg } : {}), ...(tip ? { tip } : {}) }
+  }
+
   const steps = chunks.map((chunk, k) => {
     const def = definition(chunk[0])
     const stepTitle = k === 0 ? STEP_TITLES[0] : def ? capitalize(def.term) : STEP_TITLES[Math.min(k, STEP_TITLES.length - 1)]
     const text = chunk.join(' ')
-    const facts = keyFacts(chunk, sec.sentences)
-    return step(
+    return make(
       stepTitle,
-      text,
+      chunk,
+      k,
+      Math.max(2, chunks.length),
       `${GOSSIP_OPEN[k % 3]}${lowerFirst(text)} ${GOSSIP_CLOSE[(i + k) % 3]}`,
-      facts,
-      facts,
-      boardFor(k === 0 ? title : stepTitle, k, Math.max(2, chunks.length), topic),
     )
   })
   // На дошці завжди щонайменше 2 слайди: короткий розділ отримує слайд-підсумок із ключовими фактами.
   if (steps.length === 1) {
-    const facts = steps[0].tutorNotes.length ? steps[0].tutorNotes : sec.sentences.slice(0, 2)
-    steps.push(
-      step(
-        'Що запам’ятати',
-        facts.join(' '),
-        `Коротше, запам’ятовуємо ось що: ${lowerFirst(facts.join(' '))}`,
-        facts,
-        facts,
-        boardFor('Що запам’ятати', 1, 2, topic),
-      ),
-    )
+    const facts = keyFacts(sec.sentences, sec.sentences)
+    const chunk = facts.length ? facts : sec.sentences.slice(0, 2)
+    steps.push(make('Що запам’ятати', chunk, 1, 2, `Коротше, запам’ятовуємо ось що: ${lowerFirst(chunk.join(' '))}`))
   }
   return steps
 }
 
-function cardsFor(sentences: string[], terms: string[], prefix: string): Flashcard[] {
+/** Картки «термін → повне визначення»: спереду поняття або питання, ззаду — ціле речення з матеріалу. */
+function cardsFor(sentences: string[], prefix: string, taken = new Set<string>()): Flashcard[] {
   const out: Flashcard[] = []
+  const push = (key: string, q: string, a: string) => {
+    if (taken.has(key)) return
+    taken.add(key)
+    out.push({ id: `${prefix}#k${out.length}`, q, a })
+  }
   for (const s of sentences) {
     if (out.length >= 5) break
     const def = definition(s)
     if (def) {
-      out.push({ id: `${prefix}#k${out.length}`, q: `Що таке ${lowerFirst(def.term)}?`, a: `${capitalize(def.meaning)}.` })
+      push(def.term.toLowerCase(), `Що таке ${lowerFirst(def.term)}?`, `${capitalize(def.term)} — це ${def.meaning}.`)
       continue
     }
-    const term = termIn(s, terms)
-    if (term && s.length <= 220) {
-      out.push({ id: `${prefix}#k${out.length}`, q: `Встав пропущене: «${blank(s, term, '…')}»`, a: `${term}. Повністю: «${s}»` })
-    }
+    const subject = sentenceSubject(s)
+    if (subject && s.length <= 260) push(subject.toLowerCase(), capitalize(subject), s)
   }
   return out
 }
@@ -195,7 +262,10 @@ function clozeFor(sentences: string[], localTerms: string[], allTerms: string[],
     if (found.length === 0) continue
     let text = s
     found.forEach((t) => (text = blank(text, t, `[[${t}]]`)))
-    const distractors = seededShuffle(allTerms.filter((t) => !found.includes(t) && !s.includes(t)), s).slice(0, 2)
+    const distractors = seededShuffle(
+      allTerms.filter((t) => !found.includes(t) && !s.includes(t)),
+      s,
+    ).slice(0, 2)
     out.push({ id: `${prefix}#c${out.length}`, text, distractors })
   }
   return out
@@ -207,6 +277,7 @@ export function courseFromNotes(text: string, count: number, prefix: string, top
   const secs = sections(text.slice(0, NOTES_MAX_CHARS), count)
   const allSentences = secs.flatMap((s) => s.sentences)
   const allTerms = extractTerms(allSentences, 40)
+  const courseItems = itemsOf(allSentences)
 
   const result: NotesSubtopic[] = []
   secs.forEach((sec, i) => {
@@ -214,10 +285,11 @@ export function courseFromNotes(text: string, count: number, prefix: string, top
     const terms = local.length >= 3 ? local : [...new Set([...local, ...allTerms])].slice(0, 12)
     const title = titleFor(sec, i)
     const p = `${prefix}-${i}`
-    const steps = stepsFor(sec, title, topic || title, i)
+    const steps = stepsFor(sec, title, topic || title, i, courseItems)
 
-    let cards = cardsFor(sec.sentences, terms, p)
-    if (cards.length < 3) cards = [...cards, ...cardsFor(allSentences, allTerms, `${p}g`)].slice(0, 5)
+    const taken = new Set<string>()
+    let cards = cardsFor(sec.sentences, p, taken)
+    if (cards.length < 3) cards = [...cards, ...cardsFor(allSentences, `${p}g`, taken)].slice(0, 5)
     const quiz = quizFor(sec.sentences, terms, allTerms, p)
     const practice = clozeFor(sec.sentences, terms, allTerms, p)
 
