@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Trophy } from 'lucide-react'
 import { useEffect, useRef, type CSSProperties } from 'react'
@@ -38,7 +39,7 @@ export function CoinPath({ course, pressingIndex, onOpen }: CoinPathProps) {
   return (
     <ol
       className="flex flex-col items-center gap-7 pb-4 pt-2 [--amp:52px] sm:[--amp:72px] md:[--amp:80px]"
-      aria-label="Маршрут подтем"
+      aria-label={L('Маршрут подтем', 'Маршрут підтем')}
     >
       {subtopics.map((s, i) => {
         const state = stateOf(i)
@@ -84,7 +85,7 @@ export function CoinPath({ course, pressingIndex, onOpen }: CoinPathProps) {
           <Trophy className="h-8 w-8" strokeWidth={2.2} />
         </motion.span>
         <span className={`text-[13px] font-extrabold ${finished ? 'text-cloud-deep' : 'text-ink-faint'}`}>
-          {finished ? 'Маршрут пройден!' : 'Финиш'}
+          {finished ? L('Маршрут пройден!', 'Маршрут пройдено!') : L('Финиш', 'Фініш')}
         </span>
       </li>
     </ol>
@@ -119,10 +120,10 @@ function ActiveCallout({ index, title, shift, onOpen }: ActiveCalloutProps) {
             onClick={onOpen}
             className="relative block w-full rounded-2xl border border-cloud-soft bg-white px-4 py-3 text-center shadow-float"
           >
-            <span className="block text-[12px] font-extrabold text-cloud-accent">Подтема {index + 1}</span>
+            <span className="block text-[12px] font-extrabold text-cloud-accent">{L('Подтема', 'Підтема')} {index + 1}</span>
             <span className="mt-0.5 block truncate text-[15px] font-extrabold text-ink">{title}</span>
             <span className="mt-2 inline-flex min-h-[32px] items-center rounded-full bg-cloud-accent px-4 text-[13px] font-extrabold text-white">
-              Начать
+              {L('Начать', 'Почати')}
             </span>
             {/* Хвостик указывает ровно на центр монетки, даже когда плашка сдвинута к центру */}
             <span

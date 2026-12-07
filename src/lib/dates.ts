@@ -1,16 +1,24 @@
+import { getLang, L } from './i18n'
+
 /** Даты храним как локальный ключ YYYY-MM-DD — без часовых поясов и сюрпризов UTC. */
 export type DateKey = string
 
-export const MONTHS = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
-]
-const MONTHS_GEN = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
-]
-const WEEKDAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
-export const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const RU = {
+  months: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
+  monthsGen: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+  weekdays: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'],
+  weekdaysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+}
+const UK = {
+  months: ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'],
+  monthsGen: ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'],
+  weekdays: ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'],
+  weekdaysShort: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+}
+const names = () => (getLang() === 'uk' ? UK : RU)
+/** Названия месяцев и дней недели на текущем языке интерфейса */
+export const monthNames = () => names().months
+export const weekdaysShort = () => names().weekdaysShort
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -48,19 +56,19 @@ export function plural(n: number, one: string, few: string, many: string): strin
 /** «12 декабря» */
 export function formatShort(key: DateKey): string {
   const d = fromKey(key)
-  return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`
+  return `${d.getDate()} ${names().monthsGen[d.getMonth()]}`
 }
 
 /** «Пятница, 12 декабря» */
 export function formatLong(key: DateKey): string {
-  return `${WEEKDAYS_FULL[fromKey(key).getDay()]}, ${formatShort(key)}`
+  return `${names().weekdays[fromKey(key).getDay()]}, ${formatShort(key)}`
 }
 
 /** «завтра» / «через 5 дней» */
 export function formatRelative(key: DateKey): string {
   const n = daysFromToday(key)
-  if (n <= 0) return 'сегодня'
-  if (n === 1) return 'завтра'
-  if (n === 2) return 'послезавтра'
-  return `через ${n} ${plural(n, 'день', 'дня', 'дней')}`
+  if (n <= 0) return L('сегодня', 'сьогодні')
+  if (n === 1) return L('завтра', 'завтра')
+  if (n === 2) return L('послезавтра', 'післязавтра')
+  return L(`через ${n} ${plural(n, 'день', 'дня', 'дней')}`, `через ${n} ${plural(n, 'день', 'дні', 'днів')}`)
 }

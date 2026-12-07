@@ -1,9 +1,11 @@
+import { L } from '../i18n'
+
 /** Тон объяснения на доске */
 export type Tone = 'tutor' | 'gossip'
 
-export const TONES: { id: Tone; label: string; short: string }[] = [
-  { id: 'tutor', label: 'Дружелюбный репетитор', short: 'Репетитор' },
-  { id: 'gossip', label: 'На мемах и сплетнях', short: 'Сплетни' },
+export const TONES: { id: Tone; readonly label: string; readonly short: string }[] = [
+  { id: 'tutor', get label() { return L('Дружелюбный репетитор', 'Доброзичливий репетитор') }, get short() { return L('Репетитор', 'Репетитор') } },
+  { id: 'gossip', get label() { return L('На мемах и сплетнях', 'На мемах і плітках') }, get short() { return L('Сплетни', 'Плітки') } },
 ]
 
 export type ShapeKind = 'circle' | 'ellipse' | 'rect' | 'line' | 'arrow' | 'curve' | 'arc' | 'text' | 'dot'

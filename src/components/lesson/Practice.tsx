@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, RotateCcw, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -43,7 +44,7 @@ export function Practice({ tasks, title, onDone }: PracticeProps) {
     <div className="flex h-full flex-col">
       <div className="shrink-0 px-4 pt-2 md:px-8">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <div className="flex flex-1 items-center gap-1.5" aria-label={`Задание ${index + 1} из ${tasks.length}`}>
+          <div className="flex flex-1 items-center gap-1.5" aria-label={L(`Задание ${index + 1} из ${tasks.length}`, `Завдання ${index + 1} з ${tasks.length}`)}>
             {tasks.map((_, i) => (
               <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
                 <motion.div
@@ -148,7 +149,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
         <div className="mx-auto max-w-2xl">
           <p className="mb-3 flex items-center gap-2 text-[15px] font-extrabold text-ink-muted">
             <Sparkles className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
-            Собери мысль: вставь слова в пропуски
+            {L('Собери мысль: вставь слова в пропуски', 'Збери думку: встав слова в пропуски')}
           </p>
 
           <div className="rounded-3xl border-2 border-cloud-soft bg-white p-5 text-[20px] font-bold leading-[2.3] text-ink md:p-7 md:text-[23px]">
@@ -162,7 +163,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                   key={i}
                   type="button"
                   onClick={() => clearBlank(seg.index)}
-                  aria-label={word ? `Пропуск ${seg.index + 1}: ${word}. Нажми, чтобы убрать` : `Пропуск ${seg.index + 1}: пусто`}
+                  aria-label={word ? L(`Пропуск ${seg.index + 1}: ${word}. Нажми, чтобы убрать`, `Пропуск ${seg.index + 1}: ${word}. Натисни, щоб прибрати`) : L(`Пропуск ${seg.index + 1}: пусто`, `Пропуск ${seg.index + 1}: порожньо`)}
                   animate={state === 'bad' ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0 }}
                   transition={{ duration: 0.35 }}
                   className={`mx-1 inline-flex min-h-[44px] min-w-[96px] items-center justify-center rounded-xl border-2 px-3 align-middle text-[18px] leading-none transition-colors md:text-[20px] ${
@@ -183,7 +184,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap justify-center gap-2.5" aria-label="Слова для вставки">
+          <div className="mt-6 flex flex-wrap justify-center gap-2.5" aria-label={L('Слова для вставки', 'Слова для вставлення')}>
             {chips.map((chip) => {
               const isUsed = used.has(chip.id)
               return (
@@ -207,12 +208,12 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
 
           <div className="mt-5 min-h-[28px] text-center" aria-live="polite">
             {result && !solved && (
-              <p className="text-[15px] font-bold text-rose-500">Почти! Подсвеченные слова вернулись в плашки — попробуй ещё раз.</p>
+              <p className="text-[15px] font-bold text-rose-500">{L('Почти! Подсвеченные слова вернулись в плашки — попробуй ещё раз.', 'Майже! Підсвічені слова повернулися в плашки — спробуй ще раз.')}</p>
             )}
             {solved && (
               <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 text-[16px] font-extrabold text-emerald-600">
                 <Check className="h-5 w-5" strokeWidth={3} />
-                {attempts === 1 ? 'Идеально с первого раза!' : 'Готово — мысль собрана!'}
+                {attempts === 1 ? L('Идеально с первого раза!', 'Ідеально з першого разу!') : L('Готово — мысль собрана!', 'Готово — думку зібрано!')}
               </motion.p>
             )}
           </div>
@@ -230,19 +231,19 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                 setActive(0)
               }}
               className="px-4"
-              aria-label="Очистить пропуски"
+              aria-label={L('Очистить пропуски', 'Очистити пропуски')}
             >
               <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
             </Button>
           )}
           {solved ? (
             <Button onClick={onSolved} className="w-full sm:w-auto sm:px-10">
-              {isLast ? 'Завершить подтему' : 'Следующее задание'}
+              {isLast ? L('Завершить подтему', 'Завершити підтему') : L('Следующее задание', 'Наступне завдання')}
               <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
             </Button>
           ) : (
             <Button onClick={check} disabled={!allFilled} className="w-full sm:w-auto sm:px-10">
-              Проверить
+              {L('Проверить', 'Перевірити')}
             </Button>
           )}
         </div>

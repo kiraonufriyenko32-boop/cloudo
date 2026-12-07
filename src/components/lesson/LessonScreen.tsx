@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -25,11 +26,11 @@ interface LessonScreenProps {
 
 type Phase = 0 | 1 | 2 | 3
 
-const STAGES = [
-  { label: 'Доска', short: 'Доска' },
-  { label: 'Карточки', short: 'Карты' },
-  { label: 'Мини-тест', short: 'Тест' },
-  { label: 'Практика', short: 'Практика' },
+const stages = () => [
+  { label: L('Доска', 'Дошка'), short: L('Доска', 'Дошка') },
+  { label: L('Карточки', 'Картки'), short: L('Карты', 'Картки') },
+  { label: L('Мини-тест', 'Міні-тест'), short: L('Тест', 'Тест') },
+  { label: L('Практика', 'Практика'), short: L('Практика', 'Практика') },
 ]
 
 /** Урок подтемы в 4 этапа: доска → карточки → мини-тест → практика «Собери мысль». */
@@ -46,7 +47,7 @@ export function LessonScreen({ course, index, onClose, onComplete }: LessonScree
     () => content.cards.map((c) => ({ key: `${course.id}:${c.id}`, q: c.q, a: c.a })),
     [content, course.id],
   )
-  const label = `Подтема ${index + 1} из ${course.subtopics.length}`
+  const label = L(`Подтема ${index + 1} из ${course.subtopics.length}`, `Підтема ${index + 1} з ${course.subtopics.length}`)
   const title = `${label} · ${subtopic.title}`
 
   const close = useCallback(() => {
@@ -86,7 +87,7 @@ export function LessonScreen({ course, index, onClose, onComplete }: LessonScree
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label={`Урок: ${subtopic.title}`}
+      aria-label={L(`Урок: ${subtopic.title}`, `Урок: ${subtopic.title}`)}
       className="fixed inset-0 z-50 flex flex-col bg-white"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -96,7 +97,7 @@ export function LessonScreen({ course, index, onClose, onComplete }: LessonScree
       {/* Общая шапка урока: выход и индикатор 4 этапов */}
       <div className="shrink-0 px-4 md:px-8" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <div className="mx-auto flex max-w-6xl items-center gap-3 pb-2 md:pt-2">
-          <RoundButton label="Выйти из урока" onClick={close}>
+          <RoundButton label={L('Выйти из урока', 'Вийти з уроку')} onClick={close}>
             <X className="h-5 w-5" strokeWidth={2.6} />
           </RoundButton>
           <StageBar phase={phase} />
@@ -156,8 +157,8 @@ function PhaseIn({ children }: { children: ReactNode }) {
 /** Индикатор этапов: 1. Доска → 2. Карточки → 3. Мини-тест → 4. Практика. */
 function StageBar({ phase }: { phase: Phase }) {
   return (
-    <ol className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" aria-label="Этапы урока">
-      {STAGES.map((s, i) => {
+    <ol className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" aria-label={L('Этапы урока', 'Етапи уроку')}>
+      {stages().map((s, i) => {
         const done = i < phase
         const active = i === phase
         return (

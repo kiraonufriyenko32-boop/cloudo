@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Layers, MessageCircleQuestion, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -91,7 +92,7 @@ export function Board({
       {/* Шапка доски: прогресс слайдов, озвучка и тон */}
       <div className="shrink-0 px-4 pt-2 md:px-8">
         <div className="flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Шаг ${index + 1} из ${steps.length}`}>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={L(`Шаг ${index + 1} из ${steps.length}`, `Крок ${index + 1} з ${steps.length}`)}>
             {steps.map((_, i) => (
               <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
                 <motion.div
@@ -150,8 +151,8 @@ export function Board({
                 className="inline-flex h-12 items-center gap-2 rounded-2xl bg-cloud-accent px-3.5 text-[14px] font-extrabold text-white shadow-button sm:px-4"
               >
                 <MessageCircleQuestion className="h-5 w-5" strokeWidth={2.4} />
-                <span className="hidden sm:inline">Спросить репетитора</span>
-                <span className="sm:hidden">Спросить</span>
+                <span className="hidden sm:inline">{L('Спросить репетитора', 'Запитати репетитора')}</span>
+                <span className="sm:hidden">{L('Спросить', 'Запитати')}</span>
               </motion.button>
             </div>
           </div>
@@ -186,7 +187,7 @@ export function Board({
                   </div>
                   {tool && (
                     <p className="mt-2 text-center text-[12px] font-semibold text-ink-faint">
-                      {tool === 'eraser' ? 'Проведи по пометке, чтобы стереть' : 'Рисуй пальцем, стилусом или мышкой прямо по схеме'}
+                      {tool === 'eraser' ? L('Проведи по пометке, чтобы стереть', 'Проведи по позначці, щоб стерти') : L('Рисуй пальцем, стилусом или мышкой прямо по схеме', 'Малюй пальцем, стилусом або мишкою просто по схемі')}
                     </p>
                   )}
                 </div>
@@ -205,7 +206,7 @@ export function Board({
                     </motion.p>
                   </AnimatePresence>
 
-                  <ul className="mt-5 space-y-2" aria-label="Заметки на полях">
+                  <ul className="mt-5 space-y-2" aria-label={L('Заметки на полях', 'Нотатки на полях')}>
                     {notes.map((note, i) => (
                       <HandNote key={`${index}-${tone}-${i}`} text={note} delay={0.6 + i * 0.55} tone={tone} index={i} />
                     ))}
@@ -233,19 +234,19 @@ export function Board({
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <Button variant="soft" onClick={() => go(-1)} disabled={index === 0} className="px-4 md:px-6" aria-label="Назад">
+          <Button variant="soft" onClick={() => go(-1)} disabled={index === 0} className="px-4 md:px-6" aria-label={L('Назад', 'Назад')}>
             <ArrowLeft className="h-5 w-5" strokeWidth={2.8} />
-            <span className="hidden sm:inline">Назад</span>
+            <span className="hidden sm:inline">{L('Назад', 'Назад')}</span>
           </Button>
           {isLast ? (
             <Button onClick={onFinish} className="ml-auto flex-1 whitespace-nowrap px-4 sm:flex-none sm:px-6">
               <Layers className="hidden h-5 w-5 sm:block" strokeWidth={2.6} />
-              Закрепить на карточках
+              {L('Закрепить на карточках', 'Закріпити на картках')}
               <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={2.8} />
             </Button>
           ) : (
             <Button onClick={() => go(1)} className="ml-auto flex-1 sm:flex-none sm:px-10">
-              Далее
+              {L('Далее', 'Далі')}
               <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
             </Button>
           )}

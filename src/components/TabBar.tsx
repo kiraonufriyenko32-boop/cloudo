@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { useEffect } from 'react'
 import { onHomeReceive } from '../lib/events'
@@ -30,7 +31,7 @@ export function TabBar({ active, onChange }: TabBarProps) {
     <nav
       className="fixed inset-x-0 z-40 flex justify-center px-4"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
-      aria-label="Основная навигация"
+      aria-label={L('Основная навигация', 'Основна навігація')}
     >
       <ul className="flex w-full max-w-sm items-stretch gap-1 rounded-3xl border border-cloud-soft bg-white/95 p-1.5 shadow-float">
         {TABS.map(({ id, label, icon: Icon }) => {
@@ -82,7 +83,7 @@ export function TabBar({ active, onChange }: TabBarProps) {
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0.4, opacity: 0 }}
                           transition={spring.bouncy}
-                          aria-label={`Ошибок: ${mistakeCount}`}
+                          aria-label={L(`Ошибок: ${mistakeCount}`, `Помилок: ${mistakeCount}`)}
                         >
                           {mistakeCount > 99 ? '99+' : mistakeCount}
                         </motion.span>

@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, RotateCcw, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -111,11 +112,11 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
       <div className="shrink-0 px-4 md:px-8" style={onClose ? { paddingTop: 'max(12px, env(safe-area-inset-top))' } : { paddingTop: 8 }}>
         <div className="mx-auto flex max-w-2xl items-center gap-3 md:pt-2">
           {onClose && (
-            <RoundButton label="Выйти" onClick={onClose}>
+            <RoundButton label={L('Выйти', 'Вийти')} onClick={onClose}>
               <X className="h-5 w-5" strokeWidth={2.6} />
             </RoundButton>
           )}
-          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cloud-soft" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={known.length} aria-label="Выучено карточек">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-cloud-soft" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={known.length} aria-label={L('Выучено карточек', 'Вивчено карток')}>
             <motion.div
               className="h-full rounded-full bg-cloud-accent"
               initial={false}
@@ -158,7 +159,7 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
                 <motion.button
                   type="button"
                   onClick={flip}
-                  aria-label={flipped ? `Ответ: ${card.a}. Нажми, чтобы снова увидеть вопрос` : `Вопрос: ${card.q}. Нажми, чтобы увидеть ответ`}
+                  aria-label={flipped ? L(`Ответ: ${card.a}. Нажми, чтобы снова увидеть вопрос`, `Відповідь: ${card.a}. Натисни, щоб знову побачити запитання`) : L(`Вопрос: ${card.q}. Нажми, чтобы увидеть ответ`, `Запитання: ${card.q}. Натисни, щоб побачити відповідь`)}
                   className="flip-card relative block h-full w-full text-left"
                   initial={false}
                   animate={{ rotateY: flipped ? 180 : 0 }}
@@ -168,9 +169,9 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
                   {/* Лицевая сторона — вопрос */}
                   <span className="flip-face flex flex-col rounded-[28px] border-2 border-cloud-soft bg-white p-6 shadow-float md:p-10">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-extrabold text-cloud-accent">Вопрос</span>
+                      <span className="text-[13px] font-extrabold text-cloud-accent">{L('Вопрос', 'Запитання')}</span>
                       {retried.has(card.key) && (
-                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-extrabold text-rose-500">сложная</span>
+                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-extrabold text-rose-500">{L('сложная', 'складна')}</span>
                       )}
                     </span>
                     {card.caption && <span className="mt-1 truncate text-[13px] font-semibold text-ink-faint">{card.caption}</span>}
@@ -178,13 +179,13 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
                       {card.q}
                     </span>
                     <span className="text-center text-[13px] font-semibold text-ink-faint">
-                      Нажми или пробел — перевернуть
+                      {L('Нажми или пробел — перевернуть', 'Натисни або пробіл — перевернути')}
                     </span>
                   </span>
 
                   {/* Обратная сторона — ответ */}
                   <span className="flip-face flip-back flex flex-col rounded-[28px] border-2 border-cloud-accent/40 bg-cloud-mist p-6 shadow-float md:p-10">
-                    <span className="text-[13px] font-extrabold text-cloud-deep">Ответ</span>
+                    <span className="text-[13px] font-extrabold text-cloud-deep">{L('Ответ', 'Відповідь')}</span>
                     <span className="flex flex-1 items-center justify-center overflow-y-auto text-center text-[19px] font-bold leading-relaxed text-ink [text-wrap:balance] md:text-[23px]">
                       {card.a}
                     </span>
@@ -214,7 +215,7 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
                   className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-white text-base font-extrabold text-rose-500 hover:bg-rose-50"
                 >
                   <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
-                  Повторить
+                  {L('Повторить', 'Повторити')}
                 </motion.button>
                 <motion.button
                   key="know"
@@ -228,13 +229,13 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
                   className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-cloud-accent text-base font-extrabold text-white shadow-button hover:bg-[#2FB3EE]"
                 >
                   <Check className="h-5 w-5" strokeWidth={3} />
-                  Знаю!
+                  {L('Знаю!', 'Знаю!')}
                 </motion.button>
               </>
             )}
           </AnimatePresence>
           {!flipped && card && (
-            <p className="w-full text-center text-[14px] font-semibold text-ink-faint">Сначала вспомни ответ, потом переверни</p>
+            <p className="w-full text-center text-[14px] font-semibold text-ink-faint">{L('Сначала вспомни ответ, потом переверни', 'Спершу згадай відповідь, потім переверни')}</p>
           )}
         </div>
       </div>

@@ -1,8 +1,10 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Eye,
   EyeOff,
   KeyRound,
+  Languages,
   Loader2,
   MessageCircle,
   Mic,
@@ -17,6 +19,7 @@ import { Button } from '../components/Button'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { Sheet } from '../components/Sheet'
 import { ToneSwitch } from '../components/lesson/LessonControls'
+import type { Lang } from '../lib/i18n'
 import { checkApiKey, GEMINI_MODEL } from '../lib/gemini'
 import { rise, spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
@@ -36,19 +39,28 @@ type KeyStatus =
 function keyMessage(status: KeyStatus): { text: string; good: boolean; warn?: boolean } | null {
   switch (status?.kind) {
     case 'ok':
-      return { text: `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Gemini.`, good: true }
+      return {
+        text: L(
+          `Ключ работает! Ответила модель ${status.model} — новые курсы будет собирать Gemini.`,
+          `Ключ працює! Відповіла модель ${status.model} — нові курси збиратиме Gemini.`,
+        ),
+        good: true,
+      }
     case 'error':
-      return { text: `Ошибка Google API: ${status.message}`, good: false }
+      return { text: L(`Ошибка Google API: ${status.message}`, `Помилка Google API: ${status.message}`), good: false }
     case 'busy':
       return {
-        text: `Ключ принят и сохранён, но Gemini сейчас перегружен — попробуй через пару минут. Ответ Google: ${status.message}`,
+        text: L(
+          `Ключ принят и сохранён, но Gemini сейчас перегружен — попробуй через пару минут. Ответ Google: ${status.message}`,
+          `Ключ прийнято і збережено, але Gemini зараз перевантажений — спробуй за кілька хвилин. Відповідь Google: ${status.message}`,
+        ),
         good: false,
         warn: true,
       }
     case 'saved':
-      return { text: 'Ключ сохранён в этом браузере.', good: true }
+      return { text: L('Ключ сохранён в этом браузере.', 'Ключ збережено в цьому браузері.'), good: true }
     case 'removed':
-      return { text: 'Ключ удалён. Новые курсы будут собираться в демо-режиме.', good: true }
+      return { text: L('Ключ удалён. Новые курсы будут собираться в демо-режиме.', 'Ключ видалено. Нові курси збиратимуться в демо-режимі.'), good: true }
     default:
       return null
   }
@@ -61,28 +73,30 @@ export function SettingsScreen() {
 
   return (
     <>
-      <ScreenTitle eyebrow="Под себя" title="Настройки" />
+      <ScreenTitle eyebrow={L('Под себя', 'Під себе')} title={L('Настройки', 'Налаштування')} />
+
+      <LanguageSection value={settings.lang} />
 
       <ApiKeySection savedKey={settings.apiKey} />
 
       <motion.section variants={rise} className="mt-6" aria-labelledby="learning-title">
         <h2 id="learning-title" className="mb-3 text-lg font-extrabold text-ink">
-          Обучение
+          {L('Обучение', 'Навчання')}
         </h2>
         <ul className="divide-y divide-cloud-soft overflow-hidden rounded-3xl border-2 border-cloud-soft bg-white">
           <li className="flex flex-wrap items-center gap-3 px-4 py-3">
             <RowIcon icon={MessageCircle} />
             <span className="min-w-[140px] flex-1">
-              <span className="block text-base font-bold text-ink">Тон объяснения</span>
-              <span className="block text-[13px] font-semibold text-ink-faint">По умолчанию на доске</span>
+              <span className="block text-base font-bold text-ink">{L('Тон объяснения', 'Тон пояснення')}</span>
+              <span className="block text-[13px] font-semibold text-ink-faint">{L('По умолчанию на доске', 'За замовчуванням на дошці')}</span>
             </span>
             <ToneSwitch value={settings.tone} onChange={actions.setTone} />
           </li>
           <li>
             <SwitchRow
               icon={settings.soundEnabled ? Volume2 : VolumeX}
-              title="Звуковые эффекты"
-              hint="Щелчки монеток, карточки и аккорд успеха"
+              title={L('Звуковые эффекты', 'Звукові ефекти')}
+              hint={L('Щелчки монеток, карточки и аккорд успеха', 'Клацання монеток, картки й акорд успіху')}
               on={settings.soundEnabled}
               onToggle={() => {
                 const next = !settings.soundEnabled
@@ -94,8 +108,8 @@ export function SettingsScreen() {
           <li>
             <SwitchRow
               icon={Mic}
-              title="Озвучка доски"
-              hint={isSpeechSupported() ? 'Читать объяснения вслух' : 'Недоступна в этом браузере'}
+              title={L('Озвучка доски', 'Озвучення дошки')}
+              hint={isSpeechSupported() ? L('Читать объяснения вслух', 'Читати пояснення вголос') : L('Недоступна в этом браузере', 'Недоступне в цьому браузері')}
               on={settings.voiceEnabled}
               disabled={!isSpeechSupported()}
               onToggle={() => actions.setVoiceEnabled(!settings.voiceEnabled)}
@@ -106,11 +120,11 @@ export function SettingsScreen() {
 
       <motion.section variants={rise} className="mt-6" aria-labelledby="data-title">
         <h2 id="data-title" className="mb-3 text-lg font-extrabold text-ink">
-          Данные
+          {L('Данные', 'Дані')}
         </h2>
         <div className="rounded-3xl border-2 border-cloud-soft bg-white p-4">
           <p className="text-[14px] leading-relaxed text-ink-muted">
-            Курсы, прогресс и ключ хранятся только в этом браузере (localStorage).
+            {L('Курсы, прогресс и ключ хранятся только в этом браузере (localStorage).', 'Курси, прогрес і ключ зберігаються тільки в цьому браузері (localStorage).')}
           </p>
           <button
             type="button"
@@ -118,50 +132,61 @@ export function SettingsScreen() {
             className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-rose-200 px-4 text-[15px] font-extrabold text-rose-500 hover:bg-rose-50"
           >
             <RotateCcw className="h-5 w-5" strokeWidth={2.4} />
-            Сбросить прогресс…
+            {L('Сбросить прогресс…', 'Скинути прогрес…')}
           </button>
         </div>
       </motion.section>
 
       <motion.p variants={rise} className="mt-6 text-center text-[13px] font-semibold text-ink-faint">
-        Cloudo · версия 1.0
+        {L('Cloudo · версия 1.0', 'Cloudo · версія 1.0')}
       </motion.p>
 
-      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} eyebrow="Осторожно" title="Начать заново?">
+      <Sheet open={resetOpen} onClose={() => setResetOpen(false)} eyebrow={L('Осторожно', 'Обережно')} title={L('Начать заново?', 'Почати заново?')}>
         <p className="text-[15px] leading-relaxed text-ink-muted">
-          Всё начнётся с чистого листа: 0 пройденных подтем, без ошибок и статистики. Это действие нельзя отменить.
+          {L(
+            'Всё начнётся с чистого листа: 0 пройденных подтем, без ошибок и статистики. Это действие нельзя отменить.',
+            'Усе почнеться з чистого аркуша: 0 пройдених підтем, без помилок і статистики. Цю дію не можна скасувати.',
+          )}
         </p>
         <div className="mt-5 space-y-3">
           <ConfirmOption
             icon={RotateCcw}
-            title="Начать с нуля"
+            title={L('Начать с нуля', 'Почати з нуля')}
             text={
               hasKey
-                ? 'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Gemini останется.'
-                : 'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.'
+                ? L('Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Gemini останется.', 'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування. Ключ Gemini залишиться.')
+                : L('Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.', 'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування.')
             }
             onClick={() => {
               actions.resetAll(true)
               setResetOpen(false)
-              showToast({ tone: 'success', title: 'Прогресс сброшен', text: 'Cloudo как новенький — создай первый курс.' })
+              showToast({
+                tone: 'success',
+                title: L('Прогресс сброшен', 'Прогрес скинуто'),
+                text: L('Cloudo как новенький — создай первый курс.', 'Cloudo як новенький — створи перший курс.'),
+              })
             }}
           />
           {hasKey && (
             <ConfirmOption
               icon={Trash2}
-              title="Удалить всё, включая ключ"
-              text="То же самое, плюс ключ Gemini. Cloudo станет как при первом открытии."
+              title={L('Удалить всё, включая ключ', 'Видалити все, разом із ключем')}
+              text={L('То же самое, плюс ключ Gemini. Cloudo станет как при первом открытии.', 'Те саме, плюс ключ Gemini. Cloudo стане як під час першого відкриття.')}
               danger
               onClick={() => {
                 actions.resetAll(false)
                 setResetOpen(false)
-                showToast({ tone: 'success', title: 'Все данные удалены', text: 'Cloudo как при первом открытии.' })
+                showToast({
+                  tone: 'success',
+                  title: L('Все данные удалены', 'Усі дані видалено'),
+                  text: L('Cloudo как при первом открытии.', 'Cloudo як під час першого відкриття.'),
+                })
               }}
             />
           )}
         </div>
         <Button variant="soft" className="mt-4 w-full" onClick={() => setResetOpen(false)}>
-          Отмена
+          {L('Отмена', 'Скасувати')}
         </Button>
       </Sheet>
     </>
@@ -217,8 +242,10 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
             Gemini API
           </h2>
           <p className="text-[14px] leading-snug text-ink-muted">
-            С ключом новые курсы собирает {GEMINI_MODEL}: подтемы, схемы для доски и карточки под твою тему. Без ключа —
-            демо-режим.
+            {L(
+              `С ключом новые курсы собирает ${GEMINI_MODEL}: подтемы, схемы для доски и карточки под твою тему. Без ключа — демо-режим.`,
+              `З ключем нові курси збирає ${GEMINI_MODEL}: підтеми, схеми для дошки і картки під твою тему. Без ключа — демо-режим.`,
+            )}
           </p>
         </div>
       </div>
@@ -231,7 +258,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
         }}
       >
         <label htmlFor="api-key" className="mb-1.5 block text-[13px] font-extrabold text-ink-muted">
-          Личный ключ
+          {L('Личный ключ', 'Особистий ключ')}
         </label>
         <div className="relative">
           <input
@@ -242,7 +269,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               setValue(e.target.value)
               setStatus(null)
             }}
-            placeholder="AQ.… или AIza…"
+            placeholder={L('AQ.… или AIza…', 'AQ.… або AIza…')}
             autoComplete="off"
             spellCheck={false}
             className="h-12 w-full rounded-2xl border-2 border-cloud-soft bg-white pl-4 pr-12 text-base font-semibold text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
@@ -250,7 +277,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            aria-label={visible ? 'Скрыть ключ' : 'Показать ключ'}
+            aria-label={visible ? L('Скрыть ключ', 'Сховати ключ') : L('Показать ключ', 'Показати ключ')}
             className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-xl text-ink-faint hover:text-cloud-deep"
           >
             {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -259,7 +286,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
 
         <div className="mt-3 flex flex-wrap gap-2">
           <Button type="submit" disabled={!dirty} className="min-h-[44px] flex-1 px-5 text-[15px] sm:flex-none">
-            Сохранить
+            {L('Сохранить', 'Зберегти')}
           </Button>
           <Button
             variant="soft"
@@ -268,7 +295,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
             className="min-h-[44px] flex-1 px-5 text-[15px] sm:flex-none"
           >
             {checking && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.6} />}
-            Проверить API-ключ
+            {L('Проверить API-ключ', 'Перевірити API-ключ')}
           </Button>
         </div>
       </form>
@@ -283,7 +310,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               exit={{ opacity: 0 }}
               className="text-[14px] font-bold leading-snug text-ink-muted"
             >
-              Отправляю тестовый запрос в Gemini — это может занять до 30 секунд…
+              {L('Отправляю тестовый запрос в Gemini — это может занять до 30 секунд…', 'Надсилаю тестовий запит у Gemini — це може зайняти до 30 секунд…')}
             </motion.p>
           )}
           {message && (
@@ -301,11 +328,11 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
       </div>
 
       <p className="mt-2 text-[13px] font-semibold text-ink-faint">
-        Ключ (начинается с AQ. или AIza) можно получить бесплатно в{' '}
+        {L('Ключ (начинается с AQ. или AIza) можно получить бесплатно в', 'Ключ (починається з AQ. або AIza) можна безкоштовно отримати в')}{' '}
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-cloud-deep underline underline-offset-2">
           Google AI Studio
         </a>
-        . Он хранится только в этом браузере.
+        {L('. Он хранится только в этом браузере.', '. Він зберігається тільки в цьому браузері.')}
       </p>
     </motion.section>
   )
@@ -387,5 +414,49 @@ function ConfirmOption({
         <span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{text}</span>
       </span>
     </button>
+  )
+}
+
+const LANGS: { id: Lang; label: string; hint: string }[] = [
+  { id: 'uk', label: 'Українська', hint: 'Весь сайт українською' },
+  { id: 'ru', label: 'Русский', hint: 'Интерфейс на русском' },
+]
+
+/** Язык интерфейса. Учебный контент в обоих режимах — на украинском. */
+function LanguageSection({ value }: { value: Lang }) {
+  return (
+    <motion.section variants={rise} className="mb-6" aria-labelledby="lang-title">
+      <h2 id="lang-title" className="mb-3 flex items-center gap-2 text-lg font-extrabold text-ink">
+        <Languages className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+        {L('Язык', 'Мова')}
+      </h2>
+      <div role="radiogroup" aria-labelledby="lang-title" className="grid grid-cols-2 gap-3">
+        {LANGS.map((l) => {
+          const active = l.id === value
+          return (
+            <motion.button
+              key={l.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              lang={l.id}
+              onClick={() => {
+                if (active) return
+                playPop()
+                actions.setLang(l.id)
+              }}
+              whileTap={{ scale: 0.97 }}
+              transition={spring.snappy}
+              className={`rounded-3xl border-2 p-4 text-left transition-colors ${
+                active ? 'border-cloud-accent bg-cloud-soft' : 'border-cloud-soft bg-white hover:border-cloud-accent/50'
+              }`}
+            >
+              <span className={`block text-base font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{l.label}</span>
+              <span className="mt-0.5 block text-[13px] font-semibold text-ink-faint">{l.hint}</span>
+            </motion.button>
+          )
+        })}
+      </div>
+    </motion.section>
   )
 }

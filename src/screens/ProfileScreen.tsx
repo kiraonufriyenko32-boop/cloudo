@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { motion } from 'framer-motion'
 import { CircleCheck, Cloud, Flame, Layers, Target, type LucideIcon } from 'lucide-react'
 import { ScreenTitle } from '../components/ScreenTitle'
@@ -16,33 +17,33 @@ export function ProfileScreen() {
   const cards: { icon: LucideIcon; label: string; value: string; hint: string }[] = [
     {
       icon: CircleCheck,
-      label: 'Пройдено подтем',
+      label: L('Пройдено подтем', 'Пройдено підтем'),
       value: String(totals.done),
-      hint: `из ${totals.total} на всех тропинках`,
+      hint: L(`из ${totals.total} на всех тропинках`, `із ${totals.total} на всіх стежках`),
     },
     {
       icon: Layers,
-      label: 'Выучено карточек',
+      label: L('Выучено карточек', 'Вивчено карток'),
       value: String(stats.learned.length),
-      hint: 'отвечено «Знаю!»',
+      hint: L('отвечено «Знаю!»', 'відповідь «Знаю!»'),
     },
     {
       icon: Flame,
-      label: 'Серия дней',
-      value: `${streak} ${plural(streak, 'день', 'дня', 'дней')}`,
-      hint: streak > 0 ? 'подряд с уроками' : 'начни сегодня',
+      label: L('Серия дней', 'Серія днів'),
+      value: `${streak} ${plural(streak, L('день', 'день'), L('дня', 'дні'), L('дней', 'днів'))}`,
+      hint: streak > 0 ? L('подряд с уроками', 'поспіль з уроками') : L('начни сегодня', 'почни сьогодні'),
     },
     {
       icon: Target,
-      label: 'Общий прогресс',
+      label: L('Общий прогресс', 'Загальний прогрес'),
       value: `${totals.percent}%`,
-      hint: 'по всем курсам',
+      hint: L('по всем курсам', 'за всіма курсами'),
     },
   ]
 
   return (
     <>
-      <ScreenTitle eyebrow="Это ты" title="Профиль" />
+      <ScreenTitle eyebrow={L('Это ты', 'Це ти')} title={L('Профиль', 'Профіль')} />
 
       <motion.div variants={rise} className="flex items-center gap-4 rounded-3xl bg-cloud-mist p-5">
         <span
@@ -52,9 +53,9 @@ export function ProfileScreen() {
           <Cloud className="h-8 w-8 text-white" strokeWidth={2.2} fill="currentColor" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xl font-extrabold text-ink">Ученик Cloudo</p>
+          <p className="truncate text-xl font-extrabold text-ink">{L('Ученик Cloudo', 'Учень Cloudo')}</p>
           <p className="text-[15px] font-semibold text-ink-muted">
-            {stats.xp} XP · {stats.minutes} {plural(stats.minutes, 'минута', 'минуты', 'минут')} учёбы
+            {stats.xp} XP · {stats.minutes} {plural(stats.minutes, L('минута', 'хвилина'), L('минуты', 'хвилини'), L('минут', 'хвилин'))} {L('учёбы', 'навчання')}
           </p>
         </div>
       </motion.div>
@@ -83,7 +84,7 @@ export function ProfileScreen() {
       {courses.length > 0 && (
         <motion.section variants={rise} className="mt-8" aria-labelledby="by-course">
           <h2 id="by-course" className="mb-3 text-lg font-extrabold text-ink">
-            По курсам
+            {L('По курсам', 'За курсами')}
           </h2>
           <ul className="space-y-3">
             {courses.map((c) => {

@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CircleCheck, Info, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -65,7 +66,7 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              aria-label="Скрыть уведомление"
+              aria-label={L('Скрыть уведомление', 'Сховати сповіщення')}
               className="-m-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-faint hover:text-ink"
             >
               <X className="h-4 w-4" strokeWidth={2.6} />

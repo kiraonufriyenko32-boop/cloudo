@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { Check, Clock, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -128,7 +129,7 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
           <motion.button
             type="button"
             onClick={() => void flyHome()}
-            aria-label="Закрыть"
+            aria-label={L('Закрыть', 'Закрити')}
             whileTap={{ scale: 0.9 }}
             transition={spring.snappy}
             className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
@@ -154,17 +155,17 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
           </div>
 
           <h2 id="result-title" className="text-2xl font-extrabold tracking-tight text-ink">
-            Подтема пройдена!
+            {L('Подтема пройдена!', 'Підтему пройдено!')}
           </h2>
           <p className="mx-auto mt-1 max-w-[26ch] truncate text-[15px] font-bold text-cloud-deep">{result.subtopicTitle}</p>
 
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <Stat icon={<Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={`${result.minutes} мин`} label="время" delay={0.25} />
-            <Stat icon={<Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={`+${result.xp} XP`} label="опыт" delay={0.33} />
+            <Stat icon={<Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={L(`${result.minutes} мин`, `${result.minutes} хв`)} label={L('время', 'час')} delay={0.25} />
+            <Stat icon={<Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />} value={`+${result.xp} XP`} label={L('опыт', 'досвід')} delay={0.33} />
           </div>
 
           <Button className="mt-6 w-full" onClick={() => void flyHome()}>
-            Продолжить
+            {L('Продолжить', 'Продовжити')}
           </Button>
         </motion.div>
       </motion.div>

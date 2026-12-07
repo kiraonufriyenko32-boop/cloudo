@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -26,7 +27,7 @@ export function RoundButton({ label, onClick, children }: { label: string; onCli
 /** Переключатель тона: «Дружелюбный репетитор» / «На мемах и сплетнях». */
 export function ToneSwitch({ value, onChange }: { value: Tone; onChange: (t: Tone) => void }) {
   return (
-    <div role="radiogroup" aria-label="Тон объяснения" className="flex rounded-2xl bg-cloud-mist p-1">
+    <div role="radiogroup" aria-label={L('Тон объяснения', 'Тон пояснення')} className="flex rounded-2xl bg-cloud-mist p-1">
       {TONES.map((t) => {
         const active = t.id === value
         return (
@@ -61,7 +62,11 @@ export function ToneSwitch({ value, onChange }: { value: Tone; onChange: (t: Ton
 export function VoiceButton({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
   const supported = isSpeechSupported()
   const speaking = useSpeaking()
-  const label = !supported ? 'Озвучка недоступна в этом браузере' : enabled ? 'Выключить озвучку' : 'Включить озвучку'
+  const label = !supported
+    ? L('Озвучка недоступна в этом браузере', 'Озвучення недоступне в цьому браузері')
+    : enabled
+      ? L('Выключить озвучку', 'Вимкнути озвучення')
+      : L('Включить озвучку', 'Увімкнути озвучення')
 
   return (
     <motion.button

@@ -12,9 +12,12 @@ import { ProfileScreen } from './screens/ProfileScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 
 const indexOf = (id: TabId) => TABS.findIndex((t) => t.id === id)
+/** Вкладка переживает перемонтирование при смене языка (переключатель — в Настройках). */
+let lastTab: TabId = 'home'
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('home')
+  const [tab, setTab] = useState<TabId>(lastTab)
+  lastTab = tab
   const [direction, setDirection] = useState(1)
   const [wizardOpen, setWizardOpen] = useState(false)
 
@@ -38,7 +41,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh bg-white">
-        <Header />
+        <Header onNewCourse={() => setWizardOpen(true)} />
 
         <main className="mx-auto max-w-5xl overflow-x-clip px-5 pb-36 pt-4 md:px-8 md:pt-6">
           <AnimatePresence mode="wait" custom={direction} initial={false}>

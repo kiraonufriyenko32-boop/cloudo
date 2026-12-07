@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Plus } from 'lucide-react'
 import { memo, type CSSProperties } from 'react'
@@ -24,7 +25,7 @@ export function SphereField({ courses, activeId, onSelect, onNew }: SphereFieldP
     >
       <div className="mb-1 flex items-baseline justify-between">
         <h2 id="spheres-title" className="text-lg font-extrabold text-ink">
-          Мои курсы
+          {L('Мои курсы', 'Мої курси')}
         </h2>
         <span className="text-[13px] font-bold text-ink-faint">{courses.length}</span>
       </div>
@@ -42,7 +43,7 @@ export function SphereField({ courses, activeId, onSelect, onNew }: SphereFieldP
 
       <Button onClick={onNew} className="mt-2 hidden w-full md:flex">
         <Plus className="h-5 w-5" strokeWidth={3} />
-        Новый курс
+        {L('Новый курс', 'Новий курс')}
       </Button>
     </aside>
   )
@@ -76,7 +77,7 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
         onSelect(course.id)
       }}
       aria-pressed={active}
-      aria-label={`${course.title}, пройдено ${course.progress} из ${total}`}
+      aria-label={L(`${course.title}, пройдено ${course.progress} из ${total}`, `${course.title}, пройдено ${course.progress} з ${total}`)}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
@@ -132,12 +133,12 @@ function NewSphere({ onClick }: { onClick: () => void }) {
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
       className="flex w-[76px] flex-col items-center gap-2 rounded-3xl p-1"
-      aria-label="Новый курс"
+      aria-label={L('Новый курс', 'Новий курс')}
     >
       <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-cloud-accent/50 bg-white text-cloud-accent">
         <Plus className="h-6 w-6" strokeWidth={3} />
       </span>
-      <span className="text-[13px] font-extrabold text-cloud-deep">Новый</span>
+      <span className="text-[13px] font-extrabold text-cloud-deep">{L('Новый', 'Новий')}</span>
     </motion.button>
   )
 }

@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Lightbulb, Send, Sparkles, Wand2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -25,15 +26,15 @@ interface TutorPanelProps {
 }
 
 const GREETING: Record<Tone, (title: string) => string> = {
-  tutor: (t) => `Привіт! Я поруч. Запитай що завгодно про слайд «${t}» — або натисни «Объясни ещё проще».`,
+  tutor: (t) => `Привіт! Я поруч. Запитай що завгодно про слайд «${t}» — або натисни «${L('Объясни ещё проще', 'Поясни ще простіше')}».`,
   gossip: (t) => `Привіт-привіт! Що незрозуміло в «${t}»? Питай, розкладу по поличках і без занудства.`,
 }
 
-const SOURCE_LABEL: Record<NonNullable<Message['source']>, string> = {
-  gemini: 'ответ Gemini',
-  material: 'подсказка из материала урока',
-  'material-fallback': 'Gemini недоступен — подсказка из материала урока',
-}
+const sourceLabel = (): Record<NonNullable<Message['source']>, string> => ({
+  gemini: L('ответ Gemini', 'відповідь Gemini'),
+  material: L('подсказка из материала урока', 'підказка з матеріалу уроку'),
+  'material-fallback': L('Gemini недоступен — подсказка из материала урока', 'Gemini недоступний — підказка з матеріалу уроку'),
+})
 
 let msgId = 0
 
@@ -118,7 +119,7 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
           <motion.aside
             key="tutor-panel"
             role="dialog"
-            aria-label="Спросить репетитора"
+            aria-label={L('Спросить репетитора', 'Запитати репетитора')}
             className="absolute inset-x-0 bottom-0 z-30 flex h-[76%] flex-col rounded-t-3xl border-t border-cloud-soft bg-white shadow-float md:inset-x-auto md:bottom-3 md:right-3 md:top-3 md:h-auto md:w-[380px] md:rounded-3xl md:border"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -130,15 +131,15 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                 <Sparkles className="h-5 w-5 text-cloud-deep" strokeWidth={2.4} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-base font-extrabold text-ink">Репетитор</p>
+                <p className="text-base font-extrabold text-ink">{L('Репетитор', 'Репетитор')}</p>
                 <p className="truncate text-[12px] font-semibold text-ink-faint">
-                  {tone === 'tutor' ? 'Дружелюбный репетитор' : 'На мемах и сплетнях'} · слайд «{step.title}»
+                  {tone === 'tutor' ? L('Дружелюбный репетитор', 'Доброзичливий репетитор') : L('На мемах и сплетнях', 'На мемах і плітках')} · {L('слайд', 'слайд')} «{step.title}»
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Закрыть чат"
+                aria-label={L('Закрыть чат', 'Закрити чат')}
                 className="grid h-10 w-10 place-items-center rounded-xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
               >
                 <X className="h-5 w-5" strokeWidth={2.6} />
@@ -162,12 +163,12 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                     >
                       {m.text}
                     </p>
-                    {m.source && <span className="mt-1 px-1 text-[11px] font-semibold text-ink-faint">{SOURCE_LABEL[m.source]}</span>}
+                    {m.source && <span className="mt-1 px-1 text-[11px] font-semibold text-ink-faint">{sourceLabel()[m.source]}</span>}
                   </div>
                 </motion.div>
               ))}
               {busy && (
-                <div className="flex gap-1 px-2 py-1" aria-label="Репетитор печатает">
+                <div className="flex gap-1 px-2 py-1" aria-label={L('Репетитор печатает', 'Репетитор друкує')}>
                   {[0, 1, 2].map((i) => (
                     <motion.span
                       key={i}
@@ -182,8 +183,8 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
 
             <div className="border-t border-cloud-mist px-3 pb-3 pt-2.5" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
               <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-                <QuickButton icon={Wand2} label="Объясни ещё проще" disabled={busy} onClick={() => void ask('Объясни ещё проще', true)} />
-                <QuickButton icon={Lightbulb} label="Приведи пример" disabled={busy} onClick={() => void ask('Приведи пример')} />
+                <QuickButton icon={Wand2} label={L('Объясни ещё проще', 'Поясни ще простіше')} disabled={busy} onClick={() => void ask(L('Объясни ещё проще', 'Поясни ще простіше'), true)} />
+                <QuickButton icon={Lightbulb} label={L('Приведи пример', 'Наведи приклад')} disabled={busy} onClick={() => void ask(L('Приведи пример', 'Наведи приклад'))} />
               </div>
               <form
                 className="flex items-center gap-2"
@@ -194,21 +195,21 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                 }}
               >
                 <label htmlFor="tutor-input" className="sr-only">
-                  Вопрос репетитору
+                  {L('Вопрос репетитору', 'Запитання репетиторові')}
                 </label>
                 <input
                   ref={inputRef}
                   id="tutor-input"
                   value={input}
                   onChange={(e) => setInput(e.target.value.slice(0, 400))}
-                  placeholder="Спроси про этот слайд…"
+                  placeholder={L('Спроси про этот слайд…', 'Запитай про цей слайд…')}
                   autoComplete="off"
                   className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-cloud-soft bg-white px-4 text-base text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
                 />
                 <button
                   type="submit"
                   disabled={!input.trim() || busy}
-                  aria-label="Отправить"
+                  aria-label={L('Отправить', 'Надіслати')}
                   className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cloud-accent text-white shadow-button disabled:opacity-40 disabled:shadow-none"
                 >
                   <Send className="h-5 w-5" strokeWidth={2.4} />

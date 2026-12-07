@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { MotionConfig, motion } from 'framer-motion'
 import { memo, useId } from 'react'
 import { BOARD_H, BOARD_W, type Shape, type ShapeColor } from '../../lib/content/types'
@@ -32,7 +33,7 @@ export const BoardCanvas = memo(function BoardCanvas({ shapes, drawKey, instant 
       viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
       className="h-full w-full overflow-visible"
       role="img"
-      aria-label="Схема к объяснению"
+      aria-label={L('Схема к объяснению', 'Схема до пояснення')}
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"

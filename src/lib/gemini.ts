@@ -1,3 +1,4 @@
+import { L } from './i18n'
 import { sanitizeContent } from './content/validate'
 import type { BoardStep, SubtopicContent, Tone } from './content/types'
 import { type CheckType, type PrepHours } from './courses'
@@ -49,21 +50,21 @@ export function describeGeminiError(e: unknown): string {
   const kind = e instanceof GeminiError ? e.kind : 'network'
   switch (kind) {
     case 'no-key':
-      return 'Ключ Gemini API не добавлен'
+      return L('Ключ Gemini API не добавлен', 'Ключ Gemini API не додано')
     case 'auth':
-      return 'Gemini не принял ключ — проверь его в Настройках'
+      return L('Gemini не принял ключ — проверь его в Настройках', 'Gemini не прийняв ключ — перевір його в Налаштуваннях')
     case 'quota':
-      return 'Лимит запросов Gemini исчерпан, попробуй позже'
+      return L('Лимит запросов Gemini исчерпан, попробуй позже', 'Ліміт запитів Gemini вичерпано, спробуй пізніше')
     case 'timeout':
-      return 'Gemini слишком долго не отвечал'
+      return L('Gemini слишком долго не отвечал', 'Gemini занадто довго не відповідав')
     case 'bad-response':
-      return 'Gemini вернул неполный ответ'
+      return L('Gemini вернул неполный ответ', 'Gemini повернув неповну відповідь')
     case 'server':
-      return 'Серверы Gemini сейчас перегружены — попробуй через пару минут'
+      return L('Серверы Gemini сейчас перегружены — попробуй через пару минут', 'Сервери Gemini зараз перевантажені — спробуй за кілька хвилин')
     case 'model':
-      return 'Модель Gemini сейчас недоступна'
+      return L('Модель Gemini сейчас недоступна', 'Модель Gemini зараз недоступна')
     default:
-      return 'Нет связи с Gemini'
+      return L('Нет связи с Gemini', 'Немає зв’язку з Gemini')
   }
 }
 
@@ -385,7 +386,7 @@ export type KeyCheck = { ok: true; model: string } | { ok: false; busy: boolean;
  */
 export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
   const key = apiKey.trim()
-  if (!key) return { ok: false, busy: false, message: 'Вставь ключ в поле выше.' }
+  if (!key) return { ok: false, busy: false, message: L('Вставь ключ в поле выше.', 'Встав ключ у поле вище.') }
   try {
     const res = await callModel(
       ':generateContent',
@@ -410,8 +411,8 @@ export async function checkApiKey(apiKey: string): Promise<KeyCheck> {
 /** Текст ошибки для человека: как его прислал Google, а если ответа не было — причина со стороны сети. */
 export function googleErrorText(e: GeminiError): string {
   if (e.googleMessage) return `${e.googleStatus ? `${e.googleStatus}: ` : ''}${e.googleMessage}`
-  if (e.kind === 'timeout') return 'Google API не ответил вовремя. Проверь интернет и попробуй ещё раз.'
-  if (e.kind === 'network') return `Нет связи с Google API${e.message && e.message !== 'network' ? ` (${e.message})` : ''}.`
+  if (e.kind === 'timeout') return L('Google API не ответил вовремя. Проверь интернет и попробуй ещё раз.', 'Google API не відповів вчасно. Перевір інтернет і спробуй ще раз.')
+  if (e.kind === 'network') return `${L('Нет связи с Google API', 'Немає зв’язку з Google API')}${e.message && e.message !== 'network' ? ` (${e.message})` : ''}.`
   return describeGeminiError(e)
 }
 
@@ -500,7 +501,7 @@ function fileToBase64(file: File): Promise<string> {
       const url = String(reader.result)
       resolve(url.slice(url.indexOf(',') + 1))
     }
-    reader.onerror = () => reject(new GeminiError('bad-response', 'Не удалось прочитать файл'))
+    reader.onerror = () => reject(new GeminiError('bad-response', L('Не удалось прочитать файл', 'Не вдалося прочитати файл')))
     reader.readAsDataURL(file)
   })
 }

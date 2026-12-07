@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Compass, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -137,12 +138,12 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
           ) : (
             <EmptyState
               icon={Compass}
-              title="Здесь появится твой путь"
-              description="Создай первый курс — и мы проложим маршрут из коротких лёгких уроков."
+              title={L('Здесь появится твой путь', 'Тут з’явиться твій шлях')}
+              description={L('Создай первый курс — и мы проложим маршрут из коротких лёгких уроков.', 'Створи перший курс — і ми прокладемо маршрут із коротких легких уроків.')}
               action={
                 <Button onClick={onNewCourse} className="px-6">
                   <Plus className="h-5 w-5" strokeWidth={3} />
-                  Новый курс
+                  {L('Новый курс', 'Новий курс')}
                 </Button>
               }
             />

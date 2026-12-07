@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { CHECK_TYPES, type CheckType } from '../../lib/courses'
@@ -12,9 +13,9 @@ interface StepCheckTypeProps {
 export function StepCheckType({ value, onChange }: StepCheckTypeProps) {
   return (
     <div>
-      <StepHeading title="К чему готовимся?" subtitle="От этого зависит формат заданий." />
+      <StepHeading title={L('К чему готовимся?', 'До чого готуємося?')} subtitle={L('От этого зависит формат заданий.', 'Від цього залежить формат завдань.')} />
 
-      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Тип проверки">
+      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={L('Тип проверки', 'Тип перевірки')}>
         {CHECK_TYPES.map(({ id, label, hint, icon: Icon }) => {
           const selected = value === id
           return (

@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import { GRADE_MAX, GRADE_MIN, gradeHint } from '../../lib/courses'
@@ -17,7 +18,7 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
 
   return (
     <div>
-      <StepHeading title="На какую оценку метим?" subtitle="По 12-балльной шкале." />
+      <StepHeading title={L('На какую оценку метим?', 'На яку оцінку цілимося?')} subtitle={L('По 12-балльной шкале.', 'За 12-бальною шкалою.')} />
 
       <div className="flex flex-col items-center rounded-3xl bg-cloud-mist px-5 pb-6 pt-7">
         <div className="relative grid h-24 w-24 place-items-center rounded-full bg-white shadow-soft">
@@ -34,11 +35,11 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
             </motion.span>
           </AnimatePresence>
         </div>
-        <p className="mt-2 text-[13px] font-bold text-ink-faint">из {GRADE_MAX}</p>
+        <p className="mt-2 text-[13px] font-bold text-ink-faint">{L('из', 'з')} {GRADE_MAX}</p>
 
         <div className="mt-6 w-full">
           <label htmlFor="grade" className="sr-only">
-            Целевая оценка
+            {L('Целевая оценка', 'Цільова оцінка')}
           </label>
           <input
             id="grade"
@@ -48,7 +49,7 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
             step={1}
             value={value}
             onChange={(e) => onChange(Number(e.target.value))}
-            aria-valuetext={`${value} из ${GRADE_MAX}`}
+            aria-valuetext={L(`${value} из ${GRADE_MAX}`, `${value} з ${GRADE_MAX}`)}
             className="cloud-range"
             style={{ '--fill': `${fill}%` } as CSSProperties}
           />

@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Eraser, Highlighter, PenLine, Trash2 } from 'lucide-react'
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
@@ -105,7 +106,7 @@ export function MarkerLayer({ tool, strokes, onChange }: MarkerLayerProps) {
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      aria-label={tool ? 'Слой для пометок: рисуй поверх схемы' : undefined}
+      aria-label={tool ? L('Слой для пометок: рисуй поверх схемы', 'Шар для позначок: малюй поверх схеми') : undefined}
       aria-hidden={!tool}
       fill="none"
       strokeLinecap="round"
@@ -135,17 +136,17 @@ interface MarkerToolbarProps {
   onClear: () => void
 }
 
-const TOOLS: { id: MarkerTool; label: string; icon: typeof PenLine; dot?: string }[] = [
-  { id: 'pen', label: 'Голубой маркер', icon: PenLine, dot: '#38BDF8' },
-  { id: 'highlight', label: 'Жёлтый хайлайтер', icon: Highlighter, dot: '#FACC15' },
-  { id: 'eraser', label: 'Ластик', icon: Eraser },
+const tools = (): { id: MarkerTool; label: string; icon: typeof PenLine; dot?: string }[] => [
+  { id: 'pen', label: L('Голубой маркер', 'Блакитний маркер'), icon: PenLine, dot: '#38BDF8' },
+  { id: 'highlight', label: L('Жёлтый хайлайтер', 'Жовтий хайлайтер'), icon: Highlighter, dot: '#FACC15' },
+  { id: 'eraser', label: L('Ластик', 'Гумка'), icon: Eraser },
 ]
 
 /** Панель инструментов маркера. Повторное нажатие на инструмент выключает рисование. */
 export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbarProps) {
   return (
-    <div className="flex items-center gap-1 rounded-2xl border border-cloud-soft bg-white p-1 shadow-soft" role="toolbar" aria-label="Маркер">
-      {TOOLS.map(({ id, label, icon: Icon, dot }) => {
+    <div className="flex items-center gap-1 rounded-2xl border border-cloud-soft bg-white p-1 shadow-soft" role="toolbar" aria-label={L('Маркер', 'Маркер')}>
+      {tools().map(({ id, label, icon: Icon, dot }) => {
         const active = tool === id
         return (
           <button
@@ -166,8 +167,8 @@ export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbar
       <span className="mx-0.5 h-6 w-px bg-cloud-soft" aria-hidden />
       <button
         type="button"
-        title="Стереть все пометки на слайде"
-        aria-label="Стереть все пометки на слайде"
+        title={L('Стереть все пометки на слайде', 'Стерти всі позначки на слайді')}
+        aria-label={L('Стереть все пометки на слайде', 'Стерти всі позначки на слайді')}
         onClick={onClear}
         disabled={!canClear}
         className="grid h-10 w-10 place-items-center rounded-xl text-ink-muted hover:text-rose-500 disabled:opacity-30"

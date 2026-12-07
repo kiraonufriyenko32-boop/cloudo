@@ -12,14 +12,15 @@ export function isSpeechSupported(): boolean {
 
 let cachedVoice: SpeechSynthesisVoice | null | undefined
 
-function pickRussianVoice(): SpeechSynthesisVoice | null {
+function pickVoice(): SpeechSynthesisVoice | null {
   if (cachedVoice !== undefined && cachedVoice !== null) return cachedVoice
   try {
     const voices = window.speechSynthesis.getVoices()
-    const ru = voices.filter((v) => v.lang?.toLowerCase().startsWith('ru'))
+    // Учебный контент — на украинском, поэтому ищем украинский голос.
+    const uk = voices.filter((v) => v.lang?.toLowerCase().startsWith('uk'))
     // Предпочитаем «естественные» / Google / облачные голоса — они звучат мягче.
     cachedVoice =
-      ru.find((v) => /natural|neural|google|milena|online/i.test(v.name)) ?? ru.find((v) => v.localService) ?? ru[0] ?? null
+      uk.find((v) => /natural|neural|google|online/i.test(v.name)) ?? uk.find((v) => v.localService) ?? uk[0] ?? null
     return cachedVoice
   } catch {
     return null
@@ -30,9 +31,9 @@ function pickRussianVoice(): SpeechSynthesisVoice | null {
 function toSpeakable(text: string): string {
   return text
     .replace(/[«»"]/g, '')
-    .replace(/→/g, ', затем ')
-    .replace(/≈/g, 'примерно ')
-    .replace(/≠/g, ' не равно ')
+    .replace(/→/g, ', потім ')
+    .replace(/≈/g, 'приблизно ')
+    .replace(/≠/g, ' не дорівнює ')
     .replace(/[₀-₉]/g, (d) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(d)))
     .replace(/\s+/g, ' ')
     .trim()
@@ -56,10 +57,10 @@ export function speak(text: string) {
     synth.cancel()
     const token = ++currentToken
     const u = new SpeechSynthesisUtterance(toSpeakable(text))
-    u.lang = 'ru-RU'
+    u.lang = 'uk-UA'
     u.rate = 1
     u.pitch = 1.05
-    const voice = pickRussianVoice()
+    const voice = pickVoice()
     if (voice) u.voice = voice
     u.onstart = () => token === currentToken && setSpeaking(true)
     u.onend = () => token === currentToken && setSpeaking(false)

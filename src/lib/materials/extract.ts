@@ -1,3 +1,4 @@
+import { L } from '../i18n'
 import { unzipSync, strFromU8 } from 'fflate'
 import { newId } from '../courses'
 import { MAX_FILE_BYTES, formatBytes, type MaterialItem, type MaterialKind } from './types'
@@ -31,14 +32,14 @@ function paragraphs(xml: string, ns: 'w' | 'a'): string[] {
 function extractDocx(bytes: Uint8Array): string {
   const files = unzipSync(bytes, { filter: (f) => f.name === 'word/document.xml' })
   const xml = files['word/document.xml']
-  if (!xml) throw new Error('В документе не найден текст')
+  if (!xml) throw new Error(L('В документе не найден текст', 'У документі не знайдено тексту'))
   return paragraphs(strFromU8(xml), 'w').join('\n')
 }
 
 function extractPptx(bytes: Uint8Array): string {
   const files = unzipSync(bytes, { filter: (f) => /^ppt\/slides\/slide\d+\.xml$/.test(f.name) })
   const slides = Object.keys(files).sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]))
-  if (slides.length === 0) throw new Error('В презентации нет слайдов')
+  if (slides.length === 0) throw new Error(L('В презентации нет слайдов', 'У презентації немає слайдів'))
   // Первый абзац слайда — его заголовок: отдельной строкой, генератор увидит в нём раздел.
   return slides
     .map((name) => {
@@ -78,8 +79,8 @@ async function extractPdf(file: File): Promise<string> {
   // Склеиваем строки, разорванные переносом посреди предложения.
   return pages
     .join('\n')
-    .replace(/-\n(?=[а-яёa-z])/g, '')
-    .replace(/([^.!?…:\n])\n(?=[а-яёa-z])/g, '$1 ')
+    .replace(/-\n(?=[а-яёієїґa-z])/g, '')
+    .replace(/([^.!?…:\n])\n(?=[а-яёієїґa-z])/g, '$1 ')
 }
 
 function kindOf(file: File): MaterialKind | null {
@@ -94,7 +95,8 @@ function kindOf(file: File): MaterialKind | null {
   return null
 }
 
-const readNote = (text: string) => `прочитано ${text.length.toLocaleString('ru-RU')} симв.`
+const readNote = (text: string) =>
+  L(`прочитано ${text.length.toLocaleString('ru-RU')} симв.`, `прочитано ${text.length.toLocaleString('uk-UA')} симв.`)
 
 /** Принять файл: определить тип, проверить размер, извлечь текст. Никогда не бросает — ошибка попадает в note. */
 export async function readFile(file: File): Promise<MaterialItem> {
@@ -106,7 +108,10 @@ export async function readFile(file: File): Promise<MaterialItem> {
       kind: 'document',
       status: 'error',
       file: undefined,
-      note: 'Этот формат не поддерживается. Подойдут PDF, PowerPoint (.pptx), Word (.docx), .txt, фото, видео и аудио.',
+      note: L(
+        'Этот формат не поддерживается. Подойдут PDF, PowerPoint (.pptx), Word (.docx), .txt, фото, видео и аудио.',
+        'Цей формат не підтримується. Підійдуть PDF, PowerPoint (.pptx), Word (.docx), .txt, фото, відео й аудіо.',
+      ),
     }
   }
   if (file.size > MAX_FILE_BYTES) {
@@ -115,7 +120,10 @@ export async function readFile(file: File): Promise<MaterialItem> {
       kind,
       status: 'error',
       file: undefined,
-      note: `Файл ${formatBytes(file.size)} — больше лимита 50 МБ.${kind === 'video' ? ' Загрузи видео на YouTube и добавь ссылку.' : ''}`,
+      note: L(
+        `Файл ${formatBytes(file.size)} — больше лимита 50 МБ.${kind === 'video' ? ' Загрузи видео на YouTube и добавь ссылку.' : ''}`,
+        `Файл ${formatBytes(file.size)} — більше за ліміт 50 МБ.${kind === 'video' ? ' Завантаж відео на YouTube і додай посилання.' : ''}`,
+      ),
     }
   }
 
@@ -123,14 +131,14 @@ export async function readFile(file: File): Promise<MaterialItem> {
     if (kind === 'document') {
       const text = file.name.toLowerCase().endsWith('.docx') ? extractDocx(new Uint8Array(await file.arrayBuffer())) : await file.text()
       const clean = text.trim().slice(0, MAX_TEXT)
-      if (!clean) return { ...base, kind, status: 'error', note: 'В файле нет текста' }
+      if (!clean) return { ...base, kind, status: 'error', note: L('В файле нет текста', 'У файлі немає тексту') }
       // Текстовые документы Gemini не нужен как файл — отправляем извлечённый текст.
       return { ...base, kind, status: 'ready', text: clean, file: undefined, note: readNote(clean) }
     }
     if (kind === 'presentation') {
       const text = extractPptx(new Uint8Array(await file.arrayBuffer())).trim().slice(0, MAX_TEXT)
-      if (!text) return { ...base, kind, status: 'error', note: 'На слайдах нет текста' }
-      return { ...base, kind, status: 'ready', text, file: undefined, note: `${readNote(text)} со слайдов` }
+      if (!text) return { ...base, kind, status: 'error', note: L('На слайдах нет текста', 'На слайдах немає тексту') }
+      return { ...base, kind, status: 'ready', text, file: undefined, note: `${readNote(text)} ${L('со слайдов', 'зі слайдів')}` }
     }
     if (kind === 'pdf') {
       let text = ''
@@ -141,11 +149,11 @@ export async function readFile(file: File): Promise<MaterialItem> {
       }
       return text.length >= 80
         ? { ...base, kind, status: 'ready', text, note: readNote(text) }
-        : { ...base, kind, status: 'ready', note: 'текста нет (скан) — прочитает Gemini' }
+        : { ...base, kind, status: 'ready', note: L('текста нет (скан) — прочитает Gemini', 'тексту немає (скан) — прочитає Gemini') }
     }
-    return { ...base, kind, status: 'ready', note: `${formatBytes(file.size)} · прочитает Gemini` }
+    return { ...base, kind, status: 'ready', note: `${formatBytes(file.size)} · ${L('прочитает Gemini', 'прочитає Gemini')}` }
   } catch {
-    return { ...base, kind, status: 'error', file: undefined, note: 'Не удалось прочитать файл — возможно, он повреждён' }
+    return { ...base, kind, status: 'error', file: undefined, note: L('Не удалось прочитать файл — возможно, он повреждён', 'Не вдалося прочитати файл — можливо, він пошкоджений') }
   }
 }
 
@@ -159,13 +167,13 @@ export function readLink(raw: string): MaterialItem | { error: string } {
   try {
     url = new URL(withProto)
   } catch {
-    return { error: 'Это не похоже на ссылку' }
+    return { error: L('Это не похоже на ссылку', 'Це не схоже на посилання') }
   }
-  if (!url.hostname.includes('.')) return { error: 'Это не похоже на ссылку' }
+  if (!url.hostname.includes('.')) return { error: L('Это не похоже на ссылку', 'Це не схоже на посилання') }
   const yt = withProto.match(YT)
   if (yt) {
     const canonical = `https://www.youtube.com/watch?v=${yt[1]}`
-    return { id: newId(), kind: 'youtube', name: canonical, url: canonical, status: 'ready', note: 'видео YouTube · посмотрит Gemini' }
+    return { id: newId(), kind: 'youtube', name: canonical, url: canonical, status: 'ready', note: L('видео YouTube · посмотрит Gemini', 'відео YouTube · перегляне Gemini') }
   }
-  return { id: newId(), kind: 'link', name: url.href, url: url.href, status: 'ready', note: `${url.hostname} · прочитает Gemini` }
+  return { id: newId(), kind: 'link', name: url.href, url: url.href, status: 'ready', note: `${url.hostname} · ${L('прочитает Gemini', 'прочитає Gemini')}` }
 }

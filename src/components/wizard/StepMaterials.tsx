@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   CircleCheck,
@@ -41,16 +42,16 @@ const ICON: Record<MaterialKind, LucideIcon> = {
   link: Link2,
 }
 
-const LABEL: Record<MaterialKind, string> = {
-  document: 'Документ',
-  presentation: 'Презентация',
+const labels = (): Record<MaterialKind, string> => ({
+  document: L('Документ', 'Документ'),
+  presentation: L('Презентация', 'Презентація'),
   pdf: 'PDF',
-  image: 'Фото',
-  video: 'Видео',
-  audio: 'Аудио',
+  image: L('Фото', 'Фото'),
+  video: L('Видео', 'Відео'),
+  audio: L('Аудио', 'Аудіо'),
   youtube: 'YouTube',
-  link: 'Ссылка',
-}
+  link: L('Ссылка', 'Посилання'),
+})
 
 const ACCEPT = '.pdf,.pptx,.docx,.txt,.md,application/pdf,text/plain,image/*,video/*,audio/*'
 
@@ -78,7 +79,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
   const addFiles = (files: FileList | File[]) => {
     for (const file of Array.from(files)) {
       // Сразу показываем карточку «читаю…», потом подменяем результатом.
-      const placeholder: MaterialItem = { id: `tmp-${crypto.randomUUID?.() ?? Math.random()}`, kind: 'document', name: file.name, size: file.size, status: 'reading', note: 'читаю…' }
+      const placeholder: MaterialItem = { id: `tmp-${crypto.randomUUID?.() ?? Math.random()}`, kind: 'document', name: file.name, size: file.size, status: 'reading', note: L('читаю…', 'читаю…') }
       onAdd(placeholder)
       void readFile(file).then((item) => onUpdate(placeholder.id, item))
     }
@@ -93,7 +94,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       return
     }
     if (items.some((m) => m.url === res.url)) {
-      setLinkError('Эта ссылка уже добавлена')
+      setLinkError(L('Эта ссылка уже добавлена', 'Це посилання вже додано'))
       return
     }
     playPop()
@@ -111,8 +112,8 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
   return (
     <div>
       <StepHeading
-        title="Загрузи материалы"
-        subtitle="Необязательно, но так маршрут будет точно по твоему курсу: презентации, параграф учебника, видео, ссылки на YouTube и онлайн-игры."
+        title={L('Загрузи материалы', 'Завантаж матеріали')}
+        subtitle={L('Необязательно, но так маршрут будет точно по твоему курсу: презентации, параграф учебника, видео, ссылки на YouTube и онлайн-игры.', 'Необов’язково, але так маршрут буде точно за твоїм курсом: презентації, параграф підручника, відео, посилання на YouTube та онлайн-ігри.')}
       />
 
       {/* Файлы */}
@@ -132,9 +133,9 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-soft">
           <Upload className="h-6 w-6 text-cloud-accent" strokeWidth={2.4} />
         </span>
-        <span className="text-base font-extrabold text-ink">Добавить файлы</span>
+        <span className="text-base font-extrabold text-ink">{L('Добавить файлы', 'Додати файли')}</span>
         <span className="text-[13px] font-semibold leading-snug text-ink-muted">
-          PDF, PowerPoint, Word, фото страниц, видео, аудио · до 50 МБ
+          {L('PDF, PowerPoint, Word, фото страниц, видео, аудио · до 50 МБ', 'PDF, PowerPoint, Word, фото сторінок, відео, аудіо · до 50 МБ')}
         </span>
         <span className="mt-1 flex gap-2 text-cloud-accent" aria-hidden>
           {[FileText, Presentation, ImageIcon, Clapperboard, Music].map((Icon, i) => (
@@ -164,7 +165,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       >
         <label htmlFor="material-link" className="mb-1.5 flex items-center gap-1.5 text-[13px] font-extrabold text-ink-muted">
           <Gamepad2 className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
-          Ссылка на YouTube, онлайн-игру или страницу
+          {L('Ссылка на YouTube, онлайн-игру или страницу', 'Посилання на YouTube, онлайн-гру або сторінку')}
         </label>
         <div className="flex gap-2">
           <input
@@ -185,7 +186,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
           <button
             type="submit"
             disabled={!link.trim()}
-            aria-label="Добавить ссылку"
+            aria-label={L('Добавить ссылку', 'Додати посилання')}
             className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cloud-accent text-white shadow-button disabled:opacity-40 disabled:shadow-none"
           >
             <Plus className="h-5 w-5" strokeWidth={3} />
@@ -195,7 +196,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       </form>
 
       {/* Список материалов */}
-      <ul className="mt-4 space-y-2" aria-label="Добавленные материалы">
+      <ul className="mt-4 space-y-2" aria-label={L('Добавленные материалы', 'Додані матеріали')}>
         <AnimatePresence initial={false}>
           {items.map((m) => (
             <MaterialRow key={m.id} item={m} hasKey={hasKey} onRemove={() => onRemove(m.id)} />
@@ -205,7 +206,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
 
       {totalBytes > MAX_TOTAL_BYTES && (
         <p className="mt-2 text-[13px] font-bold text-rose-500">
-          Вместе файлы весят {formatBytes(totalBytes)} — больше лимита {formatBytes(MAX_TOTAL_BYTES)}. Убери самые тяжёлые или замени видео ссылкой на YouTube.
+          {L(`Вместе файлы весят ${formatBytes(totalBytes)} — больше лимита ${formatBytes(MAX_TOTAL_BYTES)}. Убери самые тяжёлые или замени видео ссылкой на YouTube.`, `Разом файли важать ${formatBytes(totalBytes)} — більше за ліміт ${formatBytes(MAX_TOTAL_BYTES)}. Прибери найважчі або заміни відео посиланням на YouTube.`)}
         </p>
       )}
 
@@ -213,7 +214,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         <div className="mt-3 flex gap-2.5 rounded-2xl bg-amber-50 p-3.5 text-[13px] font-semibold leading-snug text-amber-800">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
           <span>
-            Видео, фото, YouTube, ссылки и сканы читает только Gemini — добавь ключ в Настройках. Без ключа курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.
+            {L('Видео, фото, YouTube, ссылки и сканы читает только Gemini — добавь ключ в Настройках. Без ключа курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.', 'Відео, фото, YouTube, посилання і скани читає тільки Gemini — додай ключ у Налаштуваннях. Без ключа курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.')}
           </span>
         </div>
       )}
@@ -222,14 +223,14 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       <div className="mt-6">
         <label htmlFor={notesId} className="mb-1.5 flex items-center gap-1.5 text-[13px] font-extrabold text-ink-muted">
           <FileText className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
-          Текст конспекта или параграф учебника
+          {L('Текст конспекта или параграф учебника', 'Текст конспекту або параграф підручника')}
         </label>
         <textarea
           id={notesId}
           value={notes}
           onChange={(e) => onNotesChange(e.target.value.slice(0, NOTES_MAX_CHARS))}
           rows={6}
-          placeholder={'Вставь текст. Заголовки разделов на отдельных строках помогут разбить тему на подтемы.'}
+          placeholder={L('Вставь текст. Заголовки разделов на отдельных строках помогут разбить тему на подтемы.', 'Встав текст. Заголовки розділів на окремих рядках допоможуть розбити тему на підтеми.')}
           className="w-full resize-y rounded-2xl border-2 border-cloud-soft bg-white p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-faint/80 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
         />
         <p className="mt-1 text-right text-[12px] font-semibold tabular-nums text-ink-faint">
@@ -267,15 +268,15 @@ function MaterialRow({ item, hasKey, onRemove }: { item: MaterialItem; hasKey: b
         >
           {item.status === 'ready' && !waitsForKey && <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={2.6} />}
           <span>
-            {item.status !== 'reading' && `${LABEL[item.kind]} · `}
-            {waitsForKey ? 'нужен ключ Gemini' : item.note}
+            {item.status !== 'reading' && `${labels()[item.kind]} · `}
+            {waitsForKey ? L('нужен ключ Gemini', 'потрібен ключ Gemini') : item.note}
           </span>
         </span>
       </span>
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Убрать ${item.name}`}
+        aria-label={L(`Убрать ${item.name}`, `Прибрати ${item.name}`)}
         className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-faint hover:bg-white hover:text-rose-500"
       >
         <X className="h-4 w-4" strokeWidth={2.6} />

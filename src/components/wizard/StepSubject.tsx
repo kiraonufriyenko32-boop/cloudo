@@ -1,6 +1,7 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { useEffect, useRef } from 'react'
-import { SUBJECT_CHIPS, splitTitle } from '../../lib/courses'
+import { subjectChips, splitTitle } from '../../lib/courses'
 import { spring } from '../../lib/motion'
 import { StepHeading } from './StepHeading'
 
@@ -35,8 +36,8 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
   return (
     <div>
       <StepHeading
-        title="Какой предмет изучаем?"
-        subtitle="Можно уточнить тему через двоеточие — так маршрут получится точнее."
+        title={L('Какой предмет изучаем?', 'Який предмет вивчаємо?')}
+        subtitle={L('Можно уточнить тему через двоеточие — так маршрут получится точнее.', 'Можна уточнити тему через двокрапку — так маршрут вийде точнішим.')}
       />
 
       <form
@@ -46,7 +47,7 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
         }}
       >
         <label htmlFor="course-title" className="sr-only">
-          Предмет и тема
+          {L('Предмет и тема', 'Предмет і тема')}
         </label>
         <input
           ref={inputRef}
@@ -56,14 +57,14 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
           maxLength={TITLE_MAX}
           autoComplete="off"
           enterKeyHint="next"
-          placeholder="Биология: Строение клетки"
+          placeholder={L('Биология: Строение клетки', 'Біологія: Будова клітини')}
           onChange={(e) => onChange(e.target.value)}
           className="h-14 w-full rounded-2xl border-2 border-cloud-soft bg-white px-5 text-lg font-bold text-ink placeholder:font-semibold placeholder:text-ink-faint/70 transition-colors focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
         />
       </form>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Быстрый выбор предмета">
-        {SUBJECT_CHIPS.map((chip) => {
+      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={L('Быстрый выбор предмета', 'Швидкий вибір предмета')}>
+        {subjectChips().map((chip) => {
           const selected = subject.toLowerCase() === chip.toLowerCase()
           return (
             <motion.button

@@ -1,3 +1,4 @@
+import { L } from '../i18n'
 import { contentStems, firstSentence, overlap, splitSentences } from './text'
 import type { FullContent, Tone } from './types'
 
@@ -68,6 +69,6 @@ export function answerFromMaterial(content: FullContent, stepIndex: number, tone
 
   const best = ranked[0].text
   const second = ranked.find((r) => r.text !== best && r.score >= ranked[0].score * 0.6)?.text
-  const tail = tone === 'gossip' ? ' Зрозуміло? Якщо ні — тисни «Объясни ещё проще».' : ''
+  const tail = tone === 'gossip' ? ` Зрозуміло? Якщо ні — тисни «${L('Объясни ещё проще', 'Поясни ще простіше')}».` : ''
   return `${open}${best}${second ? ` ${second}` : ''}${tail}`
 }

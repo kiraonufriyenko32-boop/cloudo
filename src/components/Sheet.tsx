@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
@@ -22,10 +23,16 @@ export function Sheet({ open, onClose, title, eyebrow, children }: SheetProps) {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
+    // Esc закрывает шторку, даже если фокус ушёл из неё (например, удалённая кнопка).
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
     }
-  }, [open])
+  }, [open, onClose])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
@@ -85,7 +92,7 @@ export function Sheet({ open, onClose, title, eyebrow, children }: SheetProps) {
               <motion.button
                 type="button"
                 onClick={onClose}
-                aria-label="Закрыть"
+                aria-label={L('Закрыть', 'Закрити')}
                 className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
                 whileTap={{ scale: 0.9 }}
                 transition={spring.snappy}

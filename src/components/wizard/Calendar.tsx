@@ -1,7 +1,8 @@
+import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { MONTHS, WEEKDAYS_SHORT, formatLong, toKey, type DateKey } from '../../lib/dates'
+import { formatLong, monthNames, weekdaysShort, toKey, type DateKey } from '../../lib/dates'
 import { spring } from '../../lib/motion'
 
 interface CalendarProps {
@@ -50,7 +51,7 @@ export function Calendar({
   return (
     <div className="rounded-3xl border-2 border-cloud-soft bg-white p-3 sm:p-4">
       <div className="mb-2 flex items-center justify-between">
-        <NavButton label="Предыдущий месяц" disabled={!canPrev} onClick={() => shift(-1)}>
+        <NavButton label={L('Предыдущий месяц', 'Попередній місяць')} disabled={!canPrev} onClick={() => shift(-1)}>
           <ChevronLeft className="h-5 w-5" strokeWidth={2.6} />
         </NavButton>
         <motion.p
@@ -61,15 +62,15 @@ export function Calendar({
           className="text-base font-extrabold text-ink"
           aria-live="polite"
         >
-          {MONTHS[viewMonth.getMonth()]} {viewMonth.getFullYear()}
+          {monthNames()[viewMonth.getMonth()]} {viewMonth.getFullYear()}
         </motion.p>
-        <NavButton label="Следующий месяц" disabled={!canNext} onClick={() => shift(1)}>
+        <NavButton label={L('Следующий месяц', 'Наступний місяць')} disabled={!canNext} onClick={() => shift(1)}>
           <ChevronRight className="h-5 w-5" strokeWidth={2.6} />
         </NavButton>
       </div>
 
       <div className="grid grid-cols-7 text-center" aria-hidden>
-        {WEEKDAYS_SHORT.map((d, i) => (
+        {weekdaysShort().map((d, i) => (
           <span key={d} className={`py-1.5 text-[12px] font-bold ${i > 4 ? 'text-cloud-accent' : 'text-ink-faint'}`}>
             {d}
           </span>

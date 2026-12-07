@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -123,28 +124,28 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
       const n = result.skipped ?? 0
       const skippedNote = n
         ? result.noKey
-          ? ` Видео, фото и ссылки (${n}) читает только Gemini — добавь ключ в Настройках.`
-          : ` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')} — проверь, что видео на YouTube публичные, а сайты открываются без входа.`
+          ? L(` Видео, фото и ссылки (${n}) читает только Gemini — добавь ключ в Настройках.`, ` Відео, фото й посилання (${n}) читає тільки Gemini — додай ключ у Налаштуваннях.`)
+          : L(` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')} — проверь, что видео на YouTube публичные, а сайты открываются без входа.`, ` Не вдалося вивчити ${n} ${plural(n, 'матеріал', 'матеріали', 'матеріалів')} — перевір, що відео на YouTube публічні, а сайти відкриваються без входу.`)
         : ''
-      const source = result.course.materials?.length ? 'твоим материалам' : 'твоему конспекту'
+      const source = result.course.materials?.length ? L('твоим материалам', 'твоїми матеріалами') : L('твоему конспекту', 'твоїм конспектом')
       if (result.mode === 'ai') {
         showToast({
           tone: 'success',
-          title: 'Маршрут собран с Gemini',
+          title: L('Маршрут собран с Gemini', 'Маршрут зібрано з Gemini'),
           text:
-            (result.course.fromNotes ? `Подтемы, доска, тест и карточки — строго по ${source}.` : 'Подтемы, доска и карточки — под твою тему и цель.') +
+            (result.course.fromNotes ? L(`Подтемы, доска, тест и карточки — строго по ${source}.`, `Підтеми, дошка, тест і картки — суворо за ${source}.`) : L('Подтемы, доска и карточки — под твою тему и цель.', 'Підтеми, дошка і картки — під твою тему і мету.')) +
             skippedNote,
         })
       } else {
         const how = result.course.fromNotes
-          ? `Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`
+          ? L(`Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`, `Курс зібрано за ${source} без ШІ: підтеми й завдання — з їхнього тексту.`)
           : result.notesTooShort
-            ? 'Текста в материалах маловато, поэтому курс собран по умному шаблону.'
-            : 'Курс собран по умному шаблону.'
+            ? L('Текста в материалах маловато, поэтому курс собран по умному шаблону.', 'Тексту в матеріалах замало, тому курс зібрано за розумним шаблоном.')
+            : L('Курс собран по умному шаблону.', 'Курс зібрано за розумним шаблоном.')
         showToast({
-          title: 'Демо-режим',
+          title: L('Демо-режим', 'Демо-режим'),
           text: result.noKey
-            ? `${how}${skippedNote || ' С ключом Gemini в Настройках маршрут будет ещё точнее.'}`
+            ? `${how}${skippedNote || L(' С ключом Gemini в Настройках маршрут будет ещё точнее.', ' З ключем Gemini в Налаштуваннях маршрут буде ще точнішим.')}`
             : `${result.reason}. ${how}${skippedNote}`,
         })
       }
@@ -202,7 +203,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Новый курс"
+        aria-label={L('Новый курс', 'Новий курс')}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className="relative flex h-full w-full flex-col overflow-hidden bg-white outline-none sm:h-[min(800px,94dvh)] sm:max-w-lg sm:rounded-3xl sm:shadow-float"
@@ -215,7 +216,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         <div className="shrink-0 px-5 pb-1" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex h-16 items-center justify-between gap-3">
             <IconButton
-              label="Назад"
+              label={L('Назад', 'Назад')}
               onClick={goBack}
               hidden={step === 0 || generating}
             >
@@ -231,11 +232,11 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                 transition={{ duration: 0.15 }}
                 className="text-[15px] font-extrabold text-ink-muted"
               >
-                {generating ? 'Почти готово' : `Шаг ${step + 1} из ${STEP_COUNT}`}
+                {generating ? L('Почти готово', 'Майже готово') : L(`Шаг ${step + 1} из ${STEP_COUNT}`, `Крок ${step + 1} з ${STEP_COUNT}`)}
               </motion.p>
             </AnimatePresence>
 
-            <IconButton label="Закрыть" onClick={onClose} hidden={generating}>
+            <IconButton label={L('Закрыть', 'Закрити')} onClick={onClose} hidden={generating}>
               <X className="h-5 w-5" strokeWidth={2.6} />
             </IconButton>
           </div>
@@ -246,7 +247,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
             aria-valuemin={0}
             aria-valuemax={STEP_COUNT}
             aria-valuenow={generating ? STEP_COUNT : step + 1}
-            aria-label="Прогресс создания курса"
+            aria-label={L('Прогресс создания курса', 'Прогрес створення курсу')}
           >
             <motion.div
               className="h-full rounded-full bg-cloud-accent"
@@ -327,11 +328,11 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
               {isLast ? (
                 <>
                   <Sparkles className="h-5 w-5" strokeWidth={2.6} />
-                  Создать маршрут
+                  {L('Создать маршрут', 'Створити маршрут')}
                 </>
               ) : (
                 <>
-                  Дальше
+                  {L('Дальше', 'Далі')}
                   <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
                 </>
               )}

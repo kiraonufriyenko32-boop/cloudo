@@ -1,14 +1,16 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Cloud, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { BuildStage, CourseBuildResult } from '../../lib/courseFactory'
 import { spring } from '../../lib/motion'
 
-const STAGES_BASE = [
-  'Анализируем тему и цель…',
-  'Разбиваем материал на лёгкие подтемы…',
-  'Готовим интерактивную доску и карточки…',
+const stagesBase = () => [
+  L('Анализируем тему и цель…', 'Аналізуємо тему і мету…'),
+  L('Разбиваем материал на лёгкие подтемы…', 'Розбиваємо матеріал на легкі підтеми…'),
+  L('Готовим интерактивную доску и карточки…', 'Готуємо інтерактивну дошку і картки…'),
 ]
+const STAGE_COUNT = 3
 const STEP_MS = 600
 
 /** Если Gemini думает дольше — показываем спокойную подсказку */
@@ -32,7 +34,7 @@ interface GeneratingProps {
  * третья — когда курс действительно готов (Gemini ответил или сработал шаблон).
  */
 export function Generating({ title, task, usesAI, readsMaterials = false, stage, onDone }: GeneratingProps) {
-  const STAGES = readsMaterials ? ['Изучаем твои материалы…', ...STAGES_BASE.slice(1)] : STAGES_BASE
+  const STAGES = readsMaterials ? [L('Изучаем твои материалы…', 'Вивчаємо твої матеріали…'), ...stagesBase().slice(1)] : stagesBase()
   const [done, setDone] = useState(0)
   const [slow, setSlow] = useState(false)
   const onDoneRef = useRef(onDone)
@@ -53,7 +55,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
     void task.then((result) => {
       if (!alive) return
       // Третья галочка — не раньше, чем через 1,8 с от старта, чтобы ритм не ломался.
-      const wait = Math.max(0, STEP_MS * STAGES_BASE.length - (Date.now() - started))
+      const wait = Math.max(0, STEP_MS * STAGE_COUNT - (Date.now() - started))
       timers.push(
         window.setTimeout(() => {
           setDone(3)
@@ -94,7 +96,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
         </motion.span>
       </div>
 
-      <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">Собираем маршрут</h2>
+      <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">{L('Собираем маршрут', 'Збираємо маршрут')}</h2>
       <p className="mt-1 max-w-[32ch] truncate text-[15px] font-bold text-cloud-deep">{title}</p>
 
       <ul className="mt-8 w-full max-w-sm space-y-3 text-left" aria-live="polite">
@@ -144,8 +146,8 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
             >
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
               {readsMaterials && stage !== 'course'
-                ? 'Gemini смотрит видео и читает материалы — с большими файлами это может занять пару минут.'
-                : 'Gemini пишет объяснения и карточки под твою тему — обычно это 1–3 минуты.'}
+                ? L('Gemini смотрит видео и читает материалы — с большими файлами это может занять пару минут.', 'Gemini дивиться відео і читає матеріали — з великими файлами це може зайняти кілька хвилин.')
+                : L('Gemini пишет объяснения и карточки под твою тему — обычно это 1–3 минуты.', 'Gemini пише пояснення і картки під твою тему — зазвичай це 1–3 хвилини.')}
             </motion.p>
           )}
         </AnimatePresence>

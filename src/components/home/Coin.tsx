@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, useAnimationControls, type Transition } from 'framer-motion'
 import { Check, Play } from 'lucide-react'
 import { memo } from 'react'
@@ -71,10 +72,10 @@ export const Coin = memo(function Coin({ index, title, state, onOpen }: CoinProp
 
   const label =
     state === 'future'
-      ? `Подтема ${index + 1}: ${title} — откроется позже`
+      ? L(`Подтема ${index + 1}: ${title} — откроется позже`, `Підтема ${index + 1}: ${title} — відкриється пізніше`)
       : state === 'active'
-        ? `Подтема ${index + 1}: ${title} — текущая, начать`
-        : `Подтема ${index + 1}: ${title} — пройдена, повторить`
+        ? L(`Подтема ${index + 1}: ${title} — текущая, начать`, `Підтема ${index + 1}: ${title} — поточна, почати`)
+        : L(`Подтема ${index + 1}: ${title} — пройдена, повторить`, `Підтема ${index + 1}: ${title} — пройдена, повторити`)
 
   const handleClick = () => {
     if (state === 'pressing') return

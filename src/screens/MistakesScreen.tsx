@@ -1,3 +1,4 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CircleCheck, Dumbbell, PartyPopper } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -16,23 +17,23 @@ export function MistakesScreen() {
 
   return (
     <>
-      <ScreenTitle eyebrow="Повторение" title="Разбор ошибок" />
+      <ScreenTitle eyebrow={L('Повторение', 'Повторення')} title={L('Разбор ошибок', 'Розбір помилок')} />
 
       {mistakes.length === 0 ? (
         <EmptyState
           icon={CircleCheck}
-          title="Ошибок нет — ты идёшь идеально!"
-          description="Карточки, на которых нажмёшь «Повторить», появятся здесь — и мы их спокойно отработаем."
+          title={L('Ошибок нет — ты идёшь идеально!', 'Помилок немає — ти йдеш ідеально!')}
+          description={L('Карточки, на которых нажмёшь «Повторить», появятся здесь — и мы их спокойно отработаем.', 'Картки, на яких натиснеш «Повторити», з’являться тут — і ми їх спокійно відпрацюємо.')}
         />
       ) : (
         <>
           <motion.div variants={rise} className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[15px] font-bold text-ink-muted">
-              {mistakes.length} {plural(mistakes.length, 'сложная карточка', 'сложные карточки', 'сложных карточек')}
+              {mistakes.length} {plural(mistakes.length, L('сложная карточка', 'складна картка'), L('сложные карточки', 'складні картки'), L('сложных карточек', 'складних карток'))}
             </p>
             <Button onClick={() => setTraining([...mistakes])} className="w-full sm:w-auto">
               <Dumbbell className="h-5 w-5" strokeWidth={2.6} />
-              Отработать ошибки
+              {L('Отработать ошибки', 'Відпрацювати помилки')}
             </Button>
           </motion.div>
 
@@ -96,7 +97,7 @@ function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) 
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label="Отработка ошибок"
+      aria-label={L('Отработка ошибок', 'Відпрацювання помилок')}
       className="fixed inset-0 z-50 bg-white"
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
@@ -113,16 +114,16 @@ function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) 
           >
             <PartyPopper className="h-9 w-9 text-cloud-deep" strokeWidth={2.2} />
           </motion.span>
-          <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">Ошибки отработаны!</h2>
+          <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">{L('Ошибки отработаны!', 'Помилки відпрацьовано!')}</h2>
           <p className="mt-2 max-w-[32ch] text-[15px] text-ink-muted">
-            Все карточки из этой тренировки теперь в копилке выученных.
+            {L('Все карточки из этой тренировки теперь в копилке выученных.', 'Усі картки з цього тренування тепер у скарбничці вивчених.')}
           </p>
           <Button className="mt-8 w-full max-w-xs" onClick={onClose}>
-            Готово
+            {L('Готово', 'Готово')}
           </Button>
         </div>
       ) : (
-        <Flashcards cards={deck} title="Отработка ошибок" onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
+        <Flashcards cards={deck} title={L('Отработка ошибок', 'Відпрацювання помилок')} onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
       )}
     </motion.div>,
     document.body,

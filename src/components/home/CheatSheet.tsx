@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CircleCheck, Clock, Lock, NotebookText, Play, X } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
@@ -76,18 +77,18 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="cheat-title" className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">
-              Шпаргалка курса
+              {L('Шпаргалка курса', 'Шпаргалка курсу')}
             </h2>
             <p className="truncate text-[14px] font-semibold text-ink-muted">{course.title}</p>
             <p className="mt-1 flex items-center gap-1.5 text-[13px] font-bold text-cloud-deep">
               <Clock className="h-3.5 w-3.5" strokeWidth={2.6} />
-              ≈ {minutes} мин на повторение · открыто {openCount} из {course.subtopics.length}
+              {L(`≈ ${minutes} мин на повторение · открыто ${openCount} из ${course.subtopics.length}`, `≈ ${minutes} хв на повторення · відкрито ${openCount} з ${course.subtopics.length}`)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрыть шпаргалку"
+            aria-label={L('Закрыть шпаргалку', 'Закрити шпаргалку')}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
           >
             <X className="h-5 w-5" strokeWidth={2.6} />
@@ -110,7 +111,7 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                     {s.index + 1}. {s.title}
                   </h3>
                   <span className={`shrink-0 text-[12px] font-extrabold ${s.done ? 'text-slate-400' : 'text-cloud-accent'}`}>
-                    {s.done ? 'пройдено' : 'сейчас'}
+                    {s.done ? L('пройдено', 'пройдено') : L('сейчас', 'зараз')}
                   </span>
                 </div>
 
@@ -145,7 +146,7 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
             <div className="mt-6 rounded-3xl bg-cloud-mist/60 p-4">
               <p className="flex items-center gap-2 text-[14px] font-extrabold text-ink-muted">
                 <Lock className="h-4 w-4" strokeWidth={2.4} />
-                Появятся в шпаргалке, когда дойдёшь до них:
+                {L('Появятся в шпаргалке, когда дойдёшь до них:', 'З’являться в шпаргалці, коли дійдеш до них:')}
               </p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink-faint">
                 {locked.map((l, i) => `${openCount + i + 1}. ${l.title}`).join(' · ')}

@@ -1,3 +1,4 @@
+import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CalendarDays, Clock } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -23,10 +24,10 @@ interface StepDateProps {
   onHoursChange: (hours: PrepHours) => void
 }
 
-const QUICK = [
-  { label: 'Завтра', days: 1 },
-  { label: 'Через 3 дня', days: 3 },
-  { label: 'Через неделю', days: 7 },
+const quick = () => [
+  { label: L('Завтра', 'Завтра'), days: 1 },
+  { label: L('Через 3 дня', 'Через 3 дні'), days: 3 },
+  { label: L('Через неделю', 'Через тиждень'), days: 7 },
 ]
 
 const firstOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1)
@@ -54,10 +55,10 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
 
   return (
     <div>
-      <StepHeading title="Когда день X?" />
+      <StepHeading title={L('Когда день X?', 'Коли день X?')} />
 
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Быстрый выбор даты">
-        {QUICK.map(({ label, days }) => {
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={L('Быстрый выбор даты', 'Швидкий вибір дати')}>
+        {quick().map(({ label, days }) => {
           const key = toKey(addDays(startOfToday(), days))
           const selected = key === date
           return (
@@ -95,7 +96,7 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
             <span className="text-ink">{formatLong(date)}</span> · {formatRelative(date)}
           </span>
         ) : (
-          <span>Выбери дату проверки</span>
+          <span>{L('Выбери дату проверки', 'Обери дату перевірки')}</span>
         )}
       </div>
 
@@ -113,9 +114,9 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
             <div ref={hoursRef} className="mt-5 scroll-mb-6 rounded-3xl bg-cloud-mist p-4">
               <h3 id="hours-title" className="mb-3 flex items-center gap-2 text-base font-extrabold text-ink">
                 <Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
-                Сколько часов у тебя есть на подготовку?
+                {L('Сколько часов у тебя есть на подготовку?', 'Скільки годин у тебе є на підготовку?')}
               </h3>
-              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Часы на подготовку">
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={L('Часы на подготовку', 'Години на підготовку')}>
                 {PREP_HOURS.map(({ value, label }) => {
                   const selected = hours === value
                   return (

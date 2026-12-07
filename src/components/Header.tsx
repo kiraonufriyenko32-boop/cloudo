@@ -1,11 +1,16 @@
+import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown, Cloud } from 'lucide-react'
 import { splitTitle } from '../lib/courses'
 import { spring } from '../lib/motion'
+import { useState } from 'react'
 import { selectActiveCourse, useAppState } from '../lib/store'
+import { playPop } from '../lib/sound'
+import { CoursesSheet } from './CourseSheets'
 
-export function Header() {
+export function Header({ onNewCourse }: { onNewCourse: () => void }) {
   const course = useAppState(selectActiveCourse)
+  const [open, setOpen] = useState(false)
   const parts = course ? splitTitle(course.title) : null
 
   return (
@@ -14,7 +19,7 @@ export function Header() {
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5 md:px-8">
-        <a href="#" className="flex shrink-0 items-center gap-2 rounded-2xl" aria-label="Cloudo — на главную">
+        <a href="#" className="flex shrink-0 items-center gap-2 rounded-2xl" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
           <motion.span
             className="grid h-9 w-9 place-items-center rounded-2xl bg-cloud-soft"
             whileHover={{ rotate: -8, scale: 1.06 }}
@@ -29,6 +34,11 @@ export function Header() {
         <motion.button
           type="button"
           layout
+          onClick={() => {
+            playPop()
+            setOpen(true)
+          }}
+          aria-haspopup="dialog"
           className={`flex min-h-[40px] min-w-0 items-center gap-2 rounded-full border py-1.5 pl-3 pr-2.5 text-sm font-bold ${
             parts
               ? 'border-cloud-soft bg-cloud-mist text-cloud-deep'
@@ -36,7 +46,7 @@ export function Header() {
           }`}
           whileTap={{ scale: 0.96 }}
           transition={spring.snappy}
-          aria-label={parts ? `Текущий набор: ${course!.title}` : 'Курс ещё не выбран'}
+          aria-label={parts ? L(`Текущий набор: ${course!.title}`, `Поточний набір: ${course!.title}`) : L('Курс ещё не выбран', 'Курс ще не вибрано')}
         >
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${parts ? 'bg-cloud-accent' : 'bg-ink-faint/50'}`}
@@ -62,13 +72,14 @@ export function Header() {
                   )}
                 </>
               ) : (
-                'Пока без курса'
+                L('Пока без курса', 'Поки без курсу')
               )}
             </motion.span>
           </AnimatePresence>
           <ChevronDown className="h-4 w-4 shrink-0 opacity-70" strokeWidth={2.5} />
         </motion.button>
       </div>
+      <CoursesSheet open={open} onClose={() => setOpen(false)} onNewCourse={onNewCourse} />
     </header>
   )
 }

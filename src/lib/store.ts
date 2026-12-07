@@ -1,3 +1,4 @@
+import { setCurrentLang, type Lang } from './i18n'
 import type { MaterialKind, MaterialRef } from './materials/types'
 import { useSyncExternalStore } from 'react'
 import { sanitizeContent } from './content/validate'
@@ -23,6 +24,8 @@ export interface Settings {
   voiceEnabled: boolean
   /** Личный ключ Gemini API — хранится только в этом браузере */
   apiKey: string
+  /** Язык интерфейса */
+  lang: Lang
 }
 
 export interface Mistake {
@@ -54,7 +57,8 @@ export interface AppState {
   stats: Stats
 }
 
-const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '' }
+/** Новым пользователям — украинский интерфейс. */
+const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk' }
 const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [] }
 
 const CHECK_IDS = new Set(CHECK_TYPES.map((c) => c.id))
@@ -70,6 +74,8 @@ function parseSettings(v: unknown): Settings {
     tone: s.tone === 'gossip' || s.tone === 'tutor' ? s.tone : DEFAULT_SETTINGS.tone,
     voiceEnabled: typeof s.voiceEnabled === 'boolean' ? s.voiceEnabled : DEFAULT_SETTINGS.voiceEnabled,
     apiKey: typeof s.apiKey === 'string' ? s.apiKey.trim().slice(0, 200) : '',
+    // У сохранений до появления выбора языка интерфейс был русским — так и оставляем.
+    lang: s.lang === 'uk' || s.lang === 'ru' ? s.lang : 'ru',
   }
 }
 
@@ -212,7 +218,7 @@ function read(): AppState {
             version: 2,
             courses,
             activeCourseId: courses.some((c) => c.id === legacy.activeCourseId) ? (legacy.activeCourseId as string) : courses[0].id,
-            settings: DEFAULT_SETTINGS,
+            settings: { ...DEFAULT_SETTINGS, lang: 'ru' },
             mistakes: [],
             stats: EMPTY_STATS,
           }
@@ -239,10 +245,12 @@ function write(next: AppState) {
 // ---------- внешнее хранилище для React ----------
 
 let state: AppState = read()
+setCurrentLang(state.settings.lang)
 const listeners = new Set<() => void>()
 
 function setState(next: AppState) {
   state = next
+  setCurrentLang(next.settings.lang)
   write(next)
   listeners.forEach((l) => l())
 }
@@ -252,6 +260,7 @@ function subscribe(listener: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key !== STORAGE_KEY) return
     state = read()
+    setCurrentLang(state.settings.lang)
     listener()
   }
   window.addEventListener('storage', onStorage)
@@ -268,6 +277,18 @@ function setSettings(patch: Partial<Settings>) {
 }
 
 export const actions = {
+  /** Удалить набор вместе с его ошибками; активным становится следующий набор. */
+  removeCourse(courseId: string) {
+    const courses = state.courses.filter((c) => c.id !== courseId)
+    if (courses.length === state.courses.length) return
+    setState({
+      ...state,
+      courses,
+      activeCourseId: state.activeCourseId === courseId ? (courses[0]?.id ?? null) : state.activeCourseId,
+      mistakes: state.mistakes.filter((m) => m.courseId !== courseId),
+    })
+  },
+
   addCourse(course: Course) {
     setState({ ...state, courses: [course, ...state.courses], activeCourseId: course.id })
   },
@@ -280,6 +301,7 @@ export const actions = {
   setTone: (tone: Tone) => setSettings({ tone }),
   setVoiceEnabled: (voiceEnabled: boolean) => setSettings({ voiceEnabled }),
   setApiKey: (apiKey: string) => setSettings({ apiKey: apiKey.trim() }),
+  setLang: (lang: Lang) => setSettings({ lang }),
 
   /** Засчитать подтему. Продвигает маршрут, только если это текущая монетка (повтор пройденной не сдвигает). */
   completeSubtopic(courseId: string, index: number) {
@@ -337,7 +359,7 @@ export const actions = {
     } catch {
       /* хранилище недоступно — состояние всё равно обнулится в памяти */
     }
-    setState(freshState({ ...DEFAULT_SETTINGS, apiKey }))
+    setState(freshState({ ...DEFAULT_SETTINGS, apiKey, lang: state.settings.lang }))
   },
 }
 
