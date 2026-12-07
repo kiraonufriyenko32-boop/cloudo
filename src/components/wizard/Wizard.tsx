@@ -2,6 +2,7 @@ import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { resumePending } from '../../lib/aiQueue'
 import { buildCourse, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
 import { daysFromToday, type DateKey } from '../../lib/dates'
@@ -120,6 +121,8 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   const finish = useCallback(
     (result: CourseBuildResult) => {
       actions.addCourse(result.course)
+      // Остальные уроки Gemini дописывает в фоне, пока ученик проходит первые.
+      void resumePending()
       onCreated(result.course)
       const n = result.skipped ?? 0
       const skippedNote = n

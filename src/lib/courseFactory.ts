@@ -1,7 +1,7 @@
 import { courseFromNotes, notesUsable } from './content/fromNotes'
 import { newId, splitTitle, type CheckType, type Course, type PrepHours } from './courses'
 import type { DateKey } from './dates'
-import { describeGeminiError, digestMaterials, generateCourse, GeminiError, NOTES_PROMPT_MAX } from './gemini'
+import { describeGeminiError, digestMaterials, generateOutline, generateSubtopic, GeminiError, NOTES_PROMPT_MAX } from './gemini'
 import { needsGemini, usableOffline, type MaterialItem } from './materials/types'
 import { buildSubtopics } from './plan'
 import { getAppState } from './store'
@@ -20,6 +20,9 @@ export interface CourseDraft {
 
 /** Этап сборки — для экрана генерации */
 export type BuildStage = 'materials' | 'course'
+
+/** Сколько уроков Gemini пишет до открытия курса (остальные — в фоне). */
+const FIRST_LESSONS = 2
 
 export interface CourseBuildResult {
   course: Course
@@ -113,14 +116,27 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
 
   // Шаг 2: сам маршрут.
   onStage?.('course')
+  // Быстрая схема: план курса (секунды) → первые два урока параллельно → курс готов.
+  // Остальные уроки дописываются в фоне (aiQueue), пока ученик проходит первые.
   try {
-    const generated = await generateCourse({ ...draft, notes: hasNotes ? notes : undefined, count: template.length }, apiKey)
+    const req = { ...draft, notes: hasNotes ? notes : undefined, count: template.length }
+    const plan = await generateOutline(req, apiKey)
+    const first = await Promise.allSettled(
+      plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(req, plan, i, apiKey)),
+    )
+    if (first[0].status === 'rejected') throw first[0].reason
+    const subtopics = plan.map((p, i) => ({
+      id: newId(),
+      title: p.title,
+      content: first[i]?.status === 'fulfilled' ? first[i].value : undefined,
+    }))
     return {
       course: {
         ...base,
         fromNotes: hasNotes || undefined,
         generatedBy: 'gemini',
-        subtopics: generated.map((g) => ({ id: newId(), title: g.title, content: g.content })),
+        subtopics,
+        aiPlan: subtopics.every((st) => st.content) ? undefined : { focus: plan.map((p) => p.focus), notes: req.notes },
       },
       mode: 'ai',
       ...extra,

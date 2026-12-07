@@ -23,7 +23,8 @@ let workingModel: string = GEMINI_MODEL
 const API = 'https://generativelanguage.googleapis.com/v1beta/models'
 // Модели Gemini 3.x «думают» перед ответом, поэтому таймауты с запасом:
 // большой курс в JSON может собираться несколько минут.
-const GENERATE_TIMEOUT_MS = 240_000
+const OUTLINE_TIMEOUT_MS = 60_000
+const SUBTOPIC_TIMEOUT_MS = 120_000
 const CHECK_TIMEOUT_MS = 45_000
 const TUTOR_TIMEOUT_MS = 60_000
 const DIGEST_TIMEOUT_MS = 300_000
@@ -108,59 +109,62 @@ const SHAPE_SCHEMA = {
   required: ['kind', 'x', 'y'],
 }
 
-const RESPONSE_SCHEMA = {
+/** Содержимое одной подтемы (без названия — оно приходит из плана курса). */
+const SUBTOPIC_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    subtopics: {
+    steps: {
       type: 'ARRAY',
       items: {
         type: 'OBJECT',
         properties: {
           title: STR,
-          steps: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                title: STR,
-                tutor: STR,
-                gossip: STR,
-                tutorNotes: { type: 'ARRAY', items: STR },
-                gossipNotes: { type: 'ARRAY', items: STR },
-                shapes: { type: 'ARRAY', items: SHAPE_SCHEMA },
-              },
-              required: ['title', 'tutor', 'gossip', 'tutorNotes', 'gossipNotes', 'shapes'],
-            },
-          },
-          cards: {
-            type: 'ARRAY',
-            items: { type: 'OBJECT', properties: { q: STR, a: STR }, required: ['q', 'a'] },
-          },
-          quiz: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                q: STR,
-                options: { type: 'ARRAY', items: STR },
-                correct: { type: 'INTEGER' },
-                why: STR,
-                trap: STR,
-              },
-              required: ['q', 'options', 'correct', 'why', 'trap'],
-            },
-          },
-          practice: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: { text: STR, distractors: { type: 'ARRAY', items: STR } },
-              required: ['text', 'distractors'],
-            },
-          },
+          tutor: STR,
+          gossip: STR,
+          tutorNotes: { type: 'ARRAY', items: STR },
+          gossipNotes: { type: 'ARRAY', items: STR },
+          shapes: { type: 'ARRAY', items: SHAPE_SCHEMA },
         },
-        required: ['title', 'steps', 'cards', 'quiz', 'practice'],
+        required: ['title', 'tutor', 'gossip', 'tutorNotes', 'gossipNotes', 'shapes'],
       },
+    },
+    cards: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { q: STR, a: STR }, required: ['q', 'a'] },
+    },
+    quiz: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          q: STR,
+          options: { type: 'ARRAY', items: STR },
+          correct: { type: 'INTEGER' },
+          why: STR,
+          trap: STR,
+        },
+        required: ['q', 'options', 'correct', 'why', 'trap'],
+      },
+    },
+    practice: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { text: STR, distractors: { type: 'ARRAY', items: STR } },
+        required: ['text', 'distractors'],
+      },
+    },
+  },
+  required: ['steps', 'cards', 'quiz', 'practice'],
+}
+
+/** План курса: только названия подтем и их фокус — маленький и быстрый ответ. */
+const OUTLINE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    subtopics: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { title: STR, focus: STR }, required: ['title', 'focus'] },
     },
   },
   required: ['subtopics'],
@@ -173,7 +177,8 @@ export const UKRAINIAN_RULE =
   'пиши ВИКЛЮЧНО українською мовою (українська шкільна термінологія). Жодного слова російською, навіть якщо тема ' +
   'чи матеріали учня написані російською — перекладай українською. Власні назви та формули залишай як є.'
 
-function buildPrompt(req: CourseRequest): string {
+/** Общий контекст курса: тема, цель, проверка, правило языка, материалы ученика. */
+function courseContext(req: CourseRequest): string[] {
   const days = Math.max(1, daysFromToday(req.examDate))
   const hours = req.prepHours ? (req.prepHours === 4 ? '4 і більше годин' : `${req.prepHours} год`) : null
   const depth =
@@ -182,19 +187,50 @@ function buildPrompt(req: CourseRequest): string {
       : req.targetGrade >= 7
         ? 'Учень хоче впевнений середній-високий бал: чітко, по суті, ключові факти і приклади.'
         : 'Учневі важливо зрозуміти базу: тільки найголовніше, простими словами, без перевантаження.'
-  const check = CHECK_UK[req.checkType]
-
+  const date = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(fromKey(req.examDate))
   return [
-    'Ти — методист освітнього застосунку Cloudo. Склади навчальний маршрут для українського школяра.',
+    'Ти — методист освітнього застосунку Cloudo. Складаєш навчальний маршрут для українського школяра.',
     UKRAINIAN_RULE,
     '',
     `Тема: «${req.title}».`,
-    `Перевірка: ${check}, ${new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(fromKey(req.examDate))} (через ${days} дн.).${hours ? ` Часу на підготовку: ${hours}.` : ''}`,
+    `Перевірка: ${CHECK_UK[req.checkType]}, ${date} (через ${days} дн.).${hours ? ` Часу на підготовку: ${hours}.` : ''}`,
     `Мета: ${req.targetGrade} з 12. ${depth}`,
+    ...(req.notes
+      ? [
+          '',
+          'ВАЖЛИВО: учень надіслав свої матеріали (конспект, параграф, презентації, переказ відео й посилань). Будуй усе СУВОРО за ними:',
+          'не додавай фактів, яких у них немає. Якщо в матеріалах є помилка — не повторюй її мовчки, а м’яко виправ у поясненні.',
+          'Якщо матеріали російською чи іншою мовою — усе одно пиши весь контент українською.',
+          '--- МАТЕРІАЛИ ---',
+          req.notes.slice(0, NOTES_PROMPT_MAX),
+          '--- КІНЕЦЬ МАТЕРІАЛІВ ---',
+        ]
+      : []),
+  ]
+}
+
+function outlinePrompt(req: CourseRequest): string {
+  return [
+    ...courseContext(req),
     '',
-    `Зроби рівно ${req.count} підтем у логічному порядку. Остання підтема — підсумкове повторення у форматі «${check}».`,
-    'Для кожної підтеми:',
-    '- title — коротка назва (2–5 слів);',
+    `Склади план: рівно ${req.count} підтем у логічному порядку, від простого до складного.`,
+    `Остання підтема — підсумкове повторення у форматі «${CHECK_UK[req.checkType]}».`,
+    req.notes ? 'Підтеми називай за розділами матеріалів учня.' : '',
+    'Для кожної: title — коротка назва (2–5 слів), focus — одне речення: що саме вивчаємо в цій підтемі.',
+    'Відповідь — тільки JSON за схемою.',
+  ].join('\n')
+}
+
+function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
+  const item = plan[index]
+  return [
+    ...courseContext(req),
+    '',
+    'План маршруту:',
+    ...plan.map((p, i) => `${i + 1}. ${p.title} — ${p.focus}`),
+    '',
+    `Зараз склади ТІЛЬКИ підтему №${index + 1} «${item.title}» (${item.focus}). Не повторюй зміст інших підтем.`,
+    index === plan.length - 1 ? `Це підсумкове повторення всієї теми у форматі «${CHECK_UK[req.checkType]}».` : '',
     '- steps — 3 кроки пояснення для інтерактивної дошки (можна 4, якщо тема складна). У кожному кроці:',
     '  • title — заголовок кроку (до 6 слів);',
     '  • tutor — пояснення «доброзичливого репетитора»: 2–4 ЦІЛИХ закінчених речення, зрозуміло, структуровано, по суті. Ніколи не обривай речення;',
@@ -219,18 +255,9 @@ function buildPrompt(req: CourseRequest): string {
     'Схема має справді пояснювати крок: будова, процес, порівняння, стрічка часу або ланцюжок причин.',
     '',
     'Усі факти, дати, формули й визначення мають бути точними. Не вигадуй. Відповідь — тільки JSON за схемою.',
-    ...(req.notes
-      ? [
-          '',
-          'ВАЖЛИВО: учень надіслав свої матеріали (конспект, параграф, презентації, переказ відео й посилань). Будуй підтеми, пояснення, картки, тест і завдання СУВОРО за ними:',
-          'не додавай фактів, яких у них немає; підтеми називай за їхніми розділами. Якщо в матеріалах є помилка — не повторюй її мовчки, а м’яко виправ у поясненні.',
-          'Якщо матеріали російською чи іншою мовою — усе одно пиши весь контент українською.',
-          '--- МАТЕРІАЛИ ---',
-          req.notes.slice(0, NOTES_PROMPT_MAX),
-          '--- КІНЕЦЬ МАТЕРІАЛІВ ---',
-        ]
-      : []),
-  ].join('\n')
+  ]
+    .filter((line, i, all) => line !== '' || all[i - 1] !== '')
+    .join('\n')
 }
 
 const CHECK_UK: Record<CheckType, string> = {
@@ -316,62 +343,75 @@ async function callModel(suffix: string, init: RequestInit, timeoutMs: number): 
 }
 
 /** Сгенерировать подтемы с контентом. Бросает GeminiError при любой проблеме. */
-export async function generateCourse(req: CourseRequest, apiKey: string): Promise<GeneratedSubtopic[]> {
-  const key = apiKey.trim()
-  if (!key) throw new GeminiError('no-key')
+export interface OutlineItem {
+  title: string
+  focus: string
+}
 
+/** Один запрос generateContent с JSON-схемой; возвращает текст ответа. */
+async function generateJSON(key: string, prompt: string, schema: object, maxTokens: number, timeoutMs: number): Promise<string> {
   const res = await callModel(
     ':generateContent',
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: buildPrompt(req) }] }],
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           responseMimeType: 'application/json',
-          responseSchema: RESPONSE_SCHEMA,
+          responseSchema: schema,
           temperature: 0.7,
-          // В лимит входят и токены «размышления» модели — с запасом, чтобы JSON не оборвался.
-          maxOutputTokens: 65536,
+          // Короткое «размышление»: ответ в разы быстрее, качество для учебного JSON то же.
+          thinkingConfig: FAST_THINKING,
+          maxOutputTokens: maxTokens,
         },
       }),
     },
-    GENERATE_TIMEOUT_MS,
+    timeoutMs,
   )
-
-  let text = ''
   try {
-    const data = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[]
-    }
-    text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+    return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
   } catch {
     throw new GeminiError('bad-response')
   }
-  return parseCourseJSON(text, req.count)
 }
 
-/** Разбор и проверка JSON от модели. Экспортируется для тестов. */
-export function parseCourseJSON(text: string, count: number): GeneratedSubtopic[] {
-  let parsed: unknown
+const parseJSON = (text: string): unknown => {
   try {
-    parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''))
+    return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''))
   } catch {
     throw new GeminiError('bad-response')
   }
-  const list = (parsed as { subtopics?: unknown })?.subtopics
-  if (!Array.isArray(list)) throw new GeminiError('bad-response')
+}
 
-  const out: GeneratedSubtopic[] = []
-  list.slice(0, Math.max(count + 2, 3)).forEach((item, i) => {
-    if (!item || typeof item !== 'object') return
-    const raw = item as Record<string, unknown>
-    const title = typeof raw.title === 'string' ? raw.title.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
-    const content = sanitizeContent(raw, `ai${Date.now().toString(36)}-${i}`)
-    if (title && content) out.push({ title, content })
-  })
+/** Шаг 1: план курса — названия подтем (быстро, несколько секунд). */
+export async function generateOutline(req: CourseRequest, apiKey: string): Promise<OutlineItem[]> {
+  const key = apiKey.trim()
+  if (!key) throw new GeminiError('no-key')
+  const text = await generateJSON(key, outlinePrompt(req), OUTLINE_SCHEMA, 4096, OUTLINE_TIMEOUT_MS)
+  const list = (parseJSON(text) as { subtopics?: unknown })?.subtopics
+  if (!Array.isArray(list)) throw new GeminiError('bad-response')
+  const out = list
+    .map((x) => x as Record<string, unknown>)
+    .map((x) => ({
+      title: typeof x.title === 'string' ? x.title.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
+      focus: typeof x.focus === 'string' ? x.focus.replace(/\s+/g, ' ').trim().slice(0, 240) : '',
+    }))
+    .filter((x) => x.title)
+    .slice(0, Math.max(req.count + 2, 3))
   if (out.length < 2) throw new GeminiError('bad-response')
   return out
+}
+
+/** Шаг 2: содержимое одной подтемы по плану. Подтемы можно генерировать параллельно. */
+export async function generateSubtopic(req: CourseRequest, plan: OutlineItem[], index: number, apiKey: string): Promise<SubtopicContent> {
+  const key = apiKey.trim()
+  if (!key) throw new GeminiError('no-key')
+  const text = await generateJSON(key, subtopicPrompt(req, plan, index), SUBTOPIC_SCHEMA, 16384, SUBTOPIC_TIMEOUT_MS)
+  const content = sanitizeContent(parseJSON(text), `ai${Date.now().toString(36)}-${index}`)
+  if (!content) throw new GeminiError('bad-response')
+  return content
 }
 
 /**

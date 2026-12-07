@@ -2,7 +2,7 @@ import { setCurrentLang, type Lang } from './i18n'
 import type { MaterialKind, MaterialRef } from './materials/types'
 import { useSyncExternalStore } from 'react'
 import { sanitizeContent } from './content/validate'
-import type { Tone } from './content/types'
+import type { SubtopicContent, Tone } from './content/types'
 import { CHECK_TYPES, GRADE_MAX, GRADE_MIN, type Course, type Subtopic } from './courses'
 import { toKey } from './dates'
 import { buildSubtopics } from './plan'
@@ -124,6 +124,16 @@ function parseStats(v: unknown): Stats {
   }
 }
 
+function parseAiPlan(v: unknown): Course['aiPlan'] {
+  if (!v || typeof v !== 'object') return undefined
+  const p = v as Raw
+  if (!Array.isArray(p.focus)) return undefined
+  return {
+    focus: p.focus.map((f) => (typeof f === 'string' ? f.slice(0, 240) : '')),
+    notes: typeof p.notes === 'string' ? p.notes.slice(0, 30_000) : undefined,
+  }
+}
+
 function parseDay(v: unknown, n: (x: unknown) => number): DayStats {
   if (!v || typeof v !== 'object') return emptyDay()
   const d = v as Raw
@@ -189,6 +199,7 @@ function parseCourseV2(v: unknown): Course | null {
     materials,
     generatedBy,
     chestClaimed: c.chestClaimed === true || undefined,
+    aiPlan: parseAiPlan(c.aiPlan),
     subtopics,
     progress: Math.max(0, Math.min(Math.floor(course.progress), subtopics.length)),
   }
@@ -302,6 +313,18 @@ function setSettings(patch: Partial<Settings>) {
 }
 
 export const actions = {
+  /** Gemini дописал урок подтемы. Когда готовы все — план больше не нужен. */
+  setSubtopicContent(courseId: string, subtopicId: string, content: SubtopicContent) {
+    setState({
+      ...state,
+      courses: state.courses.map((c) => {
+        if (c.id !== courseId) return c
+        const subtopics = c.subtopics.map((st) => (st.id === subtopicId ? { ...st, content } : st))
+        return { ...c, subtopics, aiPlan: subtopics.every((st) => st.content) ? undefined : c.aiPlan }
+      }),
+    })
+  },
+
   /** Открыть «Сундук награды» на тропинке: один раз на курс, бонус к опыту. */
   claimChest(courseId: string, xp: number) {
     const course = state.courses.find((c) => c.id === courseId)

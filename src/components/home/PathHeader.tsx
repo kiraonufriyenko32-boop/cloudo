@@ -1,7 +1,8 @@
 import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
-import { CalendarDays, FileText, NotebookText, Target, Trash2 } from 'lucide-react'
+import { CalendarDays, FileText, Loader2, NotebookText, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { pendingCount } from '../../lib/aiQueue'
 import { checkTypeLabel, splitTitle, type Course } from '../../lib/courses'
 import { daysFromToday, formatLong, formatRelative } from '../../lib/dates'
 import { spring } from '../../lib/motion'
@@ -12,6 +13,7 @@ import { CheatSheet } from './CheatSheet'
 export function PathHeader({ course }: { course: Course }) {
   const { subject, topic } = splitTitle(course.title)
   const total = course.subtopics.length
+  const pending = pendingCount(course)
   const days = daysFromToday(course.examDate)
   const soon = days <= 2
   const [cheatOpen, setCheatOpen] = useState(false)
@@ -85,6 +87,15 @@ export function PathHeader({ course }: { course: Course }) {
             {course.materials?.length
               ? L(`По твоим материалам · ${course.materials.length}`, `За твоїми матеріалами · ${course.materials.length}`)
               : L('По твоему конспекту', 'За твоїм конспектом')}
+          </span>
+        )}
+        {pending > 0 && (
+          <span className="inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-full bg-violet-50 px-3 text-violet-700">
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.4} />
+            {L(
+              `Gemini дописывает уроки · ${total - pending} из ${total}`,
+              `Gemini дописує уроки · ${total - pending} з ${total}`,
+            )}
           </span>
         )}
       </div>

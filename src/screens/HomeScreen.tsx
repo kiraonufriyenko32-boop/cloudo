@@ -10,7 +10,11 @@ import { HomeRail } from '../components/home/HomeRail'
 import { PathHeader } from '../components/home/PathHeader'
 import { SphereField } from '../components/home/SphereField'
 import { LessonScreen } from '../components/lesson/LessonScreen'
+import { Mascot } from '../components/art/Mascot'
+import { ensureSubtopic } from '../lib/aiQueue'
 import { emitHomeReceive } from '../lib/events'
+import { describeGeminiError, GeminiError } from '../lib/gemini'
+import { showToast } from '../lib/toast'
 import { rise, spring } from '../lib/motion'
 import { playClick } from '../lib/sound'
 import { actions, selectActiveCourse, selectActiveCourseId, selectCourses, useAppState } from '../lib/store'
@@ -62,12 +66,34 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
   const select = useCallback((id: string) => actions.setActiveCourse(id), [])
 
   // Монетка (текущая или пройденная) → урок
+  const [preparing, setPreparing] = useState<string | null>(null)
+
   const openCoin = useCallback(
     (index: number) => {
-      if (pressing || !course) return
-      setLesson({ courseId: course.id, index, startedAt: Date.now() })
+      if (pressing || preparing || !course) return
+      const open = () => setLesson({ courseId: course.id, index, startedAt: Date.now() })
+      // Урок ещё дописывается Gemini — ждём его (или запускаем) вместо демо-шаблона.
+      if (course.generatedBy === 'gemini' && !course.subtopics[index].content) {
+        setPreparing(course.subtopics[index].title)
+        ensureSubtopic(course.id, index)
+          .catch((e: unknown) => {
+            showToast({
+              title: L('Урок пока не готов', 'Урок поки не готовий'),
+              text: L(
+                `${e instanceof GeminiError ? describeGeminiError(e) : 'Gemini не ответил'}. Показываю урок в демо-режиме — Gemini попробует ещё раз позже.`,
+                `${e instanceof GeminiError ? describeGeminiError(e) : 'Gemini не відповів'}. Показую урок у демо-режимі — Gemini спробує ще раз пізніше.`,
+              ),
+            })
+          })
+          .finally(() => {
+            setPreparing(null)
+            open()
+          })
+        return
+      }
+      open()
     },
-    [pressing, course],
+    [pressing, preparing, course],
   )
 
   const closeLesson = useCallback(() => setLesson(null), [])
@@ -165,6 +191,8 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
         <HomeRail />
       </div>
 
+      <AnimatePresence>{preparing && <PreparingLesson title={preparing} />}</AnimatePresence>
+
       <AnimatePresence>
         {lesson && lessonCourse && (
           <LessonScreen
@@ -178,5 +206,26 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
       </AnimatePresence>
       <LessonResult result={result} onLanded={onLanded} />
     </div>
+  )
+}
+
+/** Экран ожидания, пока Gemini дописывает урок, на который нажали. */
+function PreparingLesson({ title }: { title: string }) {
+  return (
+    <motion.div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/95 px-6 text-center backdrop-blur-sm"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <Mascot mood="think" size={120} />
+      <h2 className="mt-5 text-[24px] font-extrabold tracking-tight text-ink">{L('Готовим урок…', 'Готуємо урок…')}</h2>
+      <p className="mt-1 text-[16px] font-bold text-cloud-deep">{title}</p>
+      <p className="mt-3 max-w-[34ch] text-[14px] text-ink-muted">
+        {L('Gemini дописывает объяснения и задания — обычно это 10–20 секунд.', 'Gemini дописує пояснення й завдання — зазвичай це 10–20 секунд.')}
+      </p>
+    </motion.div>
   )
 }
