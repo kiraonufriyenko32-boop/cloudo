@@ -7,6 +7,7 @@ import type { QuizQuestion } from '../../lib/content/types'
 import { spring } from '../../lib/motion'
 import { playKnow, playRetry } from '../../lib/sound'
 import { Button } from '../Button'
+import { MascotSays } from '../art/Mascot'
 
 interface QuizProps {
   questions: QuizQuestion[]
@@ -98,6 +99,12 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
             transition={spring.soft}
             className="mx-auto max-w-2xl"
           >
+            <div className="mb-4">
+              <MascotSays
+                mood={!answered ? 'think' : isRight ? 'happy' : 'sad'}
+                text={!answered ? thinkLine(index) : isRight ? praiseLine(index) : cheerLine(index)}
+              />
+            </div>
             <h2 className="text-[22px] font-extrabold leading-snug tracking-tight text-ink [text-wrap:balance] md:text-[28px]">{q.q}</h2>
 
             <div className="mt-6 grid gap-3" role="radiogroup" aria-label={L('Варианты ответа', 'Варіанти відповіді')}>
@@ -113,17 +120,17 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
                     aria-checked={isPicked}
                     disabled={answered}
                     onClick={() => pick(optIndex)}
-                    whileTap={answered ? undefined : { scale: 0.98 }}
                     animate={state === 'wrong' ? { x: [0, -6, 6, -3, 3, 0] } : { x: 0 }}
                     transition={{ duration: 0.35 }}
-                    className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-[16px] font-bold transition-colors duration-200 md:text-[17px] ${
+                    /* Объёмная кнопка: толстая нижняя граница, при нажатии «проседает» */
+                    className={`flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-2 border-b-[5px] px-4 py-3 text-left text-[16px] font-bold transition-[background-color,border-color,transform] duration-150 md:text-[17px] ${
                       state === 'idle'
-                        ? 'border-cloud-soft bg-white text-ink hover:border-cloud-accent/50 hover:bg-cloud-mist'
+                        ? 'border-slate-200 border-b-slate-300 bg-white text-ink hover:border-sky-300 hover:border-b-sky-400 hover:bg-sky-50 active:translate-y-[3px] active:border-b-2'
                         : state === 'correct'
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                          ? 'border-emerald-300 border-b-emerald-500 bg-emerald-50 text-emerald-800'
                           : state === 'wrong'
-                            ? 'border-rose-300 bg-rose-50 text-rose-700'
-                            : 'border-cloud-soft bg-white text-ink-faint'
+                            ? 'border-rose-300 border-b-rose-500 bg-rose-50 text-rose-700'
+                            : 'border-slate-200 border-b-slate-200 bg-white text-ink-faint'
                     }`}
                   >
                     <span
@@ -183,3 +190,36 @@ export function Quiz({ questions, title, onWrong, onDone }: QuizProps) {
     </div>
   )
 }
+
+// Реплики Облачка: стабильные для каждого вопроса, чтобы не мелькали при перерисовке.
+const pickLine = (lines: [string, string][], n: number) => {
+  const [ru, uk] = lines[n % lines.length]
+  return L(ru, uk)
+}
+const thinkLine = (n: number) =>
+  pickLine(
+    [
+      ['Читай внимательно — ловушки рядом!', 'Читай уважно — пастки поруч!'],
+      ['Хм, а ты как думаешь?', 'Хм, а ти як думаєш?'],
+      ['Не спеши, вспомни схему с доски.', 'Не поспішай, згадай схему з дошки.'],
+    ],
+    n,
+  )
+const praiseLine = (n: number) =>
+  pickLine(
+    [
+      ['Ура, точно в цель!', 'Ура, точно в ціль!'],
+      ['Вот это да! Так держать!', 'Оце так! Так тримати!'],
+      ['Идеально! Ты всё поняла.', 'Ідеально! Ти все зрозуміла.'],
+    ],
+    n,
+  )
+const cheerLine = (n: number) =>
+  pickLine(
+    [
+      ['Ничего страшного — разберём ошибку!', 'Нічого страшного — розберемо помилку!'],
+      ['Ой, хитрая ловушка. Теперь ты её знаешь!', 'Ой, хитра пастка. Тепер ти її знаєш!'],
+      ['Ошибки — это рост. Читай пояснение!', 'Помилки — це ріст. Читай пояснення!'],
+    ],
+    n,
+  )

@@ -29,7 +29,7 @@ export function TabBar({ active, onChange }: TabBarProps) {
 
   return (
     <nav
-      className="fixed inset-x-0 z-40 flex justify-center px-4"
+      className="fixed inset-x-0 z-40 flex justify-center px-4 lg:hidden"
       style={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
       aria-label={L('Основная навигация', 'Основна навігація')}
     >

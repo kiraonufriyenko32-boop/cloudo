@@ -7,6 +7,7 @@ import type { ClozeTask } from '../../lib/content/types'
 import { spring } from '../../lib/motion'
 import { playKnow, playPop, playRetry } from '../../lib/sound'
 import { Button } from '../Button'
+import { MascotSays } from '../art/Mascot'
 
 interface PracticeProps {
   tasks: ClozeTask[]
@@ -147,6 +148,20 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
         <div className="mx-auto max-w-2xl">
+          <div className="mb-4">
+            <MascotSays
+              mood={solved ? 'happy' : result ? 'sad' : 'idle'}
+              text={
+                solved
+                  ? attempts === 1
+                    ? L('С первого раза! Ты супер!', 'З першого разу! Ти супер!')
+                    : L('Получилось! Мысль собрана.', 'Вийшло! Думку зібрано.')
+                  : result
+                    ? L('Почти! Поменяй подсвеченные слова.', 'Майже! Заміни підсвічені слова.')
+                    : L('Собери правило из слов внизу — я в тебя верю!', 'Збери правило зі слів унизу — я в тебе вірю!')
+              }
+            />
+          </div>
           <p className="mb-3 flex items-center gap-2 text-[15px] font-extrabold text-ink-muted">
             <Sparkles className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
             {L('Собери мысль: вставь слова в пропуски', 'Збери думку: встав слова в пропуски')}
@@ -196,8 +211,10 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                   layout
                   whileTap={{ scale: 0.92 }}
                   transition={spring.snappy}
-                  className={`min-h-[48px] rounded-2xl border-2 px-4 text-[17px] font-extrabold transition-opacity ${
-                    isUsed ? 'border-dashed border-cloud-soft bg-transparent text-transparent' : 'border-cloud-soft bg-white text-ink shadow-soft hover:border-cloud-accent'
+                  className={`min-h-[50px] rounded-2xl border-2 px-4 text-[17px] font-extrabold transition-[opacity,transform,border-color] duration-150 ${
+                    isUsed
+                      ? 'border-dashed border-cloud-soft bg-transparent text-transparent'
+                      : 'border-slate-200 border-b-[5px] border-b-slate-300 bg-white text-ink hover:border-sky-300 hover:border-b-sky-400 active:translate-y-[3px] active:border-b-2'
                   }`}
                 >
                   {chip.word}

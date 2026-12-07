@@ -19,7 +19,7 @@ export function Header({ onNewCourse }: { onNewCourse: () => void }) {
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-5 md:px-8">
-        <a href="#" className="flex shrink-0 items-center gap-2 rounded-2xl" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
+        <a href="#" className="flex shrink-0 items-center gap-2 rounded-2xl lg:invisible" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
           <motion.span
             className="grid h-9 w-9 place-items-center rounded-2xl bg-cloud-soft"
             whileHover={{ rotate: -8, scale: 1.06 }}

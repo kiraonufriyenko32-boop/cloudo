@@ -25,6 +25,8 @@ interface FlashcardsProps {
   onKnow: (card: DeckCard) => void
   /** Все карточки отвечены на «Знаю!» */
   onDone: (knownKeys: string[]) => void
+  /** Режим «Робота над помилками»: оранжевая плашка вместо заголовка */
+  repair?: boolean
 }
 
 interface Turn {
@@ -38,7 +40,7 @@ interface Turn {
  * «Повторить» — карточка уходит в конец колоды; «Знаю!» — засчитывается.
  * Колода заканчивается, когда все карточки отвечены на «Знаю!».
  */
-export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: FlashcardsProps) {
+export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, repair = false }: FlashcardsProps) {
   const byKey = useMemo(() => new Map(cards.map((c) => [c.key, c])), [cards])
   const showCounter = useRef(cards.length)
   const [queue, setQueue] = useState<Turn[]>(() => cards.map((c, i) => ({ key: c.key, showId: i })))
@@ -128,7 +130,16 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone }: F
             {known.length}/{total}
           </span>
         </div>
-        <p className="mt-3 truncate text-center text-[13px] font-extrabold text-cloud-accent">{title}</p>
+        {repair ? (
+          <p className="mt-3 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border-b-[3px] border-orange-600 bg-orange-500 px-3.5 py-1 text-[13px] font-extrabold uppercase tracking-wide text-white">
+              <RotateCcw className="h-4 w-4" strokeWidth={2.8} />
+              {L('Работа над ошибками', 'Робота над помилками')}
+            </span>
+          </p>
+        ) : (
+          <p className="mt-3 truncate text-center text-[13px] font-extrabold text-cloud-accent">{title}</p>
+        )}
       </div>
 
       {/* Колода */}

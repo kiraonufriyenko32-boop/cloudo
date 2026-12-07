@@ -5,7 +5,6 @@ import { memo, type CSSProperties } from 'react'
 import { splitTitle, type Course } from '../../lib/courses'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
-import { Button } from '../Button'
 
 interface SphereFieldProps {
   courses: Course[]
@@ -15,14 +14,12 @@ interface SphereFieldProps {
 }
 
 /**
- * Зона наборов. Телефон: горизонтальная лента сфер. iPad/компьютер: «облако» сфер в левой колонке.
+ * Панель выбора курсов над тропинкой: горизонтальная лента левитирующих сфер на всех экранах
+ * (левая часть экрана на ПК принадлежит только навигации).
  */
 export function SphereField({ courses, activeId, onSelect, onNew }: SphereFieldProps) {
   return (
-    <aside
-      aria-labelledby="spheres-title"
-      className="md:rounded-3xl md:bg-cloud-mist/70 md:p-6"
-    >
+    <aside aria-labelledby="spheres-title" className="rounded-3xl md:bg-cloud-mist/70 md:px-5 md:pt-4">
       <div className="mb-1 flex items-baseline justify-between">
         <h2 id="spheres-title" className="text-lg font-extrabold text-ink">
           {L('Мои курсы', 'Мої курси')}
@@ -30,21 +27,16 @@ export function SphereField({ courses, activeId, onSelect, onNew }: SphereFieldP
         <span className="text-[13px] font-bold text-ink-faint">{courses.length}</span>
       </div>
 
-      <ul className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-3 pt-4 md:mx-0 md:grid md:grid-cols-2 md:gap-x-2 md:gap-y-1 md:overflow-visible md:px-0 md:pb-8">
-        <li className="shrink-0 snap-start md:hidden">
+      <ul className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-3 pt-4 md:mx-0 md:px-0">
+        <li className="shrink-0 snap-start">
           <NewSphere onClick={onNew} />
         </li>
         {courses.map((course, i) => (
-          <li key={course.id} className={`shrink-0 snap-start ${i % 2 === 1 ? 'md:mt-12' : ''}`}>
+          <li key={course.id} className="shrink-0 snap-start">
             <Sphere course={course} index={i} active={course.id === activeId} onSelect={onSelect} />
           </li>
         ))}
       </ul>
-
-      <Button onClick={onNew} className="mt-2 hidden w-full md:flex">
-        <Plus className="h-5 w-5" strokeWidth={3} />
-        {L('Новый курс', 'Новий курс')}
-      </Button>
     </aside>
   )
 }
@@ -81,7 +73,7 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
-      className="group flex w-[92px] flex-col items-center gap-2 rounded-3xl p-1 md:w-full"
+      className="group flex w-[96px] flex-col items-center gap-2 rounded-3xl p-1"
     >
       <span className="anim-float relative block" style={floatStyle}>
         {active && (
@@ -92,7 +84,7 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
           />
         )}
         <span
-          className="relative grid h-16 w-16 place-items-center rounded-full transition-[box-shadow,opacity] duration-300 md:h-[88px] md:w-[88px]"
+          className="relative grid h-16 w-16 place-items-center rounded-full transition-[box-shadow,opacity] duration-300"
           style={{
             background: active ? ACTIVE_BG : IDLE_BG,
             boxShadow: active
@@ -105,7 +97,7 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
             aria-hidden
           />
           <span
-            className={`relative text-[13px] font-extrabold tabular-nums md:text-[15px] ${
+            className={`relative text-[13px] font-extrabold tabular-nums ${
               active ? 'text-white' : 'text-cloud-deep/80'
             }`}
           >
@@ -115,11 +107,11 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
       </span>
       <span className="w-full text-center leading-tight">
         <span
-          className={`block truncate text-[13px] font-extrabold md:text-[15px] ${active ? 'text-cloud-deep' : 'text-ink'}`}
+          className={`block truncate text-[13px] font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}
         >
           {subject}
         </span>
-        {topic && <span className="block truncate text-[12px] font-semibold text-ink-muted md:text-[13px]">{topic}</span>}
+        {topic && <span className="block truncate text-[12px] font-semibold text-ink-muted">{topic}</span>}
       </span>
     </motion.button>
   )

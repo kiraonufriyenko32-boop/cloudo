@@ -1,6 +1,7 @@
 import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CircleCheck, Dumbbell, PartyPopper } from 'lucide-react'
+import { CircleCheck, Dumbbell } from 'lucide-react'
+import { Mascot } from '../components/art/Mascot'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../components/Button'
@@ -106,14 +107,7 @@ function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) 
     >
       {done ? (
         <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-          <motion.span
-            className="grid h-20 w-20 place-items-center rounded-full bg-cloud-soft"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={spring.bouncy}
-          >
-            <PartyPopper className="h-9 w-9 text-cloud-deep" strokeWidth={2.2} />
-          </motion.span>
+          <Mascot mood="happy" size={120} />
           <h2 className="mt-5 text-[28px] font-extrabold tracking-tight text-ink">{L('Ошибки отработаны!', 'Помилки відпрацьовано!')}</h2>
           <p className="mt-2 max-w-[32ch] text-[15px] text-ink-muted">
             {L('Все карточки из этой тренировки теперь в копилке выученных.', 'Усі картки з цього тренування тепер у скарбничці вивчених.')}
@@ -123,7 +117,7 @@ function Trainer({ items, onClose }: { items: Mistake[]; onClose: () => void }) 
           </Button>
         </div>
       ) : (
-        <Flashcards cards={deck} title={L('Отработка ошибок', 'Відпрацювання помилок')} onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
+        <Flashcards repair cards={deck} title={L('Отработка ошибок', 'Відпрацювання помилок')} onClose={onClose} onRetry={onRetry} onKnow={onKnow} onDone={onDone} />
       )}
     </motion.div>,
     document.body,

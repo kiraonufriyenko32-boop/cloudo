@@ -11,8 +11,15 @@ export function onHomeReceive(handler: () => void): () => void {
   return () => window.removeEventListener(HOME_RECEIVE, handler)
 }
 
-/** DOM-узел иконки вкладки — цель полёта карточки итогов. */
+/**
+ * Иконка вкладки — цель полёта карточки итогов. Иконок две (нижняя капсула на телефоне и левый
+ * сайдбар на ПК), а видна только одна — берём ту, у которой есть реальный размер на экране.
+ */
 export function getTabIconRect(tabId: string): DOMRect | null {
-  const el = document.querySelector<HTMLElement>(`[data-tab-icon="${tabId}"]`)
-  return el ? el.getBoundingClientRect() : null
+  const nodes = document.querySelectorAll<HTMLElement>(`[data-tab-icon="${tabId}"]`)
+  for (const el of nodes) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) return r
+  }
+  return null
 }

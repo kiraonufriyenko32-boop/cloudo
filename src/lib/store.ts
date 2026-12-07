@@ -46,6 +46,15 @@ export interface Stats {
   learned: string[]
   /** Дни, когда был пройден хотя бы один урок (YYYY-MM-DD) */
   activeDays: string[]
+  /** Счётчики сегодняшнего дня — для «Квестов дня» */
+  today: DayStats
+}
+
+export interface DayStats {
+  date: string
+  xp: number
+  lessons: number
+  cards: number
 }
 
 export interface AppState {
@@ -59,7 +68,14 @@ export interface AppState {
 
 /** Новым пользователям — украинский интерфейс. */
 const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk' }
-const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [] }
+const emptyDay = (date = ''): DayStats => ({ date, xp: 0, lessons: 0, cards: 0 })
+const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [], today: emptyDay() }
+
+/** Счётчики дня: если наступил новый день — начинаем с нуля. */
+function dayOf(stats: Stats): DayStats {
+  const today = toKey(new Date())
+  return stats.today.date === today ? stats.today : emptyDay(today)
+}
 
 const CHECK_IDS = new Set(CHECK_TYPES.map((c) => c.id))
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -104,7 +120,15 @@ function parseStats(v: unknown): Stats {
     minutes: n(s.minutes),
     learned: strings(s.learned),
     activeDays: strings(s.activeDays).filter((d) => DATE_RE.test(d)).sort().slice(-400),
+    today: parseDay(s.today, n),
   }
+}
+
+function parseDay(v: unknown, n: (x: unknown) => number): DayStats {
+  if (!v || typeof v !== 'object') return emptyDay()
+  const d = v as Raw
+  if (typeof d.date !== 'string' || !DATE_RE.test(d.date)) return emptyDay()
+  return { date: d.date, xp: n(d.xp), lessons: n(d.lessons), cards: n(d.cards) }
 }
 
 function hasBaseFields(c: Raw): boolean {
@@ -164,6 +188,7 @@ function parseCourseV2(v: unknown): Course | null {
     ...course,
     materials,
     generatedBy,
+    chestClaimed: c.chestClaimed === true || undefined,
     subtopics,
     progress: Math.max(0, Math.min(Math.floor(course.progress), subtopics.length)),
   }
@@ -277,6 +302,18 @@ function setSettings(patch: Partial<Settings>) {
 }
 
 export const actions = {
+  /** Открыть «Сундук награды» на тропинке: один раз на курс, бонус к опыту. */
+  claimChest(courseId: string, xp: number) {
+    const course = state.courses.find((c) => c.id === courseId)
+    if (!course || course.chestClaimed) return
+    const day = dayOf(state.stats)
+    setState({
+      ...state,
+      courses: state.courses.map((c) => (c.id === courseId ? { ...c, chestClaimed: true } : c)),
+      stats: { ...state.stats, xp: state.stats.xp + xp, today: { ...day, xp: day.xp + xp } },
+    })
+  },
+
   /** Удалить набор вместе с его ошибками; активным становится следующий набор. */
   removeCourse(courseId: string) {
     const courses = state.courses.filter((c) => c.id !== courseId)
@@ -319,6 +356,7 @@ export const actions = {
     const learned = new Set(state.stats.learned)
     learnedKeys.forEach((k) => learned.add(k))
     const days = state.stats.activeDays.includes(today) ? state.stats.activeDays : [...state.stats.activeDays, today].slice(-400)
+    const day = dayOf(state.stats)
     setState({
       ...state,
       stats: {
@@ -326,6 +364,7 @@ export const actions = {
         minutes: state.stats.minutes + minutes,
         learned: [...learned],
         activeDays: days,
+        today: { ...day, xp: day.xp + xp, lessons: day.lessons + 1, cards: day.cards + learnedKeys.length },
       },
     })
   },
@@ -343,7 +382,7 @@ export const actions = {
     setState({
       ...state,
       mistakes: state.mistakes.filter((m) => m.key !== key),
-      stats: { ...state.stats, learned },
+      stats: { ...state.stats, learned, today: { ...dayOf(state.stats), cards: dayOf(state.stats).cards + 1 } },
     })
   },
 
@@ -382,6 +421,15 @@ export const selectCourses = (s: AppState) => s.courses
 export const selectActiveCourseId = (s: AppState) => s.activeCourseId
 export const selectActiveCourse = (s: AppState) => s.courses.find((c) => c.id === s.activeCourseId) ?? null
 export const selectSettings = (s: AppState) => s.settings
+/** Счётчики сегодняшнего дня (вчерашние обнуляются при чтении) */
+let freshDay: DayStats = emptyDay()
+export const selectToday = (s: AppState): DayStats => {
+  const today = toKey(new Date())
+  if (s.stats.today.date === today) return s.stats.today
+  // Один и тот же объект для «пустого сегодня» — иначе useSyncExternalStore зациклится.
+  if (freshDay.date !== today) freshDay = emptyDay(today)
+  return freshDay
+}
 export const selectSoundEnabled = (s: AppState) => s.settings.soundEnabled
 export const selectMistakes = (s: AppState) => s.mistakes
 export const selectMistakeCount = (s: AppState) => s.mistakes.length

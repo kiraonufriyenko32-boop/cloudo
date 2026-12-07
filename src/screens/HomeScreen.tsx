@@ -6,6 +6,7 @@ import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
 import { CoinPath } from '../components/home/CoinPath'
 import { LessonResult, type LessonResultData } from '../components/home/LessonResult'
+import { HomeRail } from '../components/home/HomeRail'
 import { PathHeader } from '../components/home/PathHeader'
 import { SphereField } from '../components/home/SphereField'
 import { LessonScreen } from '../components/lesson/LessonScreen'
@@ -115,13 +116,14 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
   const pressingIndex = pressing && course && pressing.courseId === course.id ? pressing.index : null
 
   return (
-    <div className="md:grid md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
-      <motion.div variants={rise} className="md:sticky md:top-[88px]">
-        <SphereField courses={courses} activeId={activeId} onSelect={select} onNew={onNewCourse} />
-      </motion.div>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8 xl:gap-10">
+      <div className="min-w-0">
+        {/* Панель выбора курсов над тропинкой */}
+        <motion.div variants={rise}>
+          <SphereField courses={courses} activeId={activeId} onSelect={select} onNew={onNewCourse} />
+        </motion.div>
 
-      <motion.section variants={rise} className="mt-6 md:mt-2" aria-live="polite">
-        <div className="mx-auto max-w-md">
+        <motion.section variants={rise} className="mt-6" aria-live="polite">
           {course ? (
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -132,24 +134,36 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
                 transition={spring.soft}
               >
                 <PathHeader course={course} />
-                <CoinPath course={course} pressingIndex={pressingIndex} onOpen={openCoin} />
+                <div className="mx-auto max-w-md">
+                  <CoinPath course={course} pressingIndex={pressingIndex} onOpen={openCoin} />
+                </div>
               </motion.div>
             </AnimatePresence>
           ) : (
-            <EmptyState
-              icon={Compass}
-              title={L('Здесь появится твой путь', 'Тут з’явиться твій шлях')}
-              description={L('Создай первый курс — и мы проложим маршрут из коротких лёгких уроков.', 'Створи перший курс — і ми прокладемо маршрут із коротких легких уроків.')}
-              action={
-                <Button onClick={onNewCourse} className="px-6">
-                  <Plus className="h-5 w-5" strokeWidth={3} />
-                  {L('Новый курс', 'Новий курс')}
-                </Button>
-              }
-            />
+            <div className="mx-auto max-w-md">
+              <EmptyState
+                icon={Compass}
+                title={L('Здесь появится твой путь', 'Тут з’явиться твій шлях')}
+                description={L(
+                  'Создай первый курс — и мы проложим маршрут из коротких лёгких уроков.',
+                  'Створи перший курс — і ми прокладемо маршрут із коротких легких уроків.',
+                )}
+                action={
+                  <Button onClick={onNewCourse} className="px-6">
+                    <Plus className="h-5 w-5" strokeWidth={3} />
+                    {L('Новый курс', 'Новий курс')}
+                  </Button>
+                }
+              />
+            </div>
           )}
-        </div>
-      </motion.section>
+        </motion.section>
+      </div>
+
+      {/* Справа на ПК — статус и «Квесты дня»; на узких экранах — под тропинкой */}
+      <div className="mx-auto mt-10 max-w-md lg:sticky lg:top-[88px] lg:mx-0 lg:mt-2 lg:max-w-none">
+        <HomeRail />
+      </div>
 
       <AnimatePresence>
         {lesson && lessonCourse && (

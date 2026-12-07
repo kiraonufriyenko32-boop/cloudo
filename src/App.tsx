@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useCallback, useState } from 'react'
 import { Header } from './components/Header'
+import { Sidebar } from './components/Sidebar'
 import { TabBar } from './components/TabBar'
 import { Toaster } from './components/Toaster'
 import { Wizard } from './components/wizard/Wizard'
@@ -41,40 +42,42 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh bg-white">
-        <Header onNewCourse={() => setWizardOpen(true)} />
+        <Sidebar active={tab} onChange={changeTab} />
+        {/* На широких экранах место слева занимает сайдбар */}
+        <div className="lg:pl-60">
+          <Header onNewCourse={() => setWizardOpen(true)} />
 
-        <main className="mx-auto max-w-5xl overflow-x-clip px-5 pb-36 pt-4 md:px-8 md:pt-6">
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
-            <motion.div
-              key={tab}
-              custom={direction}
-              variants={screenVariants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={spring.soft}
-            >
-              <motion.div variants={stagger} initial="hidden" animate="show">
-                {tab === 'home' && <HomeScreen onNewCourse={() => setWizardOpen(true)} />}
-                {tab !== 'home' && (
-                  <div className="mx-auto max-w-lg">
-                    {tab === 'mistakes' && <MistakesScreen />}
-                    {tab === 'profile' && <ProfileScreen />}
-                    {tab === 'settings' && <SettingsScreen />}
-                  </div>
-                )}
+          <main className="mx-auto max-w-5xl overflow-x-clip px-5 pb-36 pt-4 md:px-8 md:pt-6 lg:pb-16">
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              <motion.div
+                key={tab}
+                custom={direction}
+                variants={screenVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={spring.soft}
+              >
+                <motion.div variants={stagger} initial="hidden" animate="show">
+                  {tab === 'home' && <HomeScreen onNewCourse={() => setWizardOpen(true)} />}
+                  {tab !== 'home' && (
+                    <div className="mx-auto max-w-lg">
+                      {tab === 'mistakes' && <MistakesScreen />}
+                      {tab === 'profile' && <ProfileScreen />}
+                      {tab === 'settings' && <SettingsScreen />}
+                    </div>
+                  )}
+                </motion.div>
               </motion.div>
-            </motion.div>
-          </AnimatePresence>
-        </main>
+            </AnimatePresence>
+          </main>
+        </div>
 
         <TabBar active={tab} onChange={changeTab} />
 
         <Toaster />
 
-        <AnimatePresence>
-          {wizardOpen && <Wizard onClose={closeWizard} onCreated={onCourseCreated} />}
-        </AnimatePresence>
+        <AnimatePresence>{wizardOpen && <Wizard onClose={closeWizard} onCreated={onCourseCreated} />}</AnimatePresence>
       </div>
     </MotionConfig>
   )

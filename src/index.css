@@ -92,6 +92,21 @@
   .anim-glow {
     animation: cloud-glow 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) var(--glow-delay, 0s) infinite;
   }
+  /* Ілюстрації вдоль тропинки: лёгкое покачивание */
+  .anim-sway {
+    animation: cloud-sway var(--sway-dur, 5s) ease-in-out var(--sway-delay, 0s) infinite;
+    transform-origin: 50% 90%;
+  }
+  /* Пузырьки в колбе */
+  .anim-bubble {
+    animation: cloud-bubble 2.4s ease-in infinite;
+    animation-delay: var(--bubble-delay, 0s);
+  }
+  /* Сундук, который можно открыть */
+  .anim-wiggle {
+    animation: cloud-wiggle 1.6s ease-in-out infinite;
+    transform-origin: 50% 100%;
+  }
   .no-scrollbar {
     scrollbar-width: none;
   }
@@ -120,6 +135,47 @@
   }
 }
 
+@keyframes cloud-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes cloud-bubble {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+
+@keyframes cloud-wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-7deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+  90% {
+    transform: rotate(-3deg);
+  }
+}
+
 @keyframes cloud-glow {
   0% {
     transform: scale(1);
@@ -134,7 +190,10 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-float,
   .anim-bob,
-  .anim-glow {
+  .anim-glow,
+  .anim-sway,
+  .anim-bubble,
+  .anim-wiggle {
     animation: none;
   }
 }
