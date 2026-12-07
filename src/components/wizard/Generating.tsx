@@ -1,3 +1,4 @@
+import { ENGINE_NAME, type Engine } from '../../lib/ai'
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Cloud, Sparkles } from 'lucide-react'
@@ -21,7 +22,8 @@ interface GeneratingProps {
   /** Сборка курса (Gemini или шаблон) — уже запущена */
   task: Promise<CourseBuildResult>
   /** Есть ключ: значит, ждём Gemini */
-  usesAI: boolean
+  /** Какая модель собирает курс (null — демо-режим) */
+  usesAI: Engine | null
   /** Gemini сначала изучает видео, фото и ссылки — первая галочка ждёт конца этого этапа */
   readsMaterials?: boolean
   /** Текущий этап сборки */
@@ -34,6 +36,7 @@ interface GeneratingProps {
  * третья — когда курс действительно готов (Gemini ответил или сработал шаблон).
  */
 export function Generating({ title, task, usesAI, readsMaterials = false, stage, onDone }: GeneratingProps) {
+  const name = usesAI ? ENGINE_NAME[usesAI] : ''
   const STAGES = readsMaterials ? [L('Изучаем твои материалы…', 'Вивчаємо твої матеріали…'), ...stagesBase().slice(1)] : stagesBase()
   const [done, setDone] = useState(0)
   const [slow, setSlow] = useState(false)
@@ -146,8 +149,8 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
             >
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
               {readsMaterials && stage !== 'course'
-                ? L('Gemini смотрит видео и читает материалы — с большими файлами это может занять пару минут.', 'Gemini дивиться відео і читає матеріали — з великими файлами це може зайняти кілька хвилин.')
-                : L('Gemini пишет план и первые уроки — обычно 15–40 секунд. Остальные допишутся, пока ты учишься.', 'Gemini пише план і перші уроки — зазвичай 15–40 секунд. Решта допишеться, поки ти вчишся.')}
+                ? L(`${name} изучает твои материалы — с большими файлами это может занять пару минут.`, `${name} вивчає твої матеріали — з великими файлами це може зайняти кілька хвилин.`)
+                : L(`${name} пишет план и первые уроки — обычно до минуты. Остальные допишутся, пока ты учишься.`, `${name} пише план і перші уроки — зазвичай до хвилини. Решта допишеться, поки ти вчишся.`)}
             </motion.p>
           )}
         </AnimatePresence>

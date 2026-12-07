@@ -209,7 +209,7 @@ function courseContext(req: CourseRequest): string[] {
   ]
 }
 
-function outlinePrompt(req: CourseRequest): string {
+export function outlinePrompt(req: CourseRequest): string {
   return [
     ...courseContext(req),
     '',
@@ -221,7 +221,7 @@ function outlinePrompt(req: CourseRequest): string {
   ].join('\n')
 }
 
-function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
+export function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
   const item = plan[index]
   return [
     ...courseContext(req),
@@ -235,12 +235,15 @@ function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: number):
     '  • title — заголовок кроку (до 6 слів);',
     '  • tutor — пояснення «доброзичливого репетитора»: 2–4 ЦІЛИХ закінчених речення, зрозуміло, структуровано, по суті. Ніколи не обривай речення;',
     '  • gossip — той самий зміст «на мемах і плітках»: жваво, з гумором, як подруга переказує простими словами, 2–4 цілих речення, без грубощів і емодзі;',
-    '  • tutorNotes і gossipNotes — ключове: 2–3 ЗАКІНЧЕНІ факти або формули (кожен — окреме коротке речення до 90 символів).',
+    'Спершу визнач для себе 5–7 КЛЮЧОВИХ понять, фактів, формул чи дат цієї підтеми — те, що найімовірніше буде на перевірці. Увесь урок крутиться навколо них.',
+    '  • tutorNotes і gossipNotes — ключове: 2–3 ЗАКІНЧЕНІ факти або формули з того самого списку головного (кожен — окреме коротке речення до 90 символів).',
     '    Приклад для теми про воду: «0°C — температура плавлення і замерзання води», «100°C — температура кипіння води за нормального тиску».',
     '    НЕ пиши окремі вирвані слова на кшталт «ключове: температуру»;',
     '  • shapes — 5–12 простих SVG-примітивів, які разом малюють наочну схему до кроку.',
-    '- cards — 4–5 флеш-карток: q — запитання, a — коротка точна відповідь цілим реченням.',
-    '- quiz — 3–4 запитання міні-тесту: q — запитання, options — рівно 4 різні варіанти, correct — індекс правильного (0–3, став правильний на різні позиції), why — чому відповідь правильна (1–2 речення), trap — у чому пастка найпідступнішого неправильного варіанта.',
+    '- cards — 5–6 флеш-карток, КОЖНА — про одне з ключових понять (визначення, формула, дата, причина → наслідок, відмінність між схожими поняттями).',
+    '  q — конкретне запитання, на яке є одна точна відповідь (не «Що ти знаєш про…» і не «Розкажи про…»); a — 1–2 речення з точним фактом, як у шпаргалці.',
+    '  Жодних дрібниць, другорядних деталей і повторів між картками. Картки разом мають покривати все головне підтеми.',
+    '- quiz — 3–4 запитання міні-тесту на розуміння головного (не на дрібниці): q — запитання, options — рівно 4 різні варіанти, correct — індекс правильного (0–3, став правильний на різні позиції), why — чому відповідь правильна (1–2 речення), trap — у чому пастка найпідступнішого неправильного варіанта.',
     '- practice — 2–3 завдання «Збери думку»: text — одне-два речення-правила, де 1–2 ключові слова взяті в подвійні квадратні дужки, наприклад «Клітину відкрив [[Гук]] у [[1665]] році»; distractors — 2 правдоподібні зайві слова тієї ж форми.',
     '',
     'Правила для shapes. Полотно 400×260, початок координат — лівий верхній кут, тримайся в межах 16..384 по x і 20..244 по y.',
@@ -390,7 +393,12 @@ export async function generateOutline(req: CourseRequest, apiKey: string): Promi
   const key = apiKey.trim()
   if (!key) throw new GeminiError('no-key')
   const text = await generateJSON(key, outlinePrompt(req), OUTLINE_SCHEMA, 4096, OUTLINE_TIMEOUT_MS)
-  const list = (parseJSON(text) as { subtopics?: unknown })?.subtopics
+  return parseOutline(parseJSON(text), req.count)
+}
+
+/** Проверка плана курса от любой модели. */
+export function parseOutline(value: unknown, count: number): OutlineItem[] {
+  const list = (value as { subtopics?: unknown })?.subtopics
   if (!Array.isArray(list)) throw new GeminiError('bad-response')
   const out = list
     .map((x) => x as Record<string, unknown>)
@@ -399,7 +407,7 @@ export async function generateOutline(req: CourseRequest, apiKey: string): Promi
       focus: typeof x.focus === 'string' ? x.focus.replace(/\s+/g, ' ').trim().slice(0, 240) : '',
     }))
     .filter((x) => x.title)
-    .slice(0, Math.max(req.count + 2, 3))
+    .slice(0, Math.max(count + 2, 3))
   if (out.length < 2) throw new GeminiError('bad-response')
   return out
 }
@@ -480,18 +488,27 @@ const TONE_RULES: Record<Tone, string> = {
     'Ти — подруга, яка переказує тему «на мемах і плітках»: жваво, з гумором і простими порівняннями, але без грубощів, емодзі й без спотворення фактів.',
 }
 
-/** Короткий ответ репетитора по текущему слайду. Бросает GeminiError. */
-export async function askTutor(req: TutorRequest, apiKey: string): Promise<string> {
-  const key = apiKey.trim()
-  if (!key) throw new GeminiError('no-key')
+/** Правила и контекст репетитора — одинаковые для Claude и Gemini. */
+export function tutorRules(req: TutorRequest): string {
   const context = [
     `Курс: «${req.courseTitle}». Підтема: «${req.subtopicTitle}». Слайд: «${req.step.title}».`,
     `Пояснення на слайді: ${req.step.tutor}`,
     `Нотатки: ${req.step.tutorNotes.join(' ')}`,
   ].join('\n')
-  const ask = req.simpler
-    ? 'Поясни цей слайд ще простіше: як для п’ятикласника, з одним побутовим порівнянням.'
-    : req.question
+  return `${TONE_RULES[req.tone]} ${UKRAINIAN_RULE} Відповідай ВИКЛЮЧНО українською, навіть якщо учень пише російською: 2–5 цілих речень, без markdown-розмітки. Спирайся на контекст слайда; якщо запитання не по темі — м’яко поверни до неї.\n\n${context}`
+}
+
+export const tutorQuestion = (req: TutorRequest) =>
+  req.simpler ? 'Поясни цей слайд ще простіше: як для п’ятикласника, з одним побутовим порівнянням.' : req.question
+
+/** Убрать markdown из ответа репетитора. */
+export const cleanTutorText = (text: string) => text.replace(/[*_#`]+/g, '').trim().slice(0, 1500)
+
+/** Короткий ответ репетитора по текущему слайду. Бросает GeminiError. */
+export async function askTutor(req: TutorRequest, apiKey: string): Promise<string> {
+  const key = apiKey.trim()
+  if (!key) throw new GeminiError('no-key')
+  const ask = tutorQuestion(req)
   const contents = [
     ...req.history.slice(-6).map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] })),
     { role: 'user', parts: [{ text: ask }] },
@@ -505,7 +522,7 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
         systemInstruction: {
           parts: [
             {
-              text: `${TONE_RULES[req.tone]} ${UKRAINIAN_RULE} Відповідай ВИКЛЮЧНО українською, навіть якщо учень пише російською: 2–5 цілих речень, без markdown-розмітки. Спирайся на контекст слайда; якщо запитання не по темі — м’яко поверни до неї.\n\n${context}`,
+              text: tutorRules(req),
             },
           ],
         },
@@ -519,7 +536,7 @@ export async function askTutor(req: TutorRequest, apiKey: string): Promise<strin
     const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
     const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim()
     if (!text) throw new GeminiError('bad-response')
-    return text.replace(/[*_#`]+/g, '').slice(0, 1500)
+    return cleanTutorText(text)
   } catch (e) {
     throw e instanceof GeminiError ? e : new GeminiError('bad-response')
   }

@@ -2,6 +2,7 @@ import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { claudeAvailability, ENGINE_NAME, useClaudeAvailability, type Engine } from '../../lib/ai'
 import { resumePending } from '../../lib/aiQueue'
 import { buildCourse, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
@@ -73,11 +74,12 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   const [generating, setGenerating] = useState(false)
   /** Запущенная сборка курса (Gemini или шаблон) */
   const [task, setTask] = useState<Promise<CourseBuildResult> | null>(null)
-  const [usesAI, setUsesAI] = useState(false)
+  const [usesAI, setUsesAI] = useState<Engine | null>(null)
   const [readsMaterials, setReadsMaterials] = useState(false)
   const [stage, setStage] = useState<BuildStage | undefined>()
   const dialogRef = useRef<HTMLDivElement>(null)
   const hasKey = Boolean(useAppState((s) => s.settings.apiKey))
+  const claudeState = useClaudeAvailability()
 
   const update = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -91,9 +93,11 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     if (isLast) {
       if (!draft.date || !draft.checkType || generating) return
       const prepHours = daysFromToday(draft.date) === 1 ? draft.hours : null
-      const withKey = Boolean(getAppState().settings.apiKey)
-      setUsesAI(withKey)
-      setReadsMaterials(withKey && draft.materials.some(needsGemini))
+      const { apiKey, aiEngine } = getAppState().settings
+      const claude = claudeAvailability() === 'yes'
+      const engine = aiEngine === 'claude' && claude ? 'claude' : apiKey ? 'gemini' : claude ? 'claude' : null
+      setUsesAI(engine)
+      setReadsMaterials(engine !== null && draft.materials.some(needsGemini))
       setTask(
         buildCourse({
           title: draft.title.trim().replace(/\s+/g, ' '),
@@ -127,14 +131,17 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
       const n = result.skipped ?? 0
       const skippedNote = n
         ? result.noKey
-          ? L(` Видео, фото и ссылки (${n}) читает только Gemini — добавь ключ в Настройках.`, ` Відео, фото й посилання (${n}) читає тільки Gemini — додай ключ у Налаштуваннях.`)
+          ? L(
+              ` Видео, фото и ссылки (${n}) читает только ИИ: открой Cloudo в Claude или добавь ключ Gemini в Настройках.`,
+              ` Відео, фото й посилання (${n}) читає тільки ШІ: відкрий Cloudo в Claude або додай ключ Gemini в Налаштуваннях.`,
+            )
           : L(` Не получилось изучить ${n} ${plural(n, 'материал', 'материала', 'материалов')} — проверь, что видео на YouTube публичные, а сайты открываются без входа.`, ` Не вдалося вивчити ${n} ${plural(n, 'матеріал', 'матеріали', 'матеріалів')} — перевір, що відео на YouTube публічні, а сайти відкриваються без входу.`)
         : ''
       const source = result.course.materials?.length ? L('твоим материалам', 'твоїми матеріалами') : L('твоему конспекту', 'твоїм конспектом')
       if (result.mode === 'ai') {
         showToast({
           tone: 'success',
-          title: L('Маршрут собран с Gemini', 'Маршрут зібрано з Gemini'),
+          title: L(`Маршрут собран с ${ENGINE_NAME[result.engine ?? 'gemini']}`, `Маршрут зібрано з ${ENGINE_NAME[result.engine ?? 'gemini']}`),
           text:
             (result.course.fromNotes ? L(`Подтемы, доска, тест и карточки — строго по ${source}.`, `Підтеми, дошка, тест і картки — суворо за ${source}.`) : L('Подтемы, доска и карточки — под твою тему и цель.', 'Підтеми, дошка і картки — під твою тему і мету.')) +
             skippedNote,
@@ -148,7 +155,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         showToast({
           title: L('Демо-режим', 'Демо-режим'),
           text: result.noKey
-            ? `${how}${skippedNote || L(' С ключом Gemini в Настройках маршрут будет ещё точнее.', ' З ключем Gemini в Налаштуваннях маршрут буде ще точнішим.')}`
+            ? `${how}${skippedNote || L(' Открой Cloudo в Claude или добавь ключ Gemini — маршрут будет ещё точнее.', ' Відкрий Cloudo в Claude або додай ключ Gemini — маршрут буде ще точнішим.')}`
             : `${result.reason}. ${how}${skippedNote}`,
         })
       }
@@ -314,6 +321,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                     notes={draft.notes}
                     onNotesChange={(v) => update('notes', v)}
                     hasKey={hasKey}
+                    claudeReady={claudeState === 'yes'}
                   />
                 )}
               </motion.div>

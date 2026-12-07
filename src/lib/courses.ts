@@ -46,7 +46,7 @@ export interface Course {
   /** «Сундук награды» на тропинке уже открыт */
   chestClaimed?: boolean
   /** Кто собрал содержимое: gemini — ИИ; иначе демо-режим (шаблон или текст конспекта) */
-  generatedBy?: 'gemini'
+  generatedBy?: 'gemini' | 'claude'
   /** Что ученик приложил к курсу (только список, без содержимого) */
   materials?: MaterialRef[]
   createdAt: number

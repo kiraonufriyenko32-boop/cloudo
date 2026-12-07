@@ -4,15 +4,15 @@ import { Lightbulb, Send, Sparkles, Wand2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { answerFromMaterial, simplerAnswer } from '../../lib/content/tutorFallback'
 import type { FullContent, Tone } from '../../lib/content/types'
-import { askTutor, type TutorTurn } from '../../lib/gemini'
+import { activeEngine, askTutor } from '../../lib/ai'
+import type { TutorTurn } from '../../lib/gemini'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
-import { getAppState } from '../../lib/store'
 
 interface Message extends TutorTurn {
   id: number
   /** Откуда ответ: Gemini или материал урока */
-  source?: 'gemini' | 'material' | 'material-fallback'
+  source?: 'gemini' | 'claude' | 'material' | 'material-fallback'
 }
 
 interface TutorPanelProps {
@@ -32,8 +32,9 @@ const GREETING: Record<Tone, (title: string) => string> = {
 
 const sourceLabel = (): Record<NonNullable<Message['source']>, string> => ({
   gemini: L('ответ Gemini', 'відповідь Gemini'),
+  claude: L('ответ Claude', 'відповідь Claude'),
   material: L('подсказка из материала урока', 'підказка з матеріалу уроку'),
-  'material-fallback': L('Gemini недоступен — подсказка из материала урока', 'Gemini недоступний — підказка з матеріалу уроку'),
+  'material-fallback': L('ИИ недоступен — подсказка из материала урока', 'ШІ недоступний — підказка з матеріалу уроку'),
 })
 
 let msgId = 0
@@ -86,12 +87,12 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
     const local = () =>
       simpler ? simplerAnswer(content, stepIndex, tone, level) : answerFromMaterial(content, stepIndex, tone, question, messages.length)
 
-    const key = getAppState().settings.apiKey
+    const engine = await activeEngine()
     let reply: Message
-    if (key) {
+    if (engine) {
       try {
-        const text = await askTutor({ courseTitle, subtopicTitle, step, tone, question, history, simpler }, key)
-        reply = { id: ++msgId, role: 'tutor', text, source: 'gemini' }
+        const text = await askTutor(engine, { courseTitle, subtopicTitle, step, tone, question, history, simpler })
+        reply = { id: ++msgId, role: 'tutor', text, source: engine }
       } catch {
         reply = { id: ++msgId, role: 'tutor', text: local(), source: 'material-fallback' }
       }

@@ -1,7 +1,8 @@
 import { courseFromNotes, notesUsable } from './content/fromNotes'
 import { newId, splitTitle, type CheckType, type Course, type PrepHours } from './courses'
 import type { DateKey } from './dates'
-import { describeGeminiError, digestMaterials, generateOutline, generateSubtopic, GeminiError, NOTES_PROMPT_MAX } from './gemini'
+import { activeEngine, describeAiError, describeImages, generateOutline, generateSubtopic, type Engine } from './ai'
+import { describeGeminiError, digestMaterials, GeminiError, NOTES_PROMPT_MAX } from './gemini'
 import { needsGemini, usableOffline, type MaterialItem } from './materials/types'
 import { buildSubtopics } from './plan'
 import { getAppState } from './store'
@@ -36,8 +37,10 @@ export interface CourseBuildResult {
   notesTooShort?: boolean
   /** Сколько материалов не удалось использовать (нет ключа или Gemini не смог их прочитать) */
   skipped?: number
-  /** Почему Gemini не прочитал видео/ссылки (курс всё равно собран) */
+  /** Почему не удалось прочитать видео/ссылки (курс всё равно собран) */
   digestError?: string
+  /** Какая модель собрала курс */
+  engine?: Engine
 }
 
 /**
@@ -83,33 +86,48 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
     return { course: { ...base, subtopics: template }, mode: 'demo', notesTooShort: hasNotes, ...extra }
   }
 
-  const apiKey = getAppState().settings.apiKey
-  if (!apiKey) {
+  const engine = await activeEngine()
+  if (!engine) {
     return offline({
       reason: describeGeminiError(new GeminiError('no-key')),
       noKey: true,
       skipped: geminiItems.length || undefined,
     })
   }
+  const apiKey = getAppState().settings.apiKey
 
-  // Шаг 1: Gemini смотрит видео, фото, сканы, YouTube и ссылки и пишет по ним конспект.
+  // Шаг 1: материалы, которые браузер не прочитал сам, превращаем в текст-конспект.
+  // Видео, аудио, YouTube и ссылки умеет смотреть Gemini; фото и сканы — и Claude.
   let skipped = 0
   let digestError: string | undefined
   if (geminiItems.length) {
     onStage?.('materials')
-    try {
-      const digest = await digestMaterials(geminiItems, draft.title, apiKey)
-      notes = [localText, digest.text].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
-      hasNotes = true
-      skipped = digest.failed
-      if (digest.error) digestError = describeGeminiError(digest.error)
-    } catch (e) {
-      skipped = geminiItems.length
-      digestError = describeGeminiError(e)
-      // Ключ не работает — дальше пробовать бессмысленно.
-      if (e instanceof GeminiError && (e.kind === 'auth' || e.kind === 'quota')) {
-        return offline({ reason: digestError, skipped })
+    const images = geminiItems.filter((m) => m.kind === 'image' && m.file)
+    const viaGemini = apiKey ? geminiItems : geminiItems.filter((m) => !images.includes(m))
+    const digests: string[] = []
+    if (viaGemini.length && apiKey) {
+      try {
+        const digest = await digestMaterials(viaGemini, draft.title, apiKey)
+        digests.push(digest.text)
+        skipped += digest.failed
+        if (digest.error) digestError = describeGeminiError(digest.error)
+      } catch (e) {
+        skipped += viaGemini.length
+        digestError = describeAiError(e)
       }
+    } else skipped += viaGemini.length
+    if (!apiKey && images.length && engine === 'claude') {
+      try {
+        digests.push(await describeImages(images.map((m) => m.file!), draft.title))
+      } catch (e) {
+        skipped += images.length
+        digestError = describeAiError(e)
+      }
+    }
+    const digestText = digests.filter(Boolean).join('\n\n')
+    if (digestText) {
+      notes = [localText, digestText].filter(Boolean).join('\n\n').slice(0, NOTES_PROMPT_MAX)
+      hasNotes = true
     }
   }
   const extra = { skipped: skipped || undefined, digestError }
@@ -120,10 +138,8 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
   // Остальные уроки дописываются в фоне (aiQueue), пока ученик проходит первые.
   try {
     const req = { ...draft, notes: hasNotes ? notes : undefined, count: template.length }
-    const plan = await generateOutline(req, apiKey)
-    const first = await Promise.allSettled(
-      plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(req, plan, i, apiKey)),
-    )
+    const plan = await generateOutline(engine, req)
+    const first = await Promise.allSettled(plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(engine, req, plan, i)))
     if (first[0].status === 'rejected') throw first[0].reason
     const subtopics = plan.map((p, i) => ({
       id: newId(),
@@ -134,14 +150,15 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
       course: {
         ...base,
         fromNotes: hasNotes || undefined,
-        generatedBy: 'gemini',
+        generatedBy: engine,
         subtopics,
         aiPlan: subtopics.every((st) => st.content) ? undefined : { focus: plan.map((p) => p.focus), notes: req.notes },
       },
       mode: 'ai',
+      engine,
       ...extra,
     }
   } catch (e) {
-    return offline({ reason: describeGeminiError(e), ...extra })
+    return offline({ reason: describeAiError(e), ...extra })
   }
 }

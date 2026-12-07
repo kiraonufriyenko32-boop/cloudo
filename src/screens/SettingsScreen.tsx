@@ -1,6 +1,7 @@
 import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  CircleCheck,
   Eye,
   EyeOff,
   KeyRound,
@@ -9,6 +10,7 @@ import {
   MessageCircle,
   Mic,
   RotateCcw,
+  Sparkles,
   Trash2,
   Volume2,
   VolumeX,
@@ -20,6 +22,7 @@ import { ScreenTitle } from '../components/ScreenTitle'
 import { Sheet } from '../components/Sheet'
 import { ToneSwitch } from '../components/lesson/LessonControls'
 import type { Lang } from '../lib/i18n'
+import { CLAUDE_APP_URL, useClaudeAvailability } from '../lib/ai'
 import { checkApiKey, GEMINI_MODEL } from '../lib/gemini'
 import { rise, spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
@@ -76,6 +79,8 @@ export function SettingsScreen() {
       <ScreenTitle eyebrow={L('Под себя', 'Під себе')} title={L('Настройки', 'Налаштування')} />
 
       <LanguageSection value={settings.lang} />
+
+      <EngineSection value={settings.aiEngine} hasKey={Boolean(settings.apiKey)} />
 
       <ApiKeySection savedKey={settings.apiKey} />
 
@@ -457,6 +462,78 @@ function LanguageSection({ value }: { value: Lang }) {
           )
         })}
       </div>
+    </motion.section>
+  )
+}
+
+/** Какая модель пишет курсы и отвечает в чате. */
+function EngineSection({ value, hasKey }: { value: 'claude' | 'gemini'; hasKey: boolean }) {
+  const claude = useClaudeAvailability()
+  const options = [
+    {
+      id: 'claude' as const,
+      title: 'Claude',
+      hint:
+        claude === 'yes'
+          ? L('Работает: тратит твои лимиты Claude, ключ не нужен', 'Працює: витрачає твої ліміти Claude, ключ не потрібен')
+          : claude === 'checking'
+            ? L('Проверяю…', 'Перевіряю…')
+            : L('Работает, когда Cloudo открыт в Claude', 'Працює, коли Cloudo відкрито в Claude'),
+      ok: claude === 'yes',
+    },
+    {
+      id: 'gemini' as const,
+      title: 'Gemini',
+      hint: hasKey ? L('Ключ добавлен ниже', 'Ключ додано нижче') : L('Нужен ключ Gemini — ниже', 'Потрібен ключ Gemini — нижче'),
+      ok: hasKey,
+    },
+  ]
+  return (
+    <motion.section variants={rise} className="mb-6" aria-labelledby="engine-title">
+      <h2 id="engine-title" className="mb-3 flex items-center gap-2 text-lg font-extrabold text-ink">
+        <Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+        {L('Искусственный интеллект', 'Штучний інтелект')}
+      </h2>
+      <div role="radiogroup" aria-labelledby="engine-title" className="grid grid-cols-2 gap-3">
+        {options.map((o) => {
+          const active = o.id === value
+          return (
+            <motion.button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => {
+                if (active) return
+                playPop()
+                actions.setAiEngine(o.id)
+              }}
+              whileTap={{ scale: 0.97 }}
+              transition={spring.snappy}
+              className={`rounded-3xl border-2 p-4 text-left transition-colors ${
+                active ? 'border-cloud-accent bg-cloud-soft' : 'border-cloud-soft bg-white hover:border-cloud-accent/50'
+              }`}
+            >
+              <span className={`flex items-center gap-1.5 text-base font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>
+                {o.title}
+                {o.ok && <CircleCheck className="h-4 w-4 text-emerald-500" strokeWidth={2.6} />}
+              </span>
+              <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-ink-faint">{o.hint}</span>
+            </motion.button>
+          )
+        })}
+      </div>
+      {value === 'claude' && claude === 'no' && (
+        <p className="mt-3 text-[13px] font-semibold leading-snug text-ink-muted">
+          {L(
+            hasKey ? 'Здесь Claude недоступен, поэтому пока работает Gemini. ' : 'Здесь Claude недоступен. ',
+            hasKey ? 'Тут Claude недоступний, тому поки працює Gemini. ' : 'Тут Claude недоступний. ',
+          )}
+          <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-extrabold text-cloud-deep underline">
+            {L('Открыть Cloudo в Claude', 'Відкрити Cloudo в Claude')}
+          </a>
+        </p>
+      )}
     </motion.section>
   )
 }

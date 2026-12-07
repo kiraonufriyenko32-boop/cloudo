@@ -13,7 +13,7 @@ import { LessonScreen } from '../components/lesson/LessonScreen'
 import { Mascot } from '../components/art/Mascot'
 import { ensureSubtopic } from '../lib/aiQueue'
 import { emitHomeReceive } from '../lib/events'
-import { describeGeminiError, GeminiError } from '../lib/gemini'
+import { describeAiError, ENGINE_NAME } from '../lib/ai'
 import { showToast } from '../lib/toast'
 import { rise, spring } from '../lib/motion'
 import { playClick } from '../lib/sound'
@@ -66,22 +66,22 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
   const select = useCallback((id: string) => actions.setActiveCourse(id), [])
 
   // Монетка (текущая или пройденная) → урок
-  const [preparing, setPreparing] = useState<string | null>(null)
+  const [preparing, setPreparing] = useState<{ title: string; engine: string } | null>(null)
 
   const openCoin = useCallback(
     (index: number) => {
       if (pressing || preparing || !course) return
       const open = () => setLesson({ courseId: course.id, index, startedAt: Date.now() })
       // Урок ещё дописывается Gemini — ждём его (или запускаем) вместо демо-шаблона.
-      if (course.generatedBy === 'gemini' && !course.subtopics[index].content) {
-        setPreparing(course.subtopics[index].title)
+      if (course.generatedBy && !course.subtopics[index].content) {
+        setPreparing({ title: course.subtopics[index].title, engine: ENGINE_NAME[course.generatedBy] })
         ensureSubtopic(course.id, index)
           .catch((e: unknown) => {
             showToast({
               title: L('Урок пока не готов', 'Урок поки не готовий'),
               text: L(
-                `${e instanceof GeminiError ? describeGeminiError(e) : 'Gemini не ответил'}. Показываю урок в демо-режиме — Gemini попробует ещё раз позже.`,
-                `${e instanceof GeminiError ? describeGeminiError(e) : 'Gemini не відповів'}. Показую урок у демо-режимі — Gemini спробує ще раз пізніше.`,
+                `${describeAiError(e)}. Показываю урок в демо-режиме — ИИ попробует ещё раз позже.`,
+                `${describeAiError(e)}. Показую урок у демо-режимі — ШІ спробує ще раз пізніше.`,
               ),
             })
           })
@@ -191,7 +191,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
         <HomeRail />
       </div>
 
-      <AnimatePresence>{preparing && <PreparingLesson title={preparing} />}</AnimatePresence>
+      <AnimatePresence>{preparing && <PreparingLesson title={preparing.title} engine={preparing.engine} />}</AnimatePresence>
 
       <AnimatePresence>
         {lesson && lessonCourse && (
@@ -210,7 +210,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
 }
 
 /** Экран ожидания, пока Gemini дописывает урок, на который нажали. */
-function PreparingLesson({ title }: { title: string }) {
+function PreparingLesson({ title, engine }: { title: string; engine: string }) {
   return (
     <motion.div
       role="status"
@@ -224,7 +224,7 @@ function PreparingLesson({ title }: { title: string }) {
       <h2 className="mt-5 text-[24px] font-extrabold tracking-tight text-ink">{L('Готовим урок…', 'Готуємо урок…')}</h2>
       <p className="mt-1 text-[16px] font-bold text-cloud-deep">{title}</p>
       <p className="mt-3 max-w-[34ch] text-[14px] text-ink-muted">
-        {L('Gemini дописывает объяснения и задания — обычно это 10–20 секунд.', 'Gemini дописує пояснення й завдання — зазвичай це 10–20 секунд.')}
+        {L(`${engine} дописывает объяснения и задания — обычно это 10–30 секунд.`, `${engine} дописує пояснення й завдання — зазвичай це 10–30 секунд.`)}
       </p>
     </motion.div>
   )

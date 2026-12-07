@@ -26,6 +26,8 @@ export interface Settings {
   apiKey: string
   /** Язык интерфейса */
   lang: Lang
+  /** Какой ИИ предпочитать: Claude (лимиты ученика, внутри Claude) или Gemini (по ключу) */
+  aiEngine: 'claude' | 'gemini'
 }
 
 export interface Mistake {
@@ -67,7 +69,7 @@ export interface AppState {
 }
 
 /** Новым пользователям — украинский интерфейс. */
-const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk' }
+const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk', aiEngine: 'claude' }
 const emptyDay = (date = ''): DayStats => ({ date, xp: 0, lessons: 0, cards: 0 })
 const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [], today: emptyDay() }
 
@@ -92,6 +94,7 @@ function parseSettings(v: unknown): Settings {
     apiKey: typeof s.apiKey === 'string' ? s.apiKey.trim().slice(0, 200) : '',
     // У сохранений до появления выбора языка интерфейс был русским — так и оставляем.
     lang: s.lang === 'uk' || s.lang === 'ru' ? s.lang : 'ru',
+    aiEngine: s.aiEngine === 'gemini' ? 'gemini' : 'claude',
   }
 }
 
@@ -191,9 +194,11 @@ function parseCourseV2(v: unknown): Course | null {
   const materials = parseMaterials(c.materials)
   // Курсы, собранные Gemini до появления поля generatedBy, узнаём по id карточек («ai…»).
   const generatedBy =
-    c.generatedBy === 'gemini' || subtopics.some((st) => st.content?.cards.some((card) => card.id.startsWith('ai')))
-      ? ('gemini' as const)
-      : undefined
+    c.generatedBy === 'claude'
+      ? ('claude' as const)
+      : c.generatedBy === 'gemini' || subtopics.some((st) => st.content?.cards.some((card) => card.id.startsWith('ai')))
+        ? ('gemini' as const)
+        : undefined
   return {
     ...course,
     materials,
@@ -362,6 +367,7 @@ export const actions = {
   setVoiceEnabled: (voiceEnabled: boolean) => setSettings({ voiceEnabled }),
   setApiKey: (apiKey: string) => setSettings({ apiKey: apiKey.trim() }),
   setLang: (lang: Lang) => setSettings({ lang }),
+  setAiEngine: (aiEngine: 'claude' | 'gemini') => setSettings({ aiEngine }),
 
   /** Засчитать подтему. Продвигает маршрут, только если это текущая монетка (повтор пройденной не сдвигает). */
   completeSubtopic(courseId: string, index: number) {

@@ -63,10 +63,12 @@ interface StepMaterialsProps {
   notes: string
   onNotesChange: (value: string) => void
   hasKey: boolean
+  /** Cloudo открыт в Claude — фото и сканы прочитает Claude */
+  claudeReady: boolean
 }
 
 /** Шаг 5: материалы курса — файлы, ссылки и текст конспекта. Всё необязательно. */
-export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotesChange, hasKey }: StepMaterialsProps) {
+export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotesChange, hasKey, claudeReady }: StepMaterialsProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [link, setLink] = useState('')
   const [linkError, setLinkError] = useState('')
@@ -74,7 +76,8 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
   const notesId = useId()
 
   const totalBytes = items.reduce((n, m) => n + (m.file?.size ?? 0), 0)
-  const geminiOnly = items.filter(needsGemini)
+  const waits = (m: MaterialItem) => needsGemini(m) && !hasKey && !(claudeReady && m.kind === 'image')
+  const geminiOnly = items.filter(waits)
 
   const addFiles = (files: FileList | File[]) => {
     for (const file of Array.from(files)) {
@@ -199,7 +202,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       <ul className="mt-4 space-y-2" aria-label={L('Добавленные материалы', 'Додані матеріали')}>
         <AnimatePresence initial={false}>
           {items.map((m) => (
-            <MaterialRow key={m.id} item={m} hasKey={hasKey} onRemove={() => onRemove(m.id)} />
+            <MaterialRow key={m.id} item={m} waitsForKey={waits(m)} onRemove={() => onRemove(m.id)} />
           ))}
         </AnimatePresence>
       </ul>
@@ -210,11 +213,13 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         </p>
       )}
 
-      {!hasKey && geminiOnly.length > 0 && (
+      {geminiOnly.length > 0 && (
         <div className="mt-3 flex gap-2.5 rounded-2xl bg-amber-50 p-3.5 text-[13px] font-semibold leading-snug text-amber-800">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
           <span>
-            {L('Видео, фото, YouTube, ссылки и сканы читает только Gemini — добавь ключ в Настройках. Без ключа курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.', 'Відео, фото, YouTube, посилання і скани читає тільки Gemini — додай ключ у Налаштуваннях. Без ключа курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.')}
+            {claudeReady
+              ? L('Видео, YouTube и ссылки смотрит только Gemini — добавь его ключ в Настройках. Фото и тексты прочитает Claude.', 'Відео, YouTube і посилання дивиться тільки Gemini — додай його ключ у Налаштуваннях. Фото й тексти прочитає Claude.')
+              : L('Видео, фото, YouTube, ссылки и сканы читает только ИИ — открой Cloudo в Claude или добавь ключ Gemini в Настройках. Без этого курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.', 'Відео, фото, YouTube, посилання і скани читає тільки ШІ — відкрий Cloudo в Claude або додай ключ Gemini в Налаштуваннях. Без цього курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.')}
           </span>
         </div>
       )}
@@ -241,9 +246,8 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
   )
 }
 
-function MaterialRow({ item, hasKey, onRemove }: { item: MaterialItem; hasKey: boolean; onRemove: () => void }) {
+function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; waitsForKey: boolean; onRemove: () => void }) {
   const Icon = item.status === 'reading' ? Loader2 : ICON[item.kind]
-  const waitsForKey = !hasKey && needsGemini(item)
   const tone =
     item.status === 'error' ? 'border-rose-200 bg-rose-50/60' : waitsForKey ? 'border-amber-200 bg-amber-50/50' : 'border-cloud-soft bg-white'
 
@@ -269,7 +273,7 @@ function MaterialRow({ item, hasKey, onRemove }: { item: MaterialItem; hasKey: b
           {item.status === 'ready' && !waitsForKey && <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={2.6} />}
           <span>
             {item.status !== 'reading' && `${labels()[item.kind]} · `}
-            {waitsForKey ? L('нужен ключ Gemini', 'потрібен ключ Gemini') : item.note}
+            {waitsForKey ? L('нужен ИИ: Claude или ключ Gemini', 'потрібен ШІ: Claude або ключ Gemini') : item.note}
           </span>
         </span>
       </span>
