@@ -121,7 +121,9 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
   try {
     const plan = await generateOutline(engine, req)
     const first = await Promise.allSettled(plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(engine, req, plan, i)))
-    if (first[0].status === 'rejected') throw first[0].reason
+    // Хватит одного готового урока: остальные (и неудавшийся) допишутся в фоне.
+    const failed = first.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (failed && first.every((r) => r.status === 'rejected')) throw failed.reason
     const subtopics = plan.map((p, i) => ({
       id: newId(),
       title: p.title,

@@ -39,7 +39,7 @@ const ARROW_DEF =
 const wrap = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SVG_VIEWBOX}">${ARROW_DEF}${body}</svg>`
 
 /** Визначення: термін → стрілка → пояснення + бурштинова плашка з ключовими словами. */
-export function definitionScheme(term: string, meaning: string, keywords: string[]): string | null {
+export function definitionScheme(term: string, meaning: string, keywords: string[], label = 'це'): string | null {
   const t = fit(cap(term), 150, 3, [26, 22, 19])
   const m = fit(cap(meaning), 300, 6, [21, 19, 17, 15])
   if (!t || !m) return null
@@ -50,7 +50,7 @@ export function definitionScheme(term: string, meaning: string, keywords: string
     `<rect x="18" y="20" width="176" height="${h}" rx="18" fill="${SKY.fill}" stroke="${SKY.stroke}" stroke-width="3"/>` +
     textBlock(106, 20 + h / 2, t.lines, t.size, SKY.deep, 700) +
     `<line x1="200" y1="${20 + h / 2}" x2="248" y2="${20 + h / 2}" stroke="${SKY.deep}" stroke-width="3" marker-end="url(#ah)"/>` +
-    `<text x="224" y="${8 + h / 2}" text-anchor="middle" font-size="16" fill="${SKY.deep}">це</text>` +
+    (label ? `<text x="224" y="${8 + h / 2}" text-anchor="middle" font-size="16" fill="${SKY.deep}">${esc(label)}</text>` : '') +
     `<rect x="256" y="20" width="326" height="${h}" rx="18" fill="${MINT.fill}" stroke="${MINT.stroke}" stroke-width="3"/>` +
     textBlock(419, 20 + h / 2, m.lines, m.size, INK, 500)
   if (bottom) {

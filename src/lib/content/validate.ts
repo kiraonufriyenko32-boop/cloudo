@@ -1,6 +1,7 @@
+import { definitionScheme } from './demoSvg'
 import { clozeAnswers } from './build'
 import { sanitizeSvg } from './svg'
-import { tidy, wholeSentences } from './text'
+import { splitSentences, tidy, wholeSentences } from './text'
 import {
   BOARD_H,
   BOARD_W,
@@ -98,20 +99,29 @@ export function sanitizeShape(v: unknown): Shape | null {
   return out
 }
 
+/** Запасная схема слайда из его же текста: заголовок → первое предложение объяснения. */
+function fallbackScheme(title: string, tutor: string, notes: string[]): string | undefined {
+  const first = splitSentences(tutor)[0] ?? tutor
+  const short = [first, ...notes].find((x) => x.length <= 220)
+  return (short ? definitionScheme(title, short.replace(/[.;]+$/, ''), [], '') : null) ?? undefined
+}
+
 function sanitizeStep(v: unknown): BoardStep | null {
   if (!v || typeof v !== 'object') return null
   const s = v as Raw
   const title = whole(s.title, 90)
   const tutor = prose(s.tutor, 1400)
-  const gossip = prose(s.gossip, 1400)
-  if (!title || !tutor || !gossip) return null
+  if (!title || !tutor) return null
+  const gossip = prose(s.gossip, 1400) || tutor
   const shapes = Array.isArray(s.shapes)
     ? s.shapes
         .map(sanitizeShape)
         .filter((x): x is Shape => x !== null)
         .slice(0, 18)
     : []
-  const svg = sanitizeSvg(s.svg)
+  const tutorNotes = strList(s.tutorNotes, 3, 160)
+  // Схема модели сломалась или её нет — собираем аккуратную схему сами: «заголовок → суть слайда».
+  const svg = sanitizeSvg(s.svg) ?? (shapes.length < 3 ? fallbackScheme(title, tutor, tutorNotes) : undefined)
   // Слайд без схемы не нужен: ни пустой доски, ни одинокой коробки.
   if (!svg && shapes.length < 3) return null
   const tip = prose(s.tip, 400)
@@ -119,7 +129,7 @@ function sanitizeStep(v: unknown): BoardStep | null {
     title,
     tutor,
     gossip,
-    tutorNotes: strList(s.tutorNotes, 3, 160),
+    tutorNotes,
     gossipNotes: strList(s.gossipNotes, 3, 160),
     shapes: svg ? [] : shapes,
     ...(svg ? { svg } : {}),

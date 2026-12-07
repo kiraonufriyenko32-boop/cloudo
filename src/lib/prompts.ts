@@ -100,13 +100,16 @@ export function outlinePrompt(req: CourseRequest): string {
   ].join('\n')
 }
 
-const SUBTOPIC_FORMAT = `Відповідь — тільки один JSON-об'єкт без пояснень і без markdown:
-{"steps":[{"title":"…","explanation":"…","gossip":"…","tip":"…","keyFacts":["…","…"],"svg":"<svg viewBox=\\"0 0 600 260\\" xmlns=\\"http://www.w3.org/2000/svg\\">…</svg>"}],
- "cards":[{"q":"…","a":"…"}],
+const BOARD_FORMAT = `Відповідь — тільки один JSON-об'єкт без пояснень і без markdown:
+{"steps":[{"title":"…","explanation":"…","gossip":"…","tip":"…","keyFacts":["…","…"],"svg":"<svg viewBox=\\"0 0 600 260\\" xmlns=\\"http://www.w3.org/2000/svg\\">…</svg>"}]}`
+
+const DRILL_FORMAT = `Відповідь — тільки один JSON-об'єкт без пояснень і без markdown:
+{"cards":[{"q":"…","a":"…"}],
  "quiz":[{"q":"…","options":["…","…","…","…"],"correct":0,"why":"…","trap":"…"}],
  "practice":[{"text":"… [[слово]] …","distractors":["…","…"]}]}`
 
-export function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
+/** Спільна шапка обох запитів підтеми: контекст курсу, план і що саме складаємо. */
+function subtopicHead(req: CourseRequest, plan: OutlineItem[], index: number): string[] {
   const item = plan[index]
   return [
     ...courseContext(req),
@@ -114,25 +117,45 @@ export function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: n
     'План маршруту:',
     ...plan.map((p, i) => `${i + 1}. ${p.title} — ${p.focus}`),
     '',
-    `Зараз склади ТІЛЬКИ підтему №${index + 1} «${item.title}» (${item.focus}). Не повторюй зміст інших підтем.`,
+    `Зараз працюємо ТІЛЬКИ з підтемою №${index + 1} «${item.title}» (${item.focus}). Не повторюй зміст інших підтем.`,
     index === plan.length - 1 ? `Це підсумкове повторення всієї теми у форматі «${CHECK_UK[req.checkType]}».` : '',
-    'Спершу визнач 5–7 ключових понять, визначень, правил, формул чи способів цієї підтеми — те, що буде на перевірці. Увесь урок про них.',
+    'Ключові поняття підтеми — 5–7 визначень, правил, формул чи способів, які будуть на перевірці. Увесь урок про них.',
     '',
-    'steps — 3 слайди інтерактивної дошки (4, якщо тема складна). Кожен слайд:',
+  ]
+}
+
+const tidyLines = (lines: string[]) => lines.filter((line, i, all) => line !== '' || all[i - 1] !== '').join('\n')
+
+/** Запит 1 із 2: слайди інтерактивної дошки з поясненнями й SVG-схемами. */
+export function boardPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
+  return tidyLines([
+    ...subtopicHead(req, plan, index),
+    'Склади steps — 3 слайди інтерактивної дошки (4, якщо тема складна). Кожен слайд:',
     '  • title — конкретний заголовок слайда (до 6 слів), що називає поняття чи спосіб (не «Головна думка», не «Частина 1»);',
     '  • explanation — детальне пояснення: 3–4 ЦІЛИХ закінчених речення зі справжнім змістом (визначення, як працює, приклад). Ніколи не обривай речення;',
-    '  • gossip — той самий зміст «на мемах і плітках»: жваво, з гумором, як подруга переказує, 3–4 цілих речення, без грубощів і емодзі;',
-    '  • tip — рукописний лайфхак для запам’ятовування: асоціація, мнемоніка чи міні-шпаргалка до контрольної (1–2 речення). НЕ повторюй explanation;',
+    '  • gossip — той самий зміст «на мемах і плітках»: жваво, з гумором, як подруга переказує, 2–3 цілих речення, без грубощів і емодзі;',
+    '  • tip — рукописний лайфхак для запам’ятовування: асоціація, мнемоніка чи міні-шпаргалка до контрольної (1 речення). НЕ повторюй explanation;',
     '  • keyFacts — 2–3 закінчені факти чи формули для шпаргалки (кожен — коротке речення до 90 символів);',
     '  • svg — наочна схема саме до цього слайда: повний SVG з viewBox="0 0 600 260".',
     '',
     'Правила для svg:',
     '  – Вид схеми обирай за змістом: процес зі стрілками, порівняльні блоки чи таблиця, будова (колба, фільтр, прилад, клітина), формула з розшифровкою, графік, покроковий алгоритм.',
-    '  – 8–30 елементів: rect (rx 12–16), circle, ellipse, line, path, polygon, text; стрілки — через <defs><marker id="a" …><path …/></marker></defs> і marker-end="url(#a)".',
+    '  – 8–25 елементів: rect (rx 12–16), circle, ellipse, line, path, polygon, text; стрілки — через <defs><marker id="a" …><path …/></marker></defs> і marker-end="url(#a)". Схема компактна: до 2500 символів.',
     '  – Палітра: небесно-блакитний #38BDF8 (заливка #E0F2FE, темний #0284C7), смарагдовий #10B981 (заливка #D1FAE5), бурштиновий #F59E0B (заливка #FEF3C7), текст #1E293B, товщина ліній 3.',
     '  – Підписи українською, у називному відмінку, змістовні (речовини, стадії, числа, формули): font-size 15–20, text-anchor="middle", усе в межах 600×260, підписи не накладаються.',
+    "  – Атрибути пиши в одинарних лапках (x='10'), щоб не ламати JSON; символ & пиши як &amp;.",
     '  – ЗАБОРОНЕНО: один порожній прямокутник, дубль заголовка слайда як єдиний напис, <script>, <style>, <image>, <foreignObject>, href, атрибути style й on*.',
     '',
+    'Усі факти, формули й визначення мають бути точними. Не вигадуй.',
+    BOARD_FORMAT,
+  ])
+}
+
+/** Запит 2 із 2: флеш-картки, міні-тест і «Збери думку». */
+export function drillPrompt(req: CourseRequest, plan: OutlineItem[], index: number): string {
+  return tidyLines([
+    ...subtopicHead(req, plan, index),
+    'Склади завдання для закріплення цієї підтеми.',
     'cards — 5–6 флеш-карток у форматі «термін або чітке запитання → повне шкільне визначення або алгоритм»:',
     '  q — термін («Фільтрування») чи чітке запитання («Як відокремити пісок від води?»); a — повне грамотне визначення чи алгоритм (1–3 речення).',
     '  ЗАБОРОНЕНО картки «Встав пропущене», «Розкажи про…», «Що ти знаєш про…». Кожна картка — про окреме ключове поняття, без повторів.',
@@ -140,29 +163,42 @@ export function subtopicPrompt(req: CourseRequest, plan: OutlineItem[], index: n
     'practice — 2–3 завдання «Збери думку»: text — одне-два речення-правила, де 1–2 ключові слова взяті в [[подвійні квадратні дужки]], наприклад «Суміш піску й води розділяють [[фільтруванням]]»; distractors — 2 правдоподібні зайві слова тієї ж форми.',
     '',
     'Усі факти, формули й визначення мають бути точними. Не вигадуй.',
-    SUBTOPIC_FORMAT,
-  ]
-    .filter((line, i, all) => line !== '' || all[i - 1] !== '')
-    .join('\n')
+    DRILL_FORMAT,
+  ])
 }
 
 /** Достать JSON из ответа модели (без ```-обёрток и пояснений вокруг). */
 export function parseModelJSON(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
-  try {
-    return JSON.parse(t)
-  } catch {
-    const start = t.search(/[{[]/)
-    const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'))
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(t.slice(start, end + 1))
-      } catch {
-        /* ниже — ошибка */
+  const attempt = (raw: string): unknown => {
+    try {
+      return JSON.parse(raw)
+    } catch {
+      const start = raw.search(/[{[]/)
+      const end = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'))
+      if (start >= 0 && end > start) {
+        try {
+          return JSON.parse(raw.slice(start, end + 1))
+        } catch {
+          /* ниже — следующая попытка */
+        }
       }
+      return undefined
     }
-    throw new BadResponseError()
   }
+  const direct = attempt(t)
+  if (direct !== undefined) return direct
+  // Частая поломка: модель не экранировала кавычки и переносы внутри SVG. Чиним только сам SVG.
+  const fixed = t.replace(/("svg"\s*:\s*")(<svg[\s\S]*?<\/svg>)(")/g, (_m, open: string, svg: string, close: string) => {
+    const clean = svg
+      .replace(/\\"/g, '"')
+      .replace(/"/g, "'")
+      .replace(/[\r\n\t]+/g, ' ')
+    return open + clean + close
+  })
+  const repaired = fixed !== t ? attempt(fixed) : undefined
+  if (repaired !== undefined) return repaired
+  throw new BadResponseError()
 }
 
 export function parseOutline(value: unknown, count: number): OutlineItem[] {

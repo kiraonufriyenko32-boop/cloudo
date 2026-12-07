@@ -11,7 +11,8 @@ import {
   parseModelJSON,
   parseOutline,
   parseSubtopic,
-  subtopicPrompt,
+  boardPrompt,
+  drillPrompt,
   tutorQuestion,
   tutorRules,
   type CourseRequest,
@@ -138,14 +139,46 @@ export async function generateOutline(engine: Engine, req: CourseRequest): Promi
   return parseOutline(parseModelJSON(await ask(engine, outlinePrompt(req), 2000, OUTLINE_TIMEOUT_MS)), req.count)
 }
 
+/** Один запрос с JSON-ответом; сломанный или обрезанный ответ — ещё одна попытка. */
+async function askJSON(engine: Engine, prompt: string, maxTokens: number, timeoutMs: number): Promise<Record<string, unknown>> {
+  let last: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const value = parseModelJSON(await ask(engine, prompt, maxTokens, timeoutMs))
+      if (value && typeof value === 'object') return value as Record<string, unknown>
+      last = new BadResponseError()
+    } catch (e) {
+      last = e
+      if (isFatalAiError(e)) break
+    }
+  }
+  throw last
+}
+
+/**
+ * Урок подтемы — двумя параллельными запросами: доска (объяснения + SVG-схемы) и закрепление
+ * (карточки, тест, практика). Так каждый ответ вдвое короче: быстрее и без обрезанного JSON.
+ */
 export async function generateSubtopic(
   engine: Engine,
   req: CourseRequest,
   plan: OutlineItem[],
   index: number,
 ): Promise<SubtopicContent> {
-  const text = await ask(engine, subtopicPrompt(req, plan, index), 16_000, SUBTOPIC_TIMEOUT_MS)
-  return parseSubtopic(parseModelJSON(text), `ai${Date.now().toString(36)}-${index}`)
+  const [board, drill] = await Promise.allSettled([
+    askJSON(engine, boardPrompt(req, plan, index), 10_000, SUBTOPIC_TIMEOUT_MS),
+    askJSON(engine, drillPrompt(req, plan, index), 6_000, SUBTOPIC_TIMEOUT_MS),
+  ])
+  if (board.status === 'rejected') throw board.reason
+  const extra = drill.status === 'fulfilled' ? drill.value : {}
+  // Закрепление не пришло — карточки «заголовок слайда → объяснение», тест и практику доберёт ensureFull.
+  const steps = Array.isArray(board.value.steps) ? (board.value.steps as Record<string, unknown>[]) : []
+  const cards = Array.isArray(extra.cards)
+    ? extra.cards
+    : steps
+        .filter((st) => typeof st?.title === 'string' && typeof st?.explanation === 'string')
+        .map((st) => ({ q: st.title, a: st.explanation }))
+  return parseSubtopic({ ...extra, steps, cards }, `ai${Date.now().toString(36)}-${index}`)
 }
 
 export async function askTutor(engine: Engine, req: TutorRequest): Promise<string> {
