@@ -77,7 +77,7 @@ export function PathHeader({ course }: { course: Course }) {
           {L('Цель', 'Мета')} {course.targetGrade}
         </span>
         {course.fromNotes && (
-          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-amber-50 px-2 text-amber-700">
+          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
             <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
             {course.materials?.length
               ? L(`По твоим материалам · ${course.materials.length}`, `За твоїми матеріалами · ${course.materials.length}`)
@@ -85,7 +85,7 @@ export function PathHeader({ course }: { course: Course }) {
           </span>
         )}
         {pending > 0 && (
-          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-violet-50 px-2 text-violet-700">
+          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
             {L(
               `${engineName} дописывает уроки · ${total - pending} из ${total}`,
