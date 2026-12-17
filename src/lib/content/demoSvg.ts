@@ -7,10 +7,10 @@ import { wrapWords } from './text'
  * Увесь текст екранується — схема збирається тільки з наших примітивів.
  */
 
-const SKY = { stroke: '#3E8EC9', fill: '#E1EEF8', deep: '#2C74AD' }
+const SKY = { stroke: '#26364A', fill: '#ECEAE5', deep: '#101C2E' }
 const MINT = { stroke: '#10B981', fill: '#D1FAE5' }
 const AMBER = { stroke: '#F59E0B', fill: '#FEF3C7' }
-const INK = '#37352F'
+const INK = '#1A2433'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)

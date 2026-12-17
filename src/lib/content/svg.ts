@@ -97,14 +97,52 @@ function safeValue(name: string, value: string): boolean {
   return value.length <= 2000
 }
 
+/**
+ * Числовые атрибуты. Модель иногда пишет координаты словами (cx="центр", r="маленький") —
+ * браузер рисует такую фигуру в углу или не рисует вовсе. Значение должно быть числом
+ * (можно с единицей или %); для x/y/dx/dy у текста допустим список чисел.
+ */
+const NUMERIC = new Set([
+  'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'fx', 'fy', 'width', 'height', 'dx', 'dy',
+  'stroke-width', 'stroke-dashoffset', 'opacity', 'fill-opacity', 'stroke-opacity', 'stop-opacity', 'offset',
+  'markerwidth', 'markerheight', 'refx', 'refy', 'letter-spacing',
+])
+const NUMBER = String.raw`[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:px|%|em|pt)?`
+const ONE_NUMBER = new RegExp(`^${NUMBER}$`, 'i')
+const NUMBER_LIST = new RegExp(`^${NUMBER}(?:[\\s,]+${NUMBER})*$`, 'i')
+const LIST_OK = new Set(['x', 'y', 'dx', 'dy'])
+// Без этих атрибутов (или с испорченными) фигура бессмысленна — её убираем целиком.
+const REQUIRED: Record<string, string[]> = {
+  circle: ['r'],
+  ellipse: ['rx', 'ry'],
+  rect: ['width', 'height'],
+}
+
+function numericOk(name: string, value: string): boolean {
+  const v = value.trim()
+  if (name === 'font-size') return ONE_NUMBER.test(v) || /^(small|medium|large|x-large|smaller|larger)$/i.test(v)
+  if (!NUMERIC.has(name)) return true
+  if (name === 'letter-spacing' && v.toLowerCase() === 'normal') return true
+  return LIST_OK.has(name) ? NUMBER_LIST.test(v) : ONE_NUMBER.test(v)
+}
+
 function clean(el: Element, doc: Document): Element | null {
   const tag = el.localName.toLowerCase()
   if (!ELEMENTS.has(tag)) return null
   const out = doc.createElementNS('http://www.w3.org/2000/svg', el.localName)
+  let broken = false
   for (const attr of Array.from(el.attributes)) {
     const name = attr.localName.toLowerCase()
-    if (ATTRIBUTES.has(name) && safeValue(name, attr.value)) out.setAttribute(attr.localName, attr.value)
+    if (!ATTRIBUTES.has(name) || !safeValue(name, attr.value)) continue
+    if (!numericOk(name, attr.value)) {
+      // Испорченная геометрия у фигуры — фигура рисовалась бы не там; у прочих просто отбрасываем атрибут.
+      if (tag !== 'svg' && tag !== 'g' && /^(c?[xy]\d?|r[xy]?|width|height)$/.test(name)) broken = true
+      continue
+    }
+    out.setAttribute(attr.localName, attr.value)
   }
+  if (broken) return null
+  if ((REQUIRED[tag] ?? []).some((a) => !out.hasAttribute(a))) return null
   for (const child of Array.from(el.childNodes)) {
     if (child.nodeType === 3) out.appendChild(doc.createTextNode(child.textContent ?? ''))
     else if (child.nodeType === 1) {

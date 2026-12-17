@@ -155,7 +155,7 @@ export function SettingsScreen() {
       </motion.section>
 
       <motion.p variants={rise} className="mt-6 text-center text-[13px] font-semibold text-ink-faint">
-        {L('Cloudo · версия 1.0', 'Cloudo · версія 1.0')}
+        {L('Knowex · версия 1.0', 'Knowex · версія 1.0')}
       </motion.p>
 
       <Sheet
@@ -184,7 +184,7 @@ export function SettingsScreen() {
               showToast({
                 tone: 'success',
                 title: L('Прогресс сброшен', 'Прогрес скинуто'),
-                text: L('Cloudo как новенький — создай первый курс.', 'Cloudo як новенький — створи перший курс.'),
+                text: L('Knowex как новенький — создай первый курс.', 'Knowex як новенький — створи перший курс.'),
               })
             }}
           />
@@ -494,13 +494,13 @@ function ClaudeStatus({ hasKey }: { hasKey: boolean }) {
         <p className="mt-0.5 text-ink-muted">
           {inApp === 'yes'
             ? L(
-                'Cloudo открыт в Claude: курсы и репетитор тратят твои лимиты Claude, ключ не нужен.',
-                'Cloudo відкрито в Claude: курси й репетитор витрачають твої ліміти Claude, ключ не потрібен.',
+                'Knowex открыт в Claude: курсы и репетитор тратят твои лимиты Claude, ключ не нужен.',
+                'Knowex відкрито в Claude: курси й репетитор витрачають твої ліміти Claude, ключ не потрібен.',
               )
             : L('Добавь ключ Claude API ниже или ', 'Додай ключ Claude API нижче або ')}
           {inApp !== 'yes' && (
             <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-semibold text-cloud-deep underline">
-              {L('открой Cloudo в Claude', 'відкрий Cloudo в Claude')}
+              {L('открой Knowex в Claude', 'відкрий Knowex у Claude')}
             </a>
           )}
           {inApp !== 'yes' && L(' — там ключ не нужен.', ' — там ключ не потрібен.')}

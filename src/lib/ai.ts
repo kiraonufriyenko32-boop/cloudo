@@ -281,11 +281,11 @@ export function describeAiError(e: unknown): string {
   switch (code) {
     case 'not_available':
       return L(
-        'Claude недоступен: нужен ключ Claude API или Cloudo, открытый в Claude',
-        'Claude недоступний: потрібен ключ Claude API або Cloudo, відкритий у Claude',
+        'Claude недоступен: нужен ключ Claude API или Knowex, открытый в Claude',
+        'Claude недоступний: потрібен ключ Claude API або Knowex, відкритий у Claude',
       )
     case 'not_granted':
-      return L('Ты не разрешила Cloudo обращаться к Claude', 'Ти не дозволила Cloudo звертатися до Claude')
+      return L('Ты не разрешила Knowex обращаться к Claude', 'Ти не дозволила Knowex звертатися до Claude')
     case 'rate_limited':
       return L('Лимит Claude на сейчас исчерпан — попробуй позже', 'Ліміт Claude наразі вичерпано — спробуй пізніше')
     case 'session_expired':

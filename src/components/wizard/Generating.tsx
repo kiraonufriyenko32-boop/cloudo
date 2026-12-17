@@ -1,9 +1,10 @@
+import { KnowexMark } from '../art/Logo'
 import type { Engine } from '../../lib/ai'
 import { Mascot } from '../art/Mascot'
 import { Button } from '../Button'
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Cloud, RotateCcw, Sparkles } from 'lucide-react'
+import { Check, RotateCcw, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { buildErrorText, type BuildStage, type CourseBuildResult } from '../../lib/courseFactory'
 import { spring } from '../../lib/motion'
@@ -128,7 +129,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <Cloud className="h-8 w-8 text-cloud-accent" strokeWidth={1.75} fill="currentColor" />
+          <KnowexMark className="w-10 text-brand" />
         </motion.span>
       </div>
 

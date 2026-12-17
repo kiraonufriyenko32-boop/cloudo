@@ -79,7 +79,7 @@ export const LEAGUES: [string, string][] = [
   ['Обсидиановая', 'Обсидіанова'],
   ['Бриллиантовая', 'Діамантова'],
 ]
-export const LEAGUE_COLORS = ['#B8875A', '#A3A9B0', '#D9A521', '#5BA3D6', '#D4575C', '#4F9768', '#9065B0', '#D9A0B8', '#4A4945', '#6FB8BC']
+export const LEAGUE_COLORS = ['#B8875A', '#A3A9B0', '#D9A521', '#5A6778', '#D4575C', '#4F9768', '#9065B0', '#D9A0B8', '#4A4945', '#6FB8BC']
 export const LEAGUE_SIZE = 20
 export const PROMOTE = 5
 export const DEMOTE = 5

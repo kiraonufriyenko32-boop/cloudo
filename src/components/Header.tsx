@@ -1,6 +1,7 @@
+import { KnowexLogo } from './art/Logo'
 import { L } from '../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Cloud } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { splitTitle } from '../lib/courses'
 import { spring } from '../lib/motion'
 import { useState } from 'react'
@@ -20,16 +21,9 @@ export function Header({ onNewCourse }: { onNewCourse: () => void }) {
         <a
           href="#"
           className="flex shrink-0 items-center gap-2 rounded-lg lg:invisible"
-          aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}
+          aria-label={L('Knowex — на главную', 'Knowex — на головну')}
         >
-          <motion.span
-            className="grid h-7 w-7 place-items-center rounded-md bg-brand"
-            whileTap={{ scale: 0.94 }}
-            transition={spring.bouncy}
-          >
-            <Cloud className="h-4 w-4 text-white" strokeWidth={2} fill="currentColor" />
-          </motion.span>
-          <span className="hidden text-[16px] font-semibold tracking-tight text-brand sm:inline">Cloudo</span>
+          <KnowexLogo compact />
         </a>
 
         <StatBar className="shrink-0 gap-3 lg:hidden" />

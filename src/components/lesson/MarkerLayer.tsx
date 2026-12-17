@@ -13,7 +13,7 @@ export interface Stroke {
 }
 
 const STYLE: Record<Stroke['tool'], { color: string; width: number; opacity: number }> = {
-  pen: { color: '#3E8EC9', width: 3.5, opacity: 1 },
+  pen: { color: '#26364A', width: 3.5, opacity: 1 },
   highlight: { color: '#FACC15', width: 15, opacity: 0.42 },
 }
 
@@ -137,7 +137,7 @@ interface MarkerToolbarProps {
 }
 
 const tools = (): { id: MarkerTool; label: string; icon: typeof PenLine; dot?: string }[] => [
-  { id: 'pen', label: L('Голубой маркер', 'Блакитний маркер'), icon: PenLine, dot: '#3E8EC9' },
+  { id: 'pen', label: L('Синий маркер', 'Синій маркер'), icon: PenLine, dot: '#26364A' },
   { id: 'highlight', label: L('Жёлтый хайлайтер', 'Жовтий хайлайтер'), icon: Highlighter, dot: '#FACC15' },
   { id: 'eraser', label: L('Ластик', 'Гумка'), icon: Eraser },
 ]

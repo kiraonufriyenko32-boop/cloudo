@@ -17,6 +17,8 @@ import { Trainer } from './MistakesScreen'
 export function ReviewScreen() {
   const reviews = useAppState(selectReviews)
   const [deck, setDeck] = useState<DeckCard[] | null>(null)
+  // «Наперёд» — тренировка карточек, чей день ещё не настал: расписание при этом не меняется.
+  const [ahead, setAhead] = useState(false)
   // Карточка, на которой нажали «Повторить», в этой тренировке уже не засчитывается как «знаю».
   const forgotten = useRef(new Set<string>())
 
@@ -29,9 +31,11 @@ export function ReviewScreen() {
     return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b))
   }, [reviews])
 
-  const start = () => {
+  const start = (early = false) => {
     forgotten.current = new Set()
-    setDeck(due.map((r) => ({ key: r.key, q: r.q, a: r.a, caption: r.courseTitle })))
+    setAhead(early)
+    const list = early ? reviews.filter((r) => daysFromToday(r.due) > 0) : due
+    setDeck(list.map((r) => ({ key: r.key, q: r.q, a: r.a, caption: r.courseTitle })))
   }
 
   return (
@@ -56,13 +60,18 @@ export function ReviewScreen() {
               <span className="text-[15px] font-medium text-ink-muted">{L('карточек', 'карток')}</span>
             </p>
             {due.length > 0 ? (
-              <Button className="mt-4 w-full sm:w-auto" onClick={start}>
+              <Button className="mt-4 w-full sm:w-auto" onClick={() => start()}>
                 {L('Повторить', 'Повторити')}
               </Button>
             ) : (
-              <p className="mt-2 text-[14px] text-ink-muted">
-                {L('Сегодня всё повторено. Следующие карточки — по расписанию ниже.', 'Сьогодні все повторено. Наступні картки — за розкладом нижче.')}
-              </p>
+              <>
+                <p className="mt-2 text-[14px] text-ink-muted">
+                  {L('Сегодня всё повторено. Следующие карточки — по расписанию ниже.', 'Сьогодні все повторено. Наступні картки — за розкладом нижче.')}
+                </p>
+                <Button variant="soft" className="mt-4 w-full sm:w-auto" onClick={() => start(true)}>
+                  {L('Повторить наперёд', 'Повторити наперед')}
+                </Button>
+              </>
             )}
           </motion.div>
 
@@ -98,16 +107,20 @@ export function ReviewScreen() {
           <Trainer
             key="review"
             deck={deck}
-            label={L('Повторение', 'Повторення')}
+            label={ahead ? L('Повторение наперёд', 'Повторення наперед') : L('Повторение', 'Повторення')}
             doneTitle={L('Повторение закончено', 'Повторення завершено')}
-            doneText={L('Эти карточки вернутся позже по расписанию.', 'Ці картки повернуться пізніше за розкладом.')}
+            doneText={
+              ahead
+                ? L('Расписание не изменилось: карточки вернутся в свой день.', 'Розклад не змінився: картки повернуться у свій день.')
+                : L('Эти карточки вернутся позже по расписанию.', 'Ці картки повернуться пізніше за розкладом.')
+            }
             onRetry={(card) => {
-              if (forgotten.current.has(card.key)) return
+              if (ahead || forgotten.current.has(card.key)) return
               forgotten.current.add(card.key)
               actions.answerReview(card.key, false)
             }}
             onKnow={(card) => {
-              if (!forgotten.current.has(card.key)) actions.answerReview(card.key, true)
+              if (!ahead && !forgotten.current.has(card.key)) actions.answerReview(card.key, true)
             }}
             onClose={() => setDeck(null)}
           />

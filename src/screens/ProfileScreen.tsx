@@ -1,6 +1,7 @@
+import { KnowexMark } from '../components/art/Logo'
 import { L } from '../lib/i18n'
 import { motion } from 'framer-motion'
-import { CircleCheck, Cloud, Flame, Layers, Target, type LucideIcon } from 'lucide-react'
+import { CircleCheck, Flame, Layers, Target, type LucideIcon } from 'lucide-react'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { splitTitle } from '../lib/courses'
 import { plural } from '../lib/dates'
@@ -48,12 +49,12 @@ export function ProfileScreen() {
       <motion.div variants={rise} className="flex items-center gap-4 rounded-lg border border-line p-5">
         <span
           className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
-          style={{ background: '#E1EEF8' }}
+          style={{ background: '#ECEAE5' }}
         >
-          <Cloud className="h-8 w-8 text-cloud-accent" strokeWidth={1.75} fill="currentColor" />
+          <KnowexMark className="w-10 text-brand" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xl font-semibold text-ink">{L('Ученик Cloudo', 'Учень Cloudo')}</p>
+          <p className="truncate text-xl font-semibold text-ink">{L('Ученик Knowex', 'Учень Knowex')}</p>
           <p className="text-[15px] font-semibold text-ink-muted">
             {stats.xp} XP · {stats.minutes}{' '}
             {plural(stats.minutes, L('минута', 'хвилина'), L('минуты', 'хвилини'), L('минут', 'хвилин'))} {L('учёбы', 'навчання')}

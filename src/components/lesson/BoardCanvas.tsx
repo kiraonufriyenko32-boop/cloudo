@@ -4,9 +4,9 @@ import { memo, useId } from 'react'
 import { BOARD_H, BOARD_W, type Shape, type ShapeColor } from '../../lib/content/types'
 
 const COLORS: Record<ShapeColor, string> = {
-  sky: '#3E8EC9',
-  deep: '#2C74AD',
-  ink: '#37352F',
+  sky: '#26364A',
+  deep: '#101C2E',
+  ink: '#1A2433',
   muted: '#94A3B8',
   coral: '#FB7185',
   mint: '#34D399',

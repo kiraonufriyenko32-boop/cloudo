@@ -48,8 +48,8 @@ interface SphereProps {
   onSelect: (id: string) => void
 }
 
-const ACTIVE_BG = '#3E8EC9'
-const IDLE_BG = '#E1EEF8'
+const ACTIVE_BG = '#26364A'
+const IDLE_BG = '#ECEAE5'
 
 const Sphere = memo(function Sphere({ course, active, onSelect }: SphereProps) {
   const { subject, topic } = splitTitle(course.title)
@@ -85,7 +85,7 @@ const Sphere = memo(function Sphere({ course, active, onSelect }: SphereProps) {
           style={{
             background: active ? ACTIVE_BG : IDLE_BG,
             boxShadow: active
-              ? '0 0 0 4px #E1EEF8' : '0 0 0 1px #E9E8E4',
+              ? '0 0 0 4px #ECEAE5' : '0 0 0 1px #E9E8E4',
           }}
         >
                     <span className={`relative text-[13px] font-semibold tabular-nums ${active ? 'text-white' : 'text-cloud-deep/80'}`}>

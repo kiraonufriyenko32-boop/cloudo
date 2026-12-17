@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
-import { Cloud } from 'lucide-react'
 import { useEffect } from 'react'
 import { onHomeReceive } from '../lib/events'
+import { KnowexLogo } from './art/Logo'
 import { L } from '../lib/i18n'
 import { spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
@@ -39,15 +39,8 @@ export function Sidebar({ active, onChange }: SidebarProps) {
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-paper px-3 pb-6 pt-5 lg:flex">
-      <a href="#" className="mb-6 flex items-center gap-2.5 px-2.5" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
-        <motion.span
-          className="grid h-7 w-7 place-items-center rounded-md bg-brand"
-          whileTap={{ scale: 0.94 }}
-          transition={spring.bouncy}
-        >
-          <Cloud className="h-4 w-4 text-white" strokeWidth={2} fill="currentColor" />
-        </motion.span>
-        <span className="text-[16px] font-semibold tracking-tight text-brand">Cloudo</span>
+      <a href="#" className="mb-6 flex items-center px-2.5" aria-label={L('Knowex — на главную', 'Knowex — на головну')}>
+        <KnowexLogo />
       </a>
 
       <nav aria-label={L('Основная навигация', 'Основна навігація')}>

@@ -1,4 +1,4 @@
-import { Cloud } from 'lucide-react'
+import { KnowexMark } from './Logo'
 
 export type MascotMood = 'idle' | 'think' | 'happy' | 'sad'
 
@@ -9,7 +9,7 @@ interface MascotProps {
   className?: string
 }
 
-/** Знак Cloudo: спокойное облачко в плитке, без лица и движения. */
+/** Знак Knowex у плитці — без обличчя й руху. */
 export function Mascot({ size = 88, className = '' }: MascotProps) {
   const box = Math.round(size * 0.6)
   return (
@@ -18,7 +18,7 @@ export function Mascot({ size = 88, className = '' }: MascotProps) {
       style={{ width: box, height: box }}
       aria-hidden
     >
-      <Cloud style={{ width: box * 0.5, height: box * 0.5 }} strokeWidth={1.5} />
+      <KnowexMark className="w-[62%]" title={undefined} />
     </span>
   )
 }

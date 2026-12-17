@@ -29,42 +29,42 @@
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
-/* Cloudo design tokens: calm, document-like minimalism (warm neutrals, hairlines, one muted blue). */
+/* Knowex: Midnight Navy #101C2E, Slate #26364A, Stone #D8D5CE, Ivory #F6F5F1. */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-hand: "Caveat", "Inter", cursive;
-  --color-cloud-accent: #3E8EC9;
-  --color-cloud-soft: #E1EEF8;
-  --color-cloud-deep: #2C74AD;
-  --color-cloud-mist: #F3F8FC;
-  --color-brand: #1F3A66;
-  --color-paper: #FBFAF8;
-  --color-sky-50: #F3F8FC;
-  --color-sky-100: #E1EEF8;
-  --color-sky-200: #C5DEF1;
-  --color-sky-300: #9CC6E6;
-  --color-sky-400: #5BA3D6;
-  --color-sky-500: #3E8EC9;
-  --color-sky-600: #2C74AD;
-  --color-sky-700: #245F8E;
-  --color-sky-950: #12324B;
-  --color-ink: #37352F;
-  --color-ink-muted: #73726E;
-  --color-ink-faint: #A3A29C;
-  --color-line: #E9E8E4;
+  --color-cloud-accent: #26364A;
+  --color-cloud-soft: #ECEAE5;
+  --color-cloud-deep: #101C2E;
+  --color-cloud-mist: #F6F5F1;
+  --color-brand: #101C2E;
+  --color-paper: #F6F5F1;
+  --color-sky-50: #F6F5F1;
+  --color-sky-100: #ECEAE5;
+  --color-sky-200: #D8D5CE;
+  --color-sky-300: #B9B6AE;
+  --color-sky-400: #5A6778;
+  --color-sky-500: #26364A;
+  --color-sky-600: #101C2E;
+  --color-sky-700: #152235;
+  --color-sky-950: #101C2E;
+  --color-ink: #1A2433;
+  --color-ink-muted: #5C6573;
+  --color-ink-faint: #969BA3;
+  --color-line: #E2DFD8;
   --shadow-soft: 0 1px 2px rgba(15, 15, 15, 0.04);
   --shadow-float: 0 0 0 1px rgba(15, 15, 15, 0.04), 0 12px 32px -12px rgba(15, 15, 15, 0.16);
   --shadow-button: 0 1px 2px rgba(15, 15, 15, 0.08);
   /* Palette classes used across the Cloudo source, retuned to muted, paper-like tones. */
-  --color-slate-50: #FBFAF8;
-  --color-slate-100: #F4F3F0;
-  --color-slate-200: #E9E8E4;
-  --color-slate-300: #D6D4CE;
+  --color-slate-50: #F6F5F1;
+  --color-slate-100: #EFEDE8;
+  --color-slate-200: #E2DFD8;
+  --color-slate-300: #D8D5CE;
   --color-slate-400: #A3A29C;
   --color-slate-500: #73726E;
   --color-slate-600: #5F5E5B;
   --color-slate-700: #4A4945;
-  --color-slate-800: #37352F;
+  --color-slate-800: #1A2433;
   --color-emerald-50: #EDF3EC;
   --color-emerald-100: #DBEDDB;
   --color-emerald-200: #C2DEC4;
@@ -224,7 +224,7 @@
   html,
   body {
     min-height: 100%;
-    background-color: #ffffff;
+    background-color: #F6F5F1;
   }
 
   h1,
@@ -276,17 +276,17 @@
   .cloud-range::-webkit-slider-runnable-track {
     height: 12px;
     border-radius: 9999px;
-    background: linear-gradient(to right, #3E8EC9 var(--fill), #E1EEF8 var(--fill));
+    background: linear-gradient(to right, #26364A var(--fill), #ECEAE5 var(--fill));
   }
   .cloud-range::-moz-range-track {
     height: 12px;
     border-radius: 9999px;
-    background: #E1EEF8;
+    background: #ECEAE5;
   }
   .cloud-range::-moz-range-progress {
     height: 12px;
     border-radius: 9999px;
-    background: #3E8EC9;
+    background: #26364A;
   }
   .cloud-range::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -295,7 +295,7 @@
     margin-top: -8px;
     border-radius: 9999px;
     background: #fff;
-    border: 2px solid #3E8EC9;
+    border: 2px solid #26364A;
     box-shadow: 0 6px 16px -4px rgba(15, 15, 15, 0.18);
     transition: transform 0.15s ease;
   }
@@ -304,7 +304,7 @@
     height: 22px;
     border-radius: 9999px;
     background: #fff;
-    border: 2px solid #3E8EC9;
+    border: 2px solid #26364A;
     box-shadow: 0 6px 16px -4px rgba(15, 15, 15, 0.18);
   }
   .cloud-range:active::-webkit-slider-thumb {
@@ -312,11 +312,11 @@
   }
   .cloud-range:focus-visible::-webkit-slider-thumb {
     box-shadow:
-      0 0 0 4px #E1EEF8,
+      0 0 0 4px #ECEAE5,
       0 6px 16px -4px rgba(15, 15, 15, 0.18);
   }
   .cloud-range:focus-visible::-moz-range-thumb {
-    box-shadow: 0 0 0 4px #E1EEF8;
+    box-shadow: 0 0 0 4px #ECEAE5;
   }
 }
 
