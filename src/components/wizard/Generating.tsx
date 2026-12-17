@@ -12,7 +12,7 @@ import { spring } from '../../lib/motion'
 const stagesBase = () => [
   L('Анализируем тему и цель…', 'Аналізуємо тему і мету…'),
   L('Раскладываем тему по дням до проверки…', 'Розкладаємо тему по днях до перевірки…'),
-  L('Готовим интерактивную доску и карточки…', 'Готуємо інтерактивну дошку і картки…'),
+  L('Ещё секунда — и план готов…', 'Ще секунда — і план готовий…'),
 ]
 const STAGE_COUNT = 3
 const STEP_MS = 600
@@ -138,7 +138,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
       </h2>
       {usesAI && (
         <p className="mt-2 max-w-[34ch] text-[15px] font-semibold text-ink-muted">
-          {L('Разбираю материал и рисую схемы…', 'Розбираю матеріал і малюю схеми…')}
+          {L('Составляю план по дням — уроки допишу, пока ты его читаешь…', 'Складаю план по днях — уроки допишу, поки ти його читаєш…')}
         </p>
       )}
       <p className="mt-1 max-w-[32ch] truncate text-[15px] font-medium text-cloud-deep">{title}</p>

@@ -1,6 +1,6 @@
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
-import { Check, Clock, Target, X, Zap } from 'lucide-react'
+import { Check, Clock, Layers, Target, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { getTabIconRect } from '../../lib/events'
@@ -17,6 +17,8 @@ export interface LessonResultData {
   xp: number
   /** Доля заданий без ошибок, % */
   accuracy: number
+  /** Сколько карточек отмечено «Знаю!» */
+  cards: number
   gems: number
 }
 
@@ -164,22 +166,19 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
 
           <div className="mt-6 grid grid-cols-3 gap-2.5">
             <Stat
-              tone="amber"
-              icon={<Zap className="h-5 w-5" strokeWidth={1.75} fill="currentColor" />}
-              value={`${result.xp}`}
-              label={L('Всего XP', 'Усього XP')}
+              icon={<Layers className="h-4 w-4" strokeWidth={1.75} />}
+              value={`${result.cards}`}
+              label={L('Карточек выучено', 'Карток вивчено')}
               delay={0.25}
             />
             <Stat
-              tone="emerald"
-              icon={<Target className="h-5 w-5" strokeWidth={1.75} />}
+              icon={<Target className="h-4 w-4" strokeWidth={1.75} />}
               value={`${result.accuracy}%`}
-              label={result.accuracy === 100 ? L('Идеально', 'Ідеально') : L('Точность', 'Точність')}
+              label={L('Точность', 'Точність')}
               delay={0.33}
             />
             <Stat
-              tone="sky"
-              icon={<Clock className="h-5 w-5" strokeWidth={1.75} />}
+              icon={<Clock className="h-4 w-4" strokeWidth={1.75} />}
               value={L(`${result.minutes} мин`, `${result.minutes} хв`)}
               label={L('Время', 'Час')}
               delay={0.41}
@@ -195,38 +194,20 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
   )
 }
 
-const STAT_TONES = {
-  amber: 'border-amber-400 bg-amber-400 text-amber-600',
-  emerald: 'border-emerald-400 bg-emerald-400 text-emerald-500',
-  sky: 'border-sky-400 bg-sky-400 text-sky-500',
-}
-
-/** Плитка итога: цветная рамка с подписью сверху и белым окошком со значением. */
-function Stat({
-  tone,
-  icon,
-  value,
-  label,
-  delay,
-}: {
-  tone: keyof typeof STAT_TONES
-  icon: ReactNode
-  value: string
-  label: string
-  delay: number
-}) {
+/** Плитка итога: спокойная карточка в цветах Knowex — значение крупно, подпись под ним. */
+function Stat({ icon, value, label, delay }: { icon: ReactNode; value: string; label: string; delay: number }) {
   return (
     <motion.div
-      className={`rounded-lg border ${STAT_TONES[tone]}`}
-      initial={{ opacity: 0, y: 10, scale: 0.9 }}
+      className="flex flex-col items-center gap-1 rounded-lg border border-line bg-paper px-1.5 py-3.5"
+      initial={{ opacity: 0, y: 10, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ ...spring.bouncy, delay }}
     >
-      <span className="block truncate px-1 py-1 text-[11px] font-semibold text-white">{label}</span>
-      <span className="flex items-center justify-center gap-1 rounded-[13px] bg-white px-1 py-3.5 text-[17px] font-semibold tabular-nums">
+      <span className="text-cloud-accent" aria-hidden>
         {icon}
-        <span className="whitespace-nowrap">{value}</span>
       </span>
+      <span className="whitespace-nowrap text-[20px] font-semibold tabular-nums text-ink">{value}</span>
+      <span className="text-[12px] font-medium leading-tight text-ink-muted">{label}</span>
     </motion.div>
   )
 }

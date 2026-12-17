@@ -1,4 +1,4 @@
-import { activeEngine, describeAiError, digestMaterials, generateOutline, generateSubtopic } from './ai'
+import { activeEngine, describeAiError, digestMaterials, generateOutline } from './ai'
 import { courseFromNotes, notesUsable } from './content/fromNotes'
 import { tidy } from './content/text'
 import { newId, splitTitle, type CheckType, type Course, type PrepHours } from './courses'
@@ -23,8 +23,6 @@ export interface CourseDraft {
 /** Этап сборки — для экрана генерации */
 export type BuildStage = 'materials' | 'course'
 
-/** Сколько уроков Claude пишет до открытия курса (остальные — в фоне). */
-const FIRST_LESSONS = 2
 
 export interface CourseBuildResult {
   course: Course
@@ -97,7 +95,7 @@ export function buildDemoCourse(draft: CourseDraft): CourseBuildResult {
 
 /**
  * Собрать курс. Есть Claude (внутри claude.ai или ключ API) — его собирает Claude:
- * план (секунды) → первые уроки параллельно → курс готов, остальные уроки дописываются в фоне.
+ * план (секунды) → курс готов, уроки дописываются в фоне (первые — сразу, по два параллельно).
  * Нет Claude — демо-режим. Если Claude есть, но не справился — CourseBuildError.
  */
 export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildStage) => void): Promise<CourseBuildResult> {
@@ -122,17 +120,11 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
   onStage?.('course')
   const req = { ...draft, notes: notes || undefined, count: template.length }
   try {
+    // Курс показываем сразу после плана (секунды): уроки Claude дописывает в фоне,
+    // начиная с первого, а открытый ученик урок подождёт только своей готовности.
     const plan = await generateOutline(engine, req)
-    const first = await Promise.allSettled(plan.slice(0, FIRST_LESSONS).map((_, i) => generateSubtopic(engine, req, plan, i)))
-    // Хватит одного готового урока: остальные (и неудавшийся) допишутся в фоне.
-    const failed = first.find((r): r is PromiseRejectedResult => r.status === 'rejected')
-    if (failed && first.every((r) => r.status === 'rejected')) throw failed.reason
     const subtopics = withDays(
-      plan.map((p, i) => ({
-        id: newId(),
-        title: p.title,
-        content: first[i]?.status === 'fulfilled' ? first[i].value : undefined,
-      })),
+      plan.map((p) => ({ id: newId(), title: p.title })),
       draft.examDate,
     )
     return {
@@ -141,7 +133,7 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
         fromNotes: notes ? true : undefined,
         generatedBy: 'claude',
         subtopics,
-        aiPlan: subtopics.every((st) => st.content) ? undefined : { focus: plan.map((p) => p.focus), notes: req.notes },
+        aiPlan: { focus: plan.map((p) => p.focus), notes: req.notes },
       },
       mode: 'ai',
       skipped: skipped || undefined,

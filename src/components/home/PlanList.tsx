@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Loader2 } from 'lucide-react'
 import { nextIndex, type Course } from '../../lib/courses'
 import { daysFromToday, formatRelative, formatShort } from '../../lib/dates'
 import { L } from '../../lib/i18n'
@@ -63,6 +63,8 @@ export function PlanList({ course, onOpen }: PlanListProps) {
           const n = s.day === undefined ? 0 : daysFromToday(s.day)
           const late = !done && n < 0
           const ahead = !done && !current && n > 0
+          // Claude ещё дописывает это занятие: открыть можно, но придётся немного подождать.
+          const preparing = !done && Boolean(course.generatedBy) && !s.content
           const status = done
             ? L('Пройдено', 'Пройдено')
             : late
@@ -72,12 +74,13 @@ export function PlanList({ course, onOpen }: PlanListProps) {
                 : ahead
                   ? L('Пройти раньше', 'Пройти раніше')
                   : L('Начать', 'Почати')
+          const shown = preparing ? L('Готовится…', 'Готується…') : status
           return (
             <li key={s.id}>
               <button
                 type="button"
                 onClick={() => onOpen(i)}
-                aria-label={`${dayLabel(s.day, i)}. ${s.title}. ${status}`}
+                aria-label={`${dayLabel(s.day, i)}. ${s.title}. ${shown}`}
                 className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-paper"
               >
                 <span
@@ -106,8 +109,12 @@ export function PlanList({ course, onOpen }: PlanListProps) {
                   }`}
                   aria-hidden
                 >
-                  <span className="hidden sm:inline">{status}</span>
-                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  <span className="hidden sm:inline">{shown}</span>
+                  {preparing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                  ) : (
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  )}
                 </span>
               </button>
             </li>

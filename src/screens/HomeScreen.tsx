@@ -112,7 +112,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
       actions.recordLesson({ minutes, xp, gems, learnedKeys: knownKeys })
       finishing.current = isCurrent ? { courseId: lesson.courseId, index: lesson.index } : null
       setLesson(null)
-      setResult({ subtopicTitle: lessonCourse.subtopics[lesson.index].title, minutes, xp, accuracy, gems })
+      setResult({ subtopicTitle: lessonCourse.subtopics[lesson.index].title, minutes, xp, accuracy, gems, cards: knownKeys.length })
     },
     [lesson, lessonCourse],
   )
