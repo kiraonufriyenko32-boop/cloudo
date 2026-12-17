@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   base: './',
+  // Lovable запускає dev-сервер на порту 8080 і відкриває превʼю ззовні.
+  server: { host: '::', port: 8080 },
   build: {
     rollupOptions: {
       output: {
