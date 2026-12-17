@@ -3,8 +3,24 @@ import type { MaterialKind, MaterialRef } from './materials/types'
 import { useSyncExternalStore } from 'react'
 import { sanitizeContent } from './content/validate'
 import type { SubtopicContent, Tone } from './content/types'
-import { CHECK_TYPES, GRADE_MAX, GRADE_MIN, type Course, type Subtopic } from './courses'
-import { toKey } from './dates'
+import { CHECK_TYPES, GRADE_MAX, GRADE_MIN, newId, type Course, type Subtopic } from './courses'
+import { addDays, startOfToday, toKey } from './dates'
+import { firstReview, nextReview } from './review'
+import {
+  CHEST_GEMS,
+  FREEZE_COST,
+  MAX_FREEZES,
+  MAX_HEARTS,
+  REFILL_COST,
+  START_GEMS,
+  applyFreezes,
+  loseHeart,
+  rankOf,
+  regenHearts,
+  settleTier,
+  standings,
+  weekKey,
+} from './game'
 import { buildSubtopics } from './plan'
 
 /**
@@ -48,6 +64,17 @@ export interface Stats {
   activeDays: string[]
   /** Счётчики сегодняшнего дня — для «Квестов дня» */
   today: DayStats
+  /** Кристаллы — валюта магазина */
+  gems: number
+  /** Жизни и момент, от которого отсчитывается восстановление следующей */
+  hearts: number
+  heartsAt: number
+  /** Купленные заморозки серии и дни, которые они закрыли */
+  freezes: number
+  frozenDays: string[]
+  /** Очки текущей недели (ключ — понедельник) и номер лиги */
+  week: { key: string; xp: number }
+  league: number
 }
 
 export interface DayStats {
@@ -63,13 +90,80 @@ export interface AppState {
   activeCourseId: string | null
   settings: Settings
   mistakes: Mistake[]
+  /** Карточки на умном повторении */
+  reviews: ReviewCard[]
+  /** Свои заметки-конспекты */
+  notes: Note[]
   stats: Stats
+}
+
+export interface ReviewCard {
+  key: string
+  courseId: string
+  courseTitle: string
+  q: string
+  a: string
+  /** Сколько повторений подряд пройдено (см. lib/review) */
+  stage: number
+  /** День следующего показа (YYYY-MM-DD) */
+  due: string
+}
+
+export interface Note {
+  id: string
+  title: string
+  body: string
+  updatedAt: number
 }
 
 /** Новым пользователям — украинский интерфейс. */
 const DEFAULT_SETTINGS: Settings = { soundEnabled: true, tone: 'tutor', voiceEnabled: false, apiKey: '', lang: 'uk' }
 const emptyDay = (date = ''): DayStats => ({ date, xp: 0, lessons: 0, cards: 0 })
-const EMPTY_STATS: Stats = { xp: 0, minutes: 0, learned: [], activeDays: [], today: emptyDay() }
+const EMPTY_STATS: Stats = {
+  xp: 0,
+  minutes: 0,
+  learned: [],
+  activeDays: [],
+  today: emptyDay(),
+  gems: START_GEMS,
+  hearts: MAX_HEARTS,
+  heartsAt: 0,
+  freezes: 0,
+  frozenDays: [],
+  week: { key: '', xp: 0 },
+  league: 0,
+}
+
+/** Новая неделя: подводим итог лиги по таблице прошлой недели и обнуляем недельные очки. */
+function rollWeek(stats: Stats): Stats {
+  const key = weekKey(new Date())
+  if (stats.week.key === key) return stats
+  const league = stats.week.key
+    ? settleTier(stats.league, rankOf(standings(stats.week.key, stats.league, stats.week.xp, 1, '')), stats.week.xp)
+    : stats.league
+  return { ...stats, league, week: { key, xp: 0 } }
+}
+
+/** Пропущенные дни закрываются купленными заморозками серии. */
+function keepStreak(stats: Stats): Stats {
+  const r = applyFreezes(stats.activeDays, stats.frozenDays, stats.freezes, startOfToday())
+  return r.freezes === stats.freezes ? stats : { ...stats, ...r }
+}
+
+const refresh = (stats: Stats): Stats => keepStreak(rollWeek(stats))
+
+/** Начислить опыт (в общий счёт, в сегодняшний день и в лигу) и кристаллы. */
+function earn(stats: Stats, xp: number, gems = 0): Stats {
+  const s = rollWeek(stats)
+  const day = dayOf(s)
+  return {
+    ...s,
+    xp: s.xp + xp,
+    gems: s.gems + gems,
+    today: { ...day, xp: day.xp + xp },
+    week: { ...s.week, xp: s.week.xp + xp },
+  }
+}
 
 /** Счётчики дня: если наступил новый день — начинаем с нуля. */
 function dayOf(stats: Stats): DayStats {
@@ -116,6 +210,36 @@ function parseMistakes(v: unknown): Mistake[] {
   })
 }
 
+function parseReviews(v: unknown): ReviewCard[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  return v.filter((x): x is ReviewCard => {
+    if (!x || typeof x !== 'object') return false
+    const r = x as Raw
+    const ok =
+      typeof r.key === 'string' &&
+      typeof r.courseId === 'string' &&
+      typeof r.courseTitle === 'string' &&
+      typeof r.q === 'string' &&
+      typeof r.a === 'string' &&
+      typeof r.stage === 'number' &&
+      typeof r.due === 'string' &&
+      DATE_RE.test(r.due)
+    if (!ok || seen.has(r.key as string)) return false
+    seen.add(r.key as string)
+    return true
+  })
+}
+
+function parseNotes(v: unknown): Note[] {
+  if (!Array.isArray(v)) return []
+  return v.filter((x): x is Note => {
+    if (!x || typeof x !== 'object') return false
+    const r = x as Raw
+    return typeof r.id === 'string' && typeof r.title === 'string' && typeof r.body === 'string' && typeof r.updatedAt === 'number'
+  })
+}
+
 function parseStats(v: unknown): Stats {
   if (!v || typeof v !== 'object') return EMPTY_STATS
   const s = v as Raw
@@ -130,7 +254,23 @@ function parseStats(v: unknown): Stats {
       .sort()
       .slice(-400),
     today: parseDay(s.today, n),
+    // Поля игры появились позже: у старых сохранений — стартовые значения.
+    gems: typeof s.gems === 'number' ? n(s.gems) : START_GEMS,
+    hearts: typeof s.hearts === 'number' ? Math.min(MAX_HEARTS, n(s.hearts)) : MAX_HEARTS,
+    heartsAt: n(s.heartsAt),
+    freezes: Math.min(MAX_FREEZES, n(s.freezes)),
+    frozenDays: strings(s.frozenDays)
+      .filter((d) => DATE_RE.test(d))
+      .slice(-400),
+    week: parseWeek(s.week, n),
+    league: Math.min(9, n(s.league)),
   }
+}
+
+function parseWeek(v: unknown, n: (x: unknown) => number): Stats['week'] {
+  if (!v || typeof v !== 'object') return { key: '', xp: 0 }
+  const w = v as Raw
+  return typeof w.key === 'string' && DATE_RE.test(w.key) ? { key: w.key, xp: n(w.xp) } : { key: '', xp: 0 }
 }
 
 function parseAiPlan(v: unknown): Course['aiPlan'] {
@@ -172,6 +312,7 @@ function parseSubtopic(v: unknown): Subtopic | null {
   const s = v as Raw
   if (typeof s.id !== 'string' || typeof s.title !== 'string' || !s.title.trim()) return null
   const out: Subtopic = { id: s.id, title: s.title }
+  if (typeof s.day === 'string' && DATE_RE.test(s.day)) out.day = s.day
   if (s.content) {
     const content = sanitizeContent(s.content, `ai:${s.id}`)
     if (content) out.content = content
@@ -230,7 +371,7 @@ function migrateCourseV1(v: unknown): Course | null {
 
 /** Чистый старт: ни курсов, ни монеток, ни статистики — только приглашение создать первый курс. */
 function freshState(settings: Settings = DEFAULT_SETTINGS): AppState {
-  return { version: 2, courses: [], activeCourseId: null, settings, mistakes: [], stats: EMPTY_STATS }
+  return { version: 2, courses: [], activeCourseId: null, settings, mistakes: [], reviews: [], notes: [], stats: EMPTY_STATS }
 }
 
 function readJSON(key: string): Raw | null {
@@ -248,7 +389,7 @@ function read(): AppState {
     const settings = parseSettings(current.settings)
     // Старые версии подкладывали демо-курсы с «пройденными» монетками — убираем их.
     const courses = current.courses.map(parseCourseV2).filter((c): c is Course => c !== null && !c.demo)
-    if (courses.length === 0) return freshState(settings)
+    if (courses.length === 0) return { ...freshState(settings), notes: parseNotes(current.notes) }
     const ids = new Set(courses.map((c) => c.id))
     const active = ids.has(current.activeCourseId as string) ? (current.activeCourseId as string) : courses[0].id
     return {
@@ -257,7 +398,9 @@ function read(): AppState {
       activeCourseId: active,
       settings,
       mistakes: parseMistakes(current.mistakes).filter((m) => ids.has(m.courseId)),
-      stats: parseStats(current.stats),
+      reviews: parseReviews(current.reviews).filter((r) => ids.has(r.courseId)),
+      notes: parseNotes(current.notes),
+      stats: refresh(parseStats(current.stats)),
     }
   }
 
@@ -275,6 +418,8 @@ function read(): AppState {
               : courses[0].id,
             settings: { ...DEFAULT_SETTINGS, lang: 'ru' },
             mistakes: [],
+            reviews: [],
+            notes: [],
             stats: EMPTY_STATS,
           }
     write(migrated)
@@ -348,11 +493,10 @@ export const actions = {
   claimChest(courseId: string, xp: number) {
     const course = state.courses.find((c) => c.id === courseId)
     if (!course || course.chestClaimed) return
-    const day = dayOf(state.stats)
     setState({
       ...state,
       courses: state.courses.map((c) => (c.id === courseId ? { ...c, chestClaimed: true } : c)),
-      stats: { ...state.stats, xp: state.stats.xp + xp, today: { ...day, xp: day.xp + xp } },
+      stats: earn(state.stats, xp, CHEST_GEMS),
     })
   },
 
@@ -365,6 +509,7 @@ export const actions = {
       courses,
       activeCourseId: state.activeCourseId === courseId ? (courses[0]?.id ?? null) : state.activeCourseId,
       mistakes: state.mistakes.filter((m) => m.courseId !== courseId),
+      reviews: state.reviews.filter((r) => r.courseId !== courseId),
     })
   },
 
@@ -392,23 +537,93 @@ export const actions = {
     })
   },
 
-  /** Итоги урока → статистика профиля. */
-  recordLesson({ minutes, xp, learnedKeys }: { minutes: number; xp: number; learnedKeys: string[] }) {
+  /** Итоги урока → статистика профиля, очки лиги и кристаллы. */
+  recordLesson({ minutes, xp, gems = 0, learnedKeys }: { minutes: number; xp: number; gems?: number; learnedKeys: string[] }) {
     const today = toKey(new Date())
-    const learned = new Set(state.stats.learned)
+    const base = earn(refresh(state.stats), xp, gems)
+    const learned = new Set(base.learned)
     learnedKeys.forEach((k) => learned.add(k))
-    const days = state.stats.activeDays.includes(today) ? state.stats.activeDays : [...state.stats.activeDays, today].slice(-400)
-    const day = dayOf(state.stats)
     setState({
       ...state,
       stats: {
-        xp: state.stats.xp + xp,
-        minutes: state.stats.minutes + minutes,
+        ...base,
+        minutes: base.minutes + minutes,
         learned: [...learned],
-        activeDays: days,
-        today: { ...day, xp: day.xp + xp, lessons: day.lessons + 1, cards: day.cards + learnedKeys.length },
+        activeDays: base.activeDays.includes(today) ? base.activeDays : [...base.activeDays, today].slice(-400),
+        today: { ...base.today, lessons: base.today.lessons + 1, cards: base.today.cards + learnedKeys.length },
       },
     })
+  },
+
+  /** Ошибка в уроке: минус одна жизнь. */
+  loseHeart() {
+    setState({ ...state, stats: { ...state.stats, ...loseHeart(state.stats, Date.now()) } })
+  },
+
+  /** Магазин: восстановить все жизни за кристаллы. Возвращает false, если кристаллов не хватает. */
+  refillHearts(): boolean {
+    const { hearts } = regenHearts(state.stats, Date.now())
+    if (hearts >= MAX_HEARTS || state.stats.gems < REFILL_COST) return false
+    setState({ ...state, stats: { ...state.stats, gems: state.stats.gems - REFILL_COST, hearts: MAX_HEARTS, heartsAt: Date.now() } })
+    return true
+  },
+
+  /** Магазин: купить заморозку серии (не больше двух в запасе). */
+  buyFreeze(): boolean {
+    if (state.stats.freezes >= MAX_FREEZES || state.stats.gems < FREEZE_COST) return false
+    setState({ ...state, stats: { ...state.stats, gems: state.stats.gems - FREEZE_COST, freezes: state.stats.freezes + 1 } })
+    return true
+  },
+
+  /** Карточки занятия уходят на умное повторение: первое — завтра (уже стоящие в очереди не трогаем). */
+  scheduleReviews(cards: Omit<ReviewCard, 'stage' | 'due'>[]) {
+    const have = new Set(state.reviews.map((r) => r.key))
+    const fresh = cards.filter((c) => !have.has(c.key))
+    if (fresh.length === 0) return
+    const first = firstReview()
+    const due = toKey(addDays(startOfToday(), first.inDays))
+    setState({ ...state, reviews: [...state.reviews, ...fresh.map((c) => ({ ...c, stage: first.stage, due }))] })
+  },
+
+  /** Ответ на повторении: «знаю» — интервал растёт (1 → 3 → 7 дней), «не помню» — снова завтра. */
+  answerReview(key: string, known: boolean) {
+    const card = state.reviews.find((r) => r.key === key)
+    if (!card) return
+    const next = nextReview(card.stage, known)
+    setState({
+      ...state,
+      reviews: next
+        ? state.reviews.map((r) =>
+            r.key === key ? { ...r, stage: next.stage, due: toKey(addDays(startOfToday(), next.inDays)) } : r,
+          )
+        : state.reviews.filter((r) => r.key !== key),
+    })
+  },
+
+  addNote(title: string, body = ''): string {
+    const id = newId()
+    setState({ ...state, notes: [{ id, title, body, updatedAt: Date.now() }, ...state.notes] })
+    return id
+  },
+
+  updateNote(id: string, patch: { title?: string; body?: string }) {
+    setState({
+      ...state,
+      notes: state.notes.map((n) =>
+        n.id === id
+          ? {
+              ...n,
+              ...(patch.title !== undefined ? { title: patch.title.slice(0, 120) } : {}),
+              ...(patch.body !== undefined ? { body: patch.body.slice(0, 40_000) } : {}),
+              updatedAt: Date.now(),
+            }
+          : n,
+      ),
+    })
+  },
+
+  removeNote(id: string) {
+    setState({ ...state, notes: state.notes.filter((n) => n.id !== id) })
   },
 
   /** «Повторить» → карточка попадает в «Разбор ошибок» (без дублей). */
@@ -421,10 +636,18 @@ export const actions = {
   resolveMistake(key: string) {
     if (!state.mistakes.some((m) => m.key === key)) return
     const learned = state.stats.learned.includes(key) ? state.stats.learned : [...state.stats.learned, key]
+    // Практика ошибок возвращает жизнь — как тренировка в Duolingo.
+    const h = regenHearts(state.stats, Date.now())
     setState({
       ...state,
       mistakes: state.mistakes.filter((m) => m.key !== key),
-      stats: { ...state.stats, learned, today: { ...dayOf(state.stats), cards: dayOf(state.stats).cards + 1 } },
+      stats: {
+        ...state.stats,
+        learned,
+        hearts: Math.min(MAX_HEARTS, h.hearts + 1),
+        heartsAt: h.heartsAt,
+        today: { ...dayOf(state.stats), cards: dayOf(state.stats).cards + 1 },
+      },
     })
   },
 
@@ -474,5 +697,10 @@ export const selectToday = (s: AppState): DayStats => {
 }
 export const selectSoundEnabled = (s: AppState) => s.settings.soundEnabled
 export const selectMistakes = (s: AppState) => s.mistakes
+export const selectReviews = (s: AppState) => s.reviews
+export const selectNotes = (s: AppState) => s.notes
 export const selectMistakeCount = (s: AppState) => s.mistakes.length
 export const selectStats = (s: AppState) => s.stats
+export const selectGems = (s: AppState) => s.stats.gems
+/** Жизни с учётом восстановления по времени */
+export const selectHearts = (s: AppState) => regenHearts(s.stats, Date.now()).hearts

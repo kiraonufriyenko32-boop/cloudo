@@ -13,6 +13,12 @@ interface PracticeProps {
   tasks: ClozeTask[]
   title: string
   onDone: () => void
+  /** Неверная проверка задания */
+  onWrong?: () => void
+  /** Доля пройденного этапа (0…1) — для общей полоски урока */
+  onProgress?: (fraction: number) => void
+  /** Вернёт true, если проверять нельзя (закончились жизни) */
+  onBlocked?: () => boolean
 }
 
 type Segment = { kind: 'text'; value: string } | { kind: 'blank'; answer: string; index: number }
@@ -36,36 +42,18 @@ function parse(text: string): Segment[] {
 }
 
 /** Этап 4: «Собери мысль» — правило с пропусками, слова вставляются тапом из плашек снизу. */
-export function Practice({ tasks, title, onDone }: PracticeProps) {
+export function Practice({ tasks, title, onDone, onWrong, onProgress, onBlocked }: PracticeProps) {
   const [index, setIndex] = useState(0)
   const task = tasks[index]
   const isLast = index === tasks.length - 1
+  const fraction = index / tasks.length
+  useEffect(() => onProgress?.(fraction), [fraction, onProgress])
 
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 px-4 pt-2 md:px-8">
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <div
-            className="flex flex-1 items-center gap-1.5"
-            aria-label={L(`Задание ${index + 1} из ${tasks.length}`, `Завдання ${index + 1} з ${tasks.length}`)}
-          >
-            {tasks.map((_, i) => (
-              <div key={i} className="h-2 flex-1 overflow-hidden rounded-full bg-cloud-soft">
-                <motion.div
-                  className="h-full rounded-full bg-cloud-accent"
-                  initial={false}
-                  animate={{ width: i < index ? '100%' : '0%' }}
-                  transition={spring.soft}
-                />
-              </div>
-            ))}
-          </div>
-          <span className="text-[15px] font-extrabold tabular-nums text-ink-muted">
-            {index + 1}/{tasks.length}
-          </span>
-        </div>
-        <p className="mt-3 truncate text-center text-[13px] font-extrabold text-cloud-accent">{title}</p>
-      </div>
+      <p className="shrink-0 truncate px-4 pt-1 text-center text-[13px] font-semibold text-ink-faint">
+        {L(`Задание ${index + 1} из ${tasks.length}`, `Завдання ${index + 1} з ${tasks.length}`)} · {title}
+      </p>
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -79,6 +67,8 @@ export function Practice({ tasks, title, onDone }: PracticeProps) {
           <ClozeBoard
             task={task}
             isLast={isLast}
+            onWrong={onWrong}
+            onBlocked={onBlocked}
             onSolved={() => {
               if (isLast) onDone()
               else setIndex((i) => i + 1)
@@ -90,7 +80,19 @@ export function Practice({ tasks, title, onDone }: PracticeProps) {
   )
 }
 
-function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boolean; onSolved: () => void }) {
+function ClozeBoard({
+  task,
+  isLast,
+  onSolved,
+  onWrong,
+  onBlocked,
+}: {
+  task: ClozeTask
+  isLast: boolean
+  onSolved: () => void
+  onWrong?: () => void
+  onBlocked?: () => boolean
+}) {
   const segments = useMemo(() => parse(task.text), [task.text])
   const answers = useMemo(() => segments.flatMap((s) => (s.kind === 'blank' ? [s.answer] : [])), [segments])
   const chips = useMemo<Chip[]>(
@@ -132,6 +134,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
   }
 
   const check = () => {
+    if (onBlocked?.()) return
     const res = filled.map((chipId, i) => chips.find((c) => c.id === chipId)?.word.toLowerCase() === answers[i].toLowerCase())
     setResult(res)
     setAttempts((a) => a + 1)
@@ -140,6 +143,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
       return
     }
     playRetry()
+    onWrong?.()
     // Неверные слова через мгновение возвращаются в плашки — можно попробовать снова.
     clearTimer.current = window.setTimeout(() => {
       setFilled((f) => f.map((x, i) => (res[i] ? x : null)))
@@ -157,20 +161,20 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
               text={
                 solved
                   ? attempts === 1
-                    ? L('С первого раза! Ты супер!', 'З першого разу! Ти супер!')
-                    : L('Получилось! Мысль собрана.', 'Вийшло! Думку зібрано.')
+                    ? L('Верно с первого раза.', 'Правильно з першого разу.')
+                    : L('Мысль собрана.', 'Думку зібрано.')
                   : result
-                    ? L('Почти! Поменяй подсвеченные слова.', 'Майже! Заміни підсвічені слова.')
-                    : L('Собери правило из слов внизу — я в тебя верю!', 'Збери правило зі слів унизу — я в тебе вірю!')
+                    ? L('Замени подсвеченные слова.', 'Заміни підсвічені слова.')
+                    : L('Собери правило из слов внизу.', 'Збери правило зі слів унизу.')
               }
             />
           </div>
-          <p className="mb-3 flex items-center gap-2 text-[15px] font-extrabold text-ink-muted">
-            <Sparkles className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
+          <p className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-ink-muted">
+            <Sparkles className="h-4 w-4 text-cloud-accent" strokeWidth={1.75} />
             {L('Собери мысль: вставь слова в пропуски', 'Збери думку: встав слова в пропуски')}
           </p>
 
-          <div className="rounded-3xl border-2 border-cloud-soft bg-white p-5 text-[20px] font-bold leading-[2.3] text-ink md:p-7 md:text-[23px]">
+          <div className="rounded-xl border border-line bg-white p-5 text-[20px] font-medium leading-[2.3] text-ink md:p-7 md:text-[23px]">
             {segments.map((seg, i) => {
               if (seg.kind === 'text') return <span key={i}>{seg.value}</span>
               const chipId = filled[seg.index]
@@ -199,7 +203,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                   }
                   animate={state === 'bad' ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0 }}
                   transition={{ duration: 0.35 }}
-                  className={`mx-1 inline-flex min-h-[44px] min-w-[96px] items-center justify-center rounded-xl border-2 px-3 align-middle text-[18px] leading-none transition-colors md:text-[20px] ${
+                  className={`mx-1 inline-flex min-h-[44px] min-w-[96px] items-center justify-center rounded-xl border px-3 align-middle text-[18px] leading-none transition-colors md:text-[20px] ${
                     state === 'ok'
                       ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
                       : state === 'bad'
@@ -208,7 +212,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                           ? 'border-cloud-accent bg-cloud-mist text-cloud-deep'
                           : state === 'active'
                             ? 'border-dashed border-cloud-accent bg-white text-transparent'
-                            : 'border-dashed border-cloud-soft bg-white text-transparent'
+                            : 'border-dashed border-line bg-white text-transparent'
                   }`}
                 >
                   {word ?? '·'}
@@ -229,10 +233,10 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
                   layout
                   whileTap={{ scale: 0.92 }}
                   transition={spring.snappy}
-                  className={`min-h-[50px] rounded-2xl border-2 px-4 text-[17px] font-extrabold transition-[opacity,transform,border-color] duration-150 ${
+                  className={`min-h-[50px] rounded-lg border px-4 text-[17px] font-semibold transition-[opacity,transform,border-color] duration-150 ${
                     isUsed
-                      ? 'border-dashed border-cloud-soft bg-transparent text-transparent'
-                      : 'border-slate-200 border-b-[5px] border-b-slate-300 bg-white text-ink hover:border-sky-300 hover:border-b-sky-400 active:translate-y-[3px] active:border-b-2'
+                      ? 'border-dashed border-line bg-transparent text-transparent'
+                      : 'border-line bg-white text-ink hover:bg-slate-50 '
                   }`}
                 >
                   {chip.word}
@@ -243,7 +247,7 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
 
           <div className="mt-5 min-h-[28px] text-center" aria-live="polite">
             {result && !solved && (
-              <p className="text-[15px] font-bold text-rose-500">
+              <p className="text-[15px] font-medium text-rose-500">
                 {L(
                   'Почти! Подсвеченные слова вернулись в плашки — попробуй ещё раз.',
                   'Майже! Підсвічені слова повернулися в плашки — спробуй ще раз.',
@@ -254,12 +258,12 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
               <motion.p
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="inline-flex items-center gap-2 text-[16px] font-extrabold text-emerald-600"
+                className="inline-flex items-center gap-2 text-[16px] font-semibold text-emerald-600"
               >
-                <Check className="h-5 w-5" strokeWidth={3} />
+                <Check className="h-5 w-5" strokeWidth={2} />
                 {attempts === 1
-                  ? L('Идеально с первого раза!', 'Ідеально з першого разу!')
-                  : L('Готово — мысль собрана!', 'Готово — думку зібрано!')}
+                  ? L('Верно с первого раза', 'Правильно з першого разу')
+                  : L('Мысль собрана', 'Думку зібрано')}
               </motion.p>
             )}
           </div>
@@ -267,8 +271,10 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
       </div>
 
       <div
-        className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8"
-        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
+        className={`shrink-0 border-t px-4 pt-4 transition-colors duration-200 md:px-8 ${
+          solved ? 'border-emerald-50 bg-emerald-50' : result ? 'border-rose-50 bg-rose-50' : 'border-line bg-white'
+        }`}
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
       >
         <div className="mx-auto flex max-w-2xl justify-end gap-3">
           {!solved && filled.some((x) => x !== null) && (
@@ -282,13 +288,13 @@ function ClozeBoard({ task, isLast, onSolved }: { task: ClozeTask; isLast: boole
               className="px-4"
               aria-label={L('Очистить пропуски', 'Очистити пропуски')}
             >
-              <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
+              <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
             </Button>
           )}
           {solved ? (
-            <Button onClick={onSolved} className="w-full sm:w-auto sm:px-10">
-              {isLast ? L('Завершить подтему', 'Завершити підтему') : L('Следующее задание', 'Наступне завдання')}
-              <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
+            <Button onClick={onSolved} variant="success" className="w-full sm:w-auto sm:px-10">
+              {isLast ? L('Завершить занятие', 'Завершити заняття') : L('Следующее задание', 'Наступне завдання')}
+              <ArrowRight className="h-5 w-5" strokeWidth={1.75} />
             </Button>
           ) : (
             <Button onClick={check} disabled={!allFilled} className="w-full sm:w-auto sm:px-10">

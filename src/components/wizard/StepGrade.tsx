@@ -23,12 +23,12 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
         subtitle={L('По 12-балльной шкале.', 'За 12-бальною шкалою.')}
       />
 
-      <div className="flex flex-col items-center rounded-3xl bg-cloud-mist px-5 pb-6 pt-7">
+      <div className="flex flex-col items-center rounded-xl bg-cloud-mist px-5 pb-6 pt-7">
         <div className="relative grid h-24 w-24 place-items-center rounded-full bg-white shadow-soft">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={value}
-              className="text-5xl font-extrabold tabular-nums text-cloud-deep"
+              className="text-5xl font-semibold tabular-nums text-cloud-deep"
               initial={{ y: 14, opacity: 0, scale: 0.8 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               exit={{ y: -14, opacity: 0, scale: 0.8 }}
@@ -38,7 +38,7 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
             </motion.span>
           </AnimatePresence>
         </div>
-        <p className="mt-2 text-[13px] font-bold text-ink-faint">
+        <p className="mt-2 text-[13px] font-medium text-ink-faint">
           {L('из', 'з')} {GRADE_MAX}
         </p>
 
@@ -62,7 +62,7 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
             {TICKS.map((t) => (
               <span
                 key={t}
-                className={`w-4 text-center text-[11px] font-bold tabular-nums transition-colors ${
+                className={`w-4 text-center text-[11px] font-medium tabular-nums transition-colors ${
                   t === value ? 'text-cloud-deep' : t < value ? 'text-cloud-accent/70' : 'text-ink-faint/60'
                 }`}
               >
@@ -77,7 +77,7 @@ export function StepGrade({ value, onChange }: StepGradeProps) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
             key={hint}
-            className="text-center text-base font-bold leading-snug text-ink [text-wrap:balance]"
+            className="text-center text-base font-medium leading-snug text-ink [text-wrap:balance]"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}

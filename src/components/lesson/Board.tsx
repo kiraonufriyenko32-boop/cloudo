@@ -125,23 +125,23 @@ export function Board({
 
       {/* Холст-доска */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 md:px-8 md:pt-5">
-        <div className="board-paper relative mx-auto flex min-h-full max-w-6xl flex-col rounded-[28px] border-2 border-cloud-soft p-5 md:p-8">
+        <div className="board-paper relative mx-auto flex min-h-full max-w-6xl flex-col rounded-xl border border-line p-5 md:p-8">
           {demoMode && (
             <p
               role="note"
-              className="mb-4 flex items-start gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 text-[13px] font-bold leading-snug text-amber-800 md:text-[14px]"
+              className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-[13px] font-medium leading-snug text-amber-800 md:text-[14px]"
             >
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
               <span>
                 {L(
-                  'Включён демо-режим (вставь свой Anthropic Claude API Key в Настройках, чтобы Claude собрал урок по твоей теме)',
-                  'Увімкнено демо-режим (встав свій Anthropic Claude API Key у Налаштуваннях, щоб Claude зібрав урок по твоїй темі)',
+                  'Демо-режим: урок собран по шаблону, без ИИ. Создай курс заново, чтобы ИИ разобрал именно твою тему.',
+                  'Демо-режим: урок зібрано за шаблоном, без ШІ. Створи курс заново, щоб ШІ розібрав саме твою тему.',
                 )}
               </span>
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="min-w-0 truncate text-[13px] font-extrabold text-cloud-accent">
+            <p className="min-w-0 truncate text-[13px] font-semibold text-cloud-accent">
               {subtopicLabel} · {subtopicTitle}
             </p>
             <div className="flex items-center gap-2">
@@ -159,9 +159,9 @@ export function Board({
                 }}
                 whileTap={{ scale: 0.95 }}
                 transition={spring.snappy}
-                className="inline-flex h-12 items-center gap-2 rounded-2xl bg-cloud-accent px-3.5 text-[14px] font-extrabold text-white shadow-button sm:px-4"
+                className="inline-flex h-12 items-center gap-2 rounded-lg bg-cloud-accent px-3.5 text-[14px] font-semibold text-white shadow-button sm:px-4"
               >
-                <MessageCircleQuestion className="h-5 w-5" strokeWidth={2.4} />
+                <MessageCircleQuestion className="h-5 w-5" strokeWidth={1.75} />
                 <span className="hidden sm:inline">{L('Спросить репетитора', 'Запитати репетитора')}</span>
                 <span className="sm:hidden">{L('Спросить', 'Запитати')}</span>
               </motion.button>
@@ -178,13 +178,13 @@ export function Board({
               transition={spring.soft}
               className="flex flex-1 flex-col"
             >
-              <h2 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-ink [text-wrap:balance] md:text-[34px]">
+              <h2 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight text-ink [text-wrap:balance] md:text-[34px]">
                 {step.title}
               </h2>
 
               <div className="mt-5 grid flex-1 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10">
                 <div
-                  className={`w-full self-start rounded-2xl bg-white/70 p-2 transition-shadow md:p-4 ${
+                  className={`w-full self-start rounded-lg bg-white/70 p-2 transition-shadow md:p-4 ${
                     tool ? 'ring-2 ring-cloud-accent/40' : ''
                   }`}
                 >
@@ -246,7 +246,7 @@ export function Board({
 
       {/* Навигация по шагам */}
       <div
-        className="shrink-0 border-t border-cloud-mist bg-white px-4 pt-3 md:px-8"
+        className="shrink-0 border-t border-line bg-white px-4 pt-3 md:px-8"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
@@ -257,19 +257,19 @@ export function Board({
             className="px-4 md:px-6"
             aria-label={L('Назад', 'Назад')}
           >
-            <ArrowLeft className="h-5 w-5" strokeWidth={2.8} />
+            <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
             <span className="hidden sm:inline">{L('Назад', 'Назад')}</span>
           </Button>
           {isLast ? (
             <Button onClick={onFinish} className="ml-auto flex-1 whitespace-nowrap px-4 sm:flex-none sm:px-6">
-              <Layers className="hidden h-5 w-5 sm:block" strokeWidth={2.6} />
+              <Layers className="hidden h-5 w-5 sm:block" strokeWidth={1.75} />
               {L('Закрепить на карточках', 'Закріпити на картках')}
-              <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={2.8} />
+              <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={1.75} />
             </Button>
           ) : (
             <Button onClick={() => go(1)} className="ml-auto flex-1 sm:flex-none sm:px-10">
               {L('Далее', 'Далі')}
-              <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
+              <ArrowRight className="h-5 w-5" strokeWidth={1.75} />
             </Button>
           )}
         </div>
@@ -284,7 +284,7 @@ function HandNote({ text, delay, tone, index }: { text: string; delay: number; t
   const tilt = index % 2 === 0 ? '-1.2deg' : '0.8deg'
   return (
     <motion.li
-      className={`font-hand text-[24px] font-bold leading-tight ${color}`}
+      className={`font-hand text-[24px] font-medium leading-tight ${color}`}
       style={{ rotate: tilt, transformOrigin: 'left center' }}
       initial={{ clipPath: 'inset(-10% 100% -10% 0)' }}
       animate={{ clipPath: 'inset(-10% 0% -10% 0)' }}

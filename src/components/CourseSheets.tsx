@@ -48,9 +48,9 @@ export function DeleteCourseSheet({ course, onClose }: { course: Course | null; 
                 deleteCourse(course)
                 onClose()
               }}
-              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-[16px] font-extrabold text-white shadow-[0_6px_0_#BE123C] active:translate-y-0.5 active:shadow-[0_3px_0_#BE123C]"
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-lg bg-rose-500 px-4 text-[16px] font-semibold text-white active:"
             >
-              <Trash2 className="h-5 w-5" strokeWidth={2.5} />
+              <Trash2 className="h-5 w-5" strokeWidth={1.75} />
               {L('Удалить', 'Видалити')}
             </button>
           </div>
@@ -92,16 +92,16 @@ export function CoursesSheet({ open, onClose, onNewCourse }: { open: boolean; on
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: 40, transition: { duration: 0.15 } }}
                   transition={spring.soft}
-                  className={`rounded-2xl border-2 ${confirming ? 'border-rose-200 bg-rose-50/60' : active ? 'border-cloud-accent bg-cloud-mist' : 'border-cloud-soft bg-white'}`}
+                  className={`rounded-lg border ${confirming ? 'border-rose-200 bg-rose-50/60' : active ? 'border-cloud-accent bg-cloud-mist' : 'border-line bg-white'}`}
                 >
                   {confirming ? (
                     <div className="p-3">
-                      <p className="text-[14px] font-bold leading-snug text-rose-600">{deleteText(c)}</p>
+                      <p className="text-[14px] font-medium leading-snug text-rose-600">{deleteText(c)}</p>
                       <div className="mt-3 flex gap-2">
                         <button
                           type="button"
                           onClick={() => setConfirmId(null)}
-                          className="min-h-[44px] flex-1 rounded-xl bg-white px-3 text-[14px] font-extrabold text-ink-muted"
+                          className="min-h-[44px] flex-1 rounded-xl bg-white px-3 text-[14px] font-semibold text-ink-muted"
                         >
                           {L('Отмена', 'Скасувати')}
                         </button>
@@ -111,9 +111,9 @@ export function CoursesSheet({ open, onClose, onNewCourse }: { open: boolean; on
                             deleteCourse(c)
                             setConfirmId(null)
                           }}
-                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-3 text-[14px] font-extrabold text-white"
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-3 text-[14px] font-semibold text-white"
                         >
-                          <Trash2 className="h-4 w-4" strokeWidth={2.6} />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                           {L('Удалить', 'Видалити')}
                         </button>
                       </div>
@@ -133,10 +133,10 @@ export function CoursesSheet({ open, onClose, onNewCourse }: { open: boolean; on
                         <span
                           className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${active ? 'bg-cloud-accent text-white' : 'bg-cloud-soft text-transparent'}`}
                         >
-                          <Check className="h-4 w-4" strokeWidth={3} />
+                          <Check className="h-4 w-4" strokeWidth={2} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[15px] font-extrabold text-ink">{topic ?? subject}</span>
+                          <span className="block truncate text-[15px] font-semibold text-ink">{topic ?? subject}</span>
                           <span className="block truncate text-[12px] font-semibold text-ink-faint">
                             {topic ? `${subject} · ` : ''}
                             {c.progress} {L('из', 'з')} {c.subtopics.length}
@@ -149,7 +149,7 @@ export function CoursesSheet({ open, onClose, onNewCourse }: { open: boolean; on
                         aria-label={L(`Удалить набор ${c.title}`, `Видалити набір ${c.title}`)}
                         className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink-faint hover:bg-rose-50 hover:text-rose-500"
                       >
-                        <Trash2 className="h-5 w-5" strokeWidth={2.3} />
+                        <Trash2 className="h-5 w-5" strokeWidth={1.75} />
                       </button>
                     </div>
                   )}
@@ -166,7 +166,7 @@ export function CoursesSheet({ open, onClose, onNewCourse }: { open: boolean; on
           onNewCourse()
         }}
       >
-        <Plus className="h-5 w-5" strokeWidth={3} />
+        <Plus className="h-5 w-5" strokeWidth={2} />
         {L('Новый курс', 'Новий курс')}
       </Button>
     </Sheet>

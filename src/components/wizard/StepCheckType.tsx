@@ -31,19 +31,19 @@ export function StepCheckType({ value, onChange }: StepCheckTypeProps) {
               whileTap={{ scale: 0.96 }}
               whileHover={{ y: -2 }}
               transition={spring.bouncy}
-              className={`relative flex min-h-[132px] flex-col items-start justify-between rounded-3xl border-2 p-4 text-left transition-colors duration-200 ${
-                selected ? 'border-cloud-accent bg-cloud-soft/70' : 'border-cloud-soft bg-white hover:border-cloud-accent/40'
+              className={`relative flex min-h-[132px] flex-col items-start justify-between rounded-xl border p-4 text-left transition-colors duration-200 ${
+                selected ? 'border-cloud-accent bg-cloud-soft/70' : 'border-line bg-white hover:border-cloud-accent/40'
               }`}
             >
               <span
-                className={`grid h-11 w-11 place-items-center rounded-2xl transition-colors duration-200 ${
+                className={`grid h-11 w-11 place-items-center rounded-lg transition-colors duration-200 ${
                   selected ? 'bg-white' : 'bg-cloud-mist'
                 }`}
               >
-                <Icon className="h-[22px] w-[22px] text-cloud-deep" strokeWidth={2.3} />
+                <Icon className="h-[22px] w-[22px] text-cloud-deep" strokeWidth={1.75} />
               </span>
               <span>
-                <span className="block text-base font-extrabold leading-tight text-ink">{label}</span>
+                <span className="block text-base font-semibold leading-tight text-ink">{label}</span>
                 <span className="mt-0.5 block text-[13px] font-semibold text-ink-muted">{hint}</span>
               </span>
               <motion.span

@@ -29,11 +29,11 @@ export function TabBar({ active, onChange }: TabBarProps) {
 
   return (
     <nav
-      className="fixed inset-x-0 z-40 flex justify-center px-4 lg:hidden"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-line bg-white px-3 lg:hidden"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label={L('Основная навигация', 'Основна навігація')}
     >
-      <ul className="flex w-full max-w-sm items-stretch gap-1 rounded-3xl border border-cloud-soft bg-white/95 p-1.5 shadow-float">
+      <ul className="flex w-full max-w-md items-stretch gap-0.5 py-2">
         {TABS.map(({ id, label, icon: Icon }) => {
           const isActive = id === active
           return (
@@ -45,28 +45,29 @@ export function TabBar({ active, onChange }: TabBarProps) {
                   onChange(id)
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className="relative flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl"
+                className="relative flex h-12 w-full flex-col items-center justify-center rounded-lg"
+                aria-label={label}
                 whileTap={{ scale: 0.92 }}
                 transition={spring.snappy}
               >
                 {isActive && (
                   <motion.span
                     layoutId="tab-pill"
-                    className="absolute inset-0 rounded-2xl bg-cloud-soft"
+                    className="absolute inset-0 rounded-md bg-slate-100"
                     transition={spring.bouncy}
                   />
                 )}
                 <motion.span
                   className="relative"
-                  animate={{ y: isActive ? -1 : 0, scale: isActive ? 1.08 : 1 }}
+                  animate={{ scale: 1 }}
                   transition={spring.bouncy}
                 >
                   <motion.span className="block" data-tab-icon={id} animate={id === 'home' ? receive : undefined}>
                     <Icon
                       className={`h-[22px] w-[22px] transition-colors duration-200 ${
-                        isActive ? 'text-cloud-deep' : 'text-ink-faint'
+                        isActive ? 'text-ink' : 'text-ink-faint'
                       }`}
-                      strokeWidth={isActive ? 2.5 : 2.2}
+                      strokeWidth={isActive ? 2 : 1.75}
                     />
                   </motion.span>
                   {id === 'mistakes' && (
@@ -74,7 +75,7 @@ export function TabBar({ active, onChange }: TabBarProps) {
                       {mistakeCount > 0 && (
                         <motion.span
                           key={mistakeCount}
-                          className="absolute -right-3 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold leading-none text-white ring-2 ring-white"
+                          className="absolute -right-3 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-white"
                           initial={{ scale: 0.4, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0.4, opacity: 0 }}
@@ -87,13 +88,6 @@ export function TabBar({ active, onChange }: TabBarProps) {
                     </AnimatePresence>
                   )}
                 </motion.span>
-                <span
-                  className={`relative text-[11px] font-bold leading-none transition-colors duration-200 ${
-                    isActive ? 'text-cloud-deep' : 'text-ink-faint'
-                  }`}
-                >
-                  {label}
-                </span>
               </motion.button>
             </li>
           )

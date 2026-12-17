@@ -1,5 +1,6 @@
 import { newId, type CheckType, type PrepHours, type Subtopic } from './courses'
-import { daysFromToday, type DateKey } from './dates'
+import { addDays, daysFromToday, startOfToday, toKey, type DateKey } from './dates'
+import { maxSessions, sessionOffsets } from './studyPlan'
 
 /**
  * Каркас маршрута для демо-режима без ключа. Названия подтем — учебный контент,
@@ -21,17 +22,16 @@ const FINAL_STEP: Record<CheckType, string> = {
   exam: 'Генеральна репетиція',
 }
 
-/** Длина маршрута зависит от того, сколько времени осталось. */
-function routeLength(examDate: DateKey, prepHours: PrepHours | null): number {
-  const days = daysFromToday(examDate)
-  if (days <= 1) return 2 + (prepHours ?? 2) // 1 ч → 3 подтемы … 4+ ч → 6
-  if (days <= 3) return 5
-  if (days <= 7) return 6
-  return 7
+/** Занятия демо-курса: столько же дней, сколько разрешает план (см. studyPlan). */
+export function buildSubtopics(checkType: CheckType, examDate: DateKey, _prepHours: PrepHours | null): Subtopic[] {
+  const n = maxSessions(daysFromToday(examDate))
+  const titles = n === 1 ? [FINAL_STEP[checkType]] : [...BASE_STEPS.slice(0, n - 1), FINAL_STEP[checkType]]
+  return titles.map((title) => ({ id: newId(), title }))
 }
 
-export function buildSubtopics(checkType: CheckType, examDate: DateKey, prepHours: PrepHours | null): Subtopic[] {
-  const n = routeLength(examDate, prepHours)
-  const titles = [...BASE_STEPS.slice(0, n - 1), FINAL_STEP[checkType]]
-  return titles.map((title) => ({ id: newId(), title }))
+/** Расставить занятия по дням: первое — сегодня, последнее — накануне проверки. */
+export function withDays<T extends Subtopic>(subtopics: T[], examDate: DateKey): T[] {
+  const offsets = sessionOffsets(daysFromToday(examDate), subtopics.length)
+  const today = startOfToday()
+  return subtopics.map((st, i) => ({ ...st, day: toKey(addDays(today, offsets[Math.min(i, offsets.length - 1)])) }))
 }

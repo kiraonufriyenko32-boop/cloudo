@@ -78,26 +78,26 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cheat-title"
-        className="relative flex h-full w-full flex-col overflow-hidden bg-white md:h-[min(880px,92dvh)] md:max-w-3xl md:rounded-3xl md:shadow-float"
+        className="relative flex h-full w-full flex-col overflow-hidden bg-white md:h-[min(880px,92dvh)] md:max-w-3xl md:rounded-xl md:shadow-float"
         initial={{ y: 40, opacity: 0, scale: 0.98 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         exit={{ y: 40, opacity: 0, scale: 0.98 }}
         transition={spring.soft}
       >
         <div
-          className="flex shrink-0 items-start gap-3 border-b border-cloud-mist px-5 pb-4 pt-4 md:px-7"
+          className="flex shrink-0 items-start gap-3 border-b border-line px-5 pb-4 pt-4 md:px-7"
           style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-soft">
-            <NotebookText className="h-5 w-5 text-cloud-deep" strokeWidth={2.3} />
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cloud-soft">
+            <NotebookText className="h-5 w-5 text-cloud-deep" strokeWidth={1.75} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="cheat-title" className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+            <h2 id="cheat-title" className="text-[22px] font-semibold leading-tight tracking-tight text-ink">
               {L('Шпаргалка курса', 'Шпаргалка курсу')}
             </h2>
             <p className="truncate text-[14px] font-semibold text-ink-muted">{course.title}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[13px] font-bold text-cloud-deep">
-              <Clock className="h-3.5 w-3.5" strokeWidth={2.6} />
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-cloud-deep">
+              <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
               {L(
                 `≈ ${minutes} мин на повторение · открыто ${openCount} из ${course.subtopics.length}`,
                 `≈ ${minutes} хв на повторення · відкрито ${openCount} з ${course.subtopics.length}`,
@@ -108,9 +108,9 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label={L('Закрыть шпаргалку', 'Закрити шпаргалку')}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cloud-mist text-ink-muted hover:text-cloud-deep"
           >
-            <X className="h-5 w-5" strokeWidth={2.6} />
+            <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -120,37 +120,37 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
         >
           <ol className="space-y-5">
             {sections.map((s) => (
-              <li key={s.id} className="rounded-3xl border-2 border-cloud-soft p-4 md:p-5">
+              <li key={s.id} className="rounded-xl border border-line p-4 md:p-5">
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-extrabold ${
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${
                       s.done ? 'bg-slate-100 text-slate-500' : 'bg-cloud-accent text-white'
                     }`}
                   >
                     {s.done ? (
-                      <CircleCheck className="h-4 w-4" strokeWidth={2.6} />
+                      <CircleCheck className="h-4 w-4" strokeWidth={1.75} />
                     ) : (
                       <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />
                     )}
                   </span>
-                  <h3 className="min-w-0 flex-1 text-[18px] font-extrabold leading-tight text-ink">
+                  <h3 className="min-w-0 flex-1 text-[18px] font-semibold leading-tight text-ink">
                     {s.index + 1}. {s.title}
                   </h3>
-                  <span className={`shrink-0 text-[12px] font-extrabold ${s.done ? 'text-slate-400' : 'text-cloud-accent'}`}>
+                  <span className={`shrink-0 text-[12px] font-semibold ${s.done ? 'text-slate-400' : 'text-cloud-accent'}`}>
                     {s.done ? L('пройдено', 'пройдено') : L('сейчас', 'зараз')}
                   </span>
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
                   <div
-                    className={`board-paper w-full self-start rounded-2xl border border-cloud-soft p-2 ${s.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}
+                    className={`board-paper w-full self-start rounded-lg border border-line p-2 ${s.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}
                   >
                     <BoardCanvas shapes={s.shapes} svg={s.svg} drawKey={`cheat-${s.id}`} instant />
                   </div>
                   <ul className="space-y-2.5">
                     {s.theses.map((t, k) => (
                       <li key={k} className="text-[15px] leading-relaxed text-ink">
-                        <span className="font-extrabold text-cloud-deep">{t.title}. </span>
+                        <span className="font-semibold text-cloud-deep">{t.title}. </span>
                         {t.text}
                       </li>
                     ))}
@@ -162,7 +162,7 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                     {s.remember.map((r) => (
                       <span
                         key={r}
-                        className="rounded-full bg-amber-50 px-3 py-1 font-hand text-[19px] font-bold leading-tight text-amber-700"
+                        className="rounded-full bg-amber-50 px-3 py-1 font-hand text-[19px] font-medium leading-tight text-amber-700"
                       >
                         {r}
                       </span>
@@ -174,9 +174,9 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
           </ol>
 
           {locked.length > 0 && (
-            <div className="mt-6 rounded-3xl bg-cloud-mist/60 p-4">
-              <p className="flex items-center gap-2 text-[14px] font-extrabold text-ink-muted">
-                <Lock className="h-4 w-4" strokeWidth={2.4} />
+            <div className="mt-6 rounded-xl bg-cloud-mist/60 p-4">
+              <p className="flex items-center gap-2 text-[14px] font-semibold text-ink-muted">
+                <Lock className="h-4 w-4" strokeWidth={1.75} />
                 {L('Появятся в шпаргалке, когда дойдёшь до них:', 'З’являться в шпаргалці, коли дійдеш до них:')}
               </p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink-faint">

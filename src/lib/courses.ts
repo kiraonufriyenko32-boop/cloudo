@@ -10,6 +10,8 @@ export type PrepHours = 1 | 2 | 3 | 4
 export interface Subtopic {
   id: string
   title: string
+  /** День, на который запланировано занятие */
+  day?: DateKey
   /** Контент, сгенерированный Gemini. Нет — берётся демо-библиотека или шаблон. */
   content?: SubtopicContent
 }

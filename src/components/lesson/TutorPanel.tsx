@@ -32,7 +32,7 @@ const GREETING: Record<Tone, (title: string) => string> = {
 }
 
 const sourceLabel = (): Record<NonNullable<Message['source']>, string> => ({
-  claude: L('ответ Claude', 'відповідь Claude'),
+  claude: L('ответ ИИ', 'відповідь ШІ'),
   material: L('подсказка из материала урока', 'підказка з матеріалу уроку'),
   'material-fallback': L('ИИ недоступен — подсказка из материала урока', 'ШІ недоступний — підказка з матеріалу уроку'),
 })
@@ -123,18 +123,18 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
             key="tutor-panel"
             role="dialog"
             aria-label={L('Спросить репетитора', 'Запитати репетитора')}
-            className="absolute inset-x-0 bottom-0 z-30 flex h-[76%] flex-col rounded-t-3xl border-t border-cloud-soft bg-white shadow-float md:inset-x-auto md:bottom-3 md:right-3 md:top-3 md:h-auto md:w-[380px] md:rounded-3xl md:border"
+            className="absolute inset-x-0 bottom-0 z-30 flex h-[76%] flex-col rounded-t-3xl border-t border-line bg-white shadow-float md:inset-x-auto md:bottom-3 md:right-3 md:top-3 md:h-auto md:w-[380px] md:rounded-xl md:border"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0, transition: { duration: 0.18 } }}
             transition={spring.soft}
           >
-            <div className="flex items-center gap-3 border-b border-cloud-mist px-4 py-3">
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-cloud-soft">
-                <Sparkles className="h-5 w-5 text-cloud-deep" strokeWidth={2.4} />
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+              <span className="grid h-10 w-10 place-items-center rounded-lg bg-cloud-soft">
+                <Sparkles className="h-5 w-5 text-cloud-deep" strokeWidth={1.75} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-base font-extrabold text-ink">{L('Репетитор', 'Репетитор')}</p>
+                <p className="text-base font-semibold text-ink">{L('Репетитор', 'Репетитор')}</p>
                 <p className="truncate text-[12px] font-semibold text-ink-faint">
                   {tone === 'tutor'
                     ? L('Дружелюбный репетитор', 'Доброзичливий репетитор')
@@ -148,7 +148,7 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                 aria-label={L('Закрыть чат', 'Закрити чат')}
                 className="grid h-10 w-10 place-items-center rounded-xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
               >
-                <X className="h-5 w-5" strokeWidth={2.6} />
+                <X className="h-5 w-5" strokeWidth={1.75} />
               </button>
             </div>
 
@@ -163,7 +163,7 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                 >
                   <div className={`max-w-[88%] ${m.role === 'user' ? 'items-end' : 'items-start'} flex flex-col`}>
                     <p
-                      className={`rounded-2xl px-3.5 py-2.5 text-[15px] leading-relaxed ${
+                      className={`rounded-lg px-3.5 py-2.5 text-[15px] leading-relaxed ${
                         m.role === 'user' ? 'rounded-br-md bg-cloud-accent text-white' : 'rounded-bl-md bg-cloud-mist text-ink'
                       }`}
                     >
@@ -190,7 +190,7 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
             </div>
 
             <div
-              className="border-t border-cloud-mist px-3 pb-3 pt-2.5"
+              className="border-t border-line px-3 pb-3 pt-2.5"
               style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
             >
               <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
@@ -225,15 +225,15 @@ export function TutorPanel({ open, onClose, courseTitle, subtopicTitle, content,
                   onChange={(e) => setInput(e.target.value.slice(0, 400))}
                   placeholder={L('Спроси про этот слайд…', 'Запитай про цей слайд…')}
                   autoComplete="off"
-                  className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-cloud-soft bg-white px-4 text-base text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
+                  className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-white px-4 text-base text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-hidden focus-visible:ring-0"
                 />
                 <button
                   type="submit"
                   disabled={!input.trim() || busy}
                   aria-label={L('Отправить', 'Надіслати')}
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-cloud-accent text-white shadow-button disabled:opacity-40 disabled:shadow-none"
+                  className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-cloud-accent text-white shadow-button disabled:opacity-40 disabled:shadow-none"
                 >
-                  <Send className="h-5 w-5" strokeWidth={2.4} />
+                  <Send className="h-5 w-5" strokeWidth={1.75} />
                 </button>
               </form>
             </div>
@@ -260,9 +260,9 @@ function QuickButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-cloud-soft bg-white px-3 text-[13px] font-extrabold text-cloud-deep hover:bg-cloud-mist disabled:opacity-50"
+      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-3 text-[13px] font-semibold text-cloud-deep hover:bg-cloud-mist disabled:opacity-50"
     >
-      <Icon className="h-4 w-4" strokeWidth={2.4} />
+      <Icon className="h-4 w-4" strokeWidth={1.75} />
       {label}
     </button>
   )

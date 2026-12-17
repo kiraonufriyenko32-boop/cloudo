@@ -30,11 +30,11 @@ export function EmptyState({ icon: Icon, title, description, action, compact }: 
           transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
           aria-hidden
         />
-        <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-soft">
-          <Icon className="h-6 w-6 text-cloud-accent" strokeWidth={2.4} />
+        <span className="relative grid h-12 w-12 place-items-center rounded-lg bg-white shadow-soft">
+          <Icon className="h-6 w-6 text-cloud-accent" strokeWidth={1.75} />
         </span>
       </div>
-      <h3 className="text-lg font-extrabold text-ink">{title}</h3>
+      <h3 className="text-lg font-semibold text-ink">{title}</h3>
       <p className="mt-1.5 max-w-[30ch] text-[15px] leading-relaxed text-ink-muted">{description}</p>
       {action && <div className="mt-6">{action}</div>}
     </motion.div>

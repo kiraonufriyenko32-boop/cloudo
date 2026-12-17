@@ -5,7 +5,7 @@ import { newId, splitTitle, type CheckType, type Course, type PrepHours } from '
 import type { DateKey } from './dates'
 import { L } from './i18n'
 import { needsAI, usableOffline, type MaterialItem } from './materials/types'
-import { buildSubtopics } from './plan'
+import { buildSubtopics, withDays } from './plan'
 import { NOTES_PROMPT_MAX } from './prompts'
 
 export interface CourseDraft {
@@ -83,13 +83,16 @@ export function buildDemoCourse(draft: CourseDraft): CourseBuildResult {
       course: {
         ...base,
         fromNotes: true,
-        subtopics: fromNotes.map((s) => ({ id: newId(), title: s.title, content: s.content })),
+        subtopics: withDays(
+          fromNotes.map((s) => ({ id: newId(), title: s.title, content: s.content })),
+          draft.examDate,
+        ),
       },
       mode: 'demo',
       skipped,
     }
   }
-  return { course: { ...base, subtopics: template }, mode: 'demo', notesTooShort: notes.length > 0, skipped }
+  return { course: { ...base, subtopics: withDays(template, draft.examDate) }, mode: 'demo', notesTooShort: notes.length > 0, skipped }
 }
 
 /**
@@ -124,11 +127,14 @@ export async function buildCourse(draft: CourseDraft, onStage?: (stage: BuildSta
     // Хватит одного готового урока: остальные (и неудавшийся) допишутся в фоне.
     const failed = first.find((r): r is PromiseRejectedResult => r.status === 'rejected')
     if (failed && first.every((r) => r.status === 'rejected')) throw failed.reason
-    const subtopics = plan.map((p, i) => ({
-      id: newId(),
-      title: p.title,
-      content: first[i]?.status === 'fulfilled' ? first[i].value : undefined,
-    }))
+    const subtopics = withDays(
+      plan.map((p, i) => ({
+        id: newId(),
+        title: p.title,
+        content: first[i]?.status === 'fulfilled' ? first[i].value : undefined,
+      })),
+      draft.examDate,
+    )
     return {
       course: {
         ...baseOf(draft, newId()),

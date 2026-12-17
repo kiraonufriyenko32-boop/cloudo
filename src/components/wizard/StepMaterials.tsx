@@ -112,20 +112,20 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`flex w-full flex-col items-center gap-2 rounded-3xl border-2 border-dashed px-5 py-6 text-center transition-colors ${
-          dragging ? 'border-cloud-accent bg-cloud-soft' : 'border-cloud-soft bg-cloud-mist/50 hover:border-cloud-accent/60'
+        className={`flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-5 py-6 text-center transition-colors ${
+          dragging ? 'border-cloud-accent bg-cloud-soft' : 'border-line bg-cloud-mist/50 hover:border-cloud-accent/60'
         }`}
       >
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-soft">
-          <Upload className="h-6 w-6 text-cloud-accent" strokeWidth={2.4} />
+        <span className="grid h-12 w-12 place-items-center rounded-lg bg-white shadow-soft">
+          <Upload className="h-6 w-6 text-cloud-accent" strokeWidth={1.75} />
         </span>
-        <span className="text-base font-extrabold text-ink">{L('Добавить файлы', 'Додати файли')}</span>
+        <span className="text-base font-semibold text-ink">{L('Добавить файлы', 'Додати файли')}</span>
         <span className="text-[13px] font-semibold leading-snug text-ink-muted">
           {L('PDF, PowerPoint, Word, фото страниц · до 50 МБ', 'PDF, PowerPoint, Word, фото сторінок · до 50 МБ')}
         </span>
         <span className="mt-1 flex gap-2 text-cloud-accent" aria-hidden>
           {[FileText, Presentation, ImageIcon].map((Icon, i) => (
-            <Icon key={i} className="h-4 w-4" strokeWidth={2.4} />
+            <Icon key={i} className="h-4 w-4" strokeWidth={1.75} />
           ))}
         </span>
       </button>
@@ -151,7 +151,7 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       </ul>
 
       {totalBytes > MAX_TOTAL_BYTES && (
-        <p className="mt-2 text-[13px] font-bold text-rose-500">
+        <p className="mt-2 text-[13px] font-medium text-rose-500">
           {L(
             `Вместе файлы весят ${formatBytes(totalBytes)} — больше лимита ${formatBytes(MAX_TOTAL_BYTES)}. Убери самые тяжёлые.`,
             `Разом файли важать ${formatBytes(totalBytes)} — більше за ліміт ${formatBytes(MAX_TOTAL_BYTES)}. Прибери найважчі.`,
@@ -160,26 +160,21 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
       )}
 
       {unread.length > 0 && (
-        <div className="mt-3 flex gap-2.5 rounded-2xl bg-amber-50 p-3.5 text-[13px] font-semibold leading-snug text-amber-800">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} />
+        <div className="mt-3 flex gap-2.5 rounded-lg bg-amber-50 p-3.5 text-[13px] font-semibold leading-snug text-amber-800">
+          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
           <span>
-            {engine === 'app'
-              ? L(
-                  'PDF-сканы без текста Claude здесь не читает — сфотографируй страницы или вставь текст в поле ниже.',
-                  'PDF-скани без тексту Claude тут не читає — сфотографуй сторінки або встав текст у поле нижче.',
-                )
-              : L(
-                  'Фото и сканы читает только Claude — добавь ключ Claude API в Настройках или открой Cloudo в Claude. Без этого курс соберётся из текстов: конспекта, Word, PowerPoint и PDF с текстом.',
-                  'Фото й скани читає тільки Claude — додай ключ Claude API в Налаштуваннях або відкрий Cloudo в Claude. Без цього курс збереться з текстів: конспекту, Word, PowerPoint і PDF з текстом.',
-                )}
+            {L(
+              'PDF-сканы без текста и больше 6 фото ИИ не читает — сфотографируй главные страницы или вставь текст в поле ниже.',
+              'PDF-скани без тексту і понад 6 фото ШІ не читає — сфотографуй головні сторінки або встав текст у поле нижче.',
+            )}
           </span>
         </div>
       )}
 
       {/* Текст конспекта */}
       <div className="mt-6">
-        <label htmlFor={notesId} className="mb-1.5 flex items-center gap-1.5 text-[13px] font-extrabold text-ink-muted">
-          <FileText className="h-4 w-4 text-cloud-accent" strokeWidth={2.4} />
+        <label htmlFor={notesId} className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted">
+          <FileText className="h-4 w-4 text-cloud-accent" strokeWidth={1.75} />
           {L('Текст конспекта или параграф учебника', 'Текст конспекту або параграф підручника')}
         </label>
         <textarea
@@ -188,10 +183,10 @@ export function StepMaterials({ items, onAdd, onUpdate, onRemove, notes, onNotes
           onChange={(e) => onNotesChange(e.target.value.slice(0, NOTES_MAX_CHARS))}
           rows={6}
           placeholder={L(
-            'Вставь текст. Заголовки разделов на отдельных строках помогут разбить тему на подтемы.',
-            'Встав текст. Заголовки розділів на окремих рядках допоможуть розбити тему на підтеми.',
+            'Вставь текст. Заголовки разделов на отдельных строках помогут разложить тему по занятиям.',
+            'Встав текст. Заголовки розділів на окремих рядках допоможуть розкласти тему по заняттях.',
           )}
-          className="w-full resize-y rounded-2xl border-2 border-cloud-soft bg-white p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-faint/80 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
+          className="w-full resize-y rounded-lg border border-line bg-white p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-faint/80 focus:border-cloud-accent focus:outline-hidden focus-visible:ring-0"
         />
         <p className="mt-1 text-right text-[12px] font-semibold tabular-nums text-ink-faint">
           {notes.length.toLocaleString('ru-RU')} / {NOTES_MAX_CHARS.toLocaleString('ru-RU')}
@@ -208,7 +203,7 @@ function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; wait
       ? 'border-rose-200 bg-rose-50/60'
       : waitsForKey
         ? 'border-amber-200 bg-amber-50/50'
-        : 'border-cloud-soft bg-white'
+        : 'border-line bg-white'
 
   return (
     <motion.li
@@ -217,24 +212,24 @@ function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; wait
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 30, transition: { duration: 0.15 } }}
       transition={spring.soft}
-      className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${tone}`}
+      className={`flex items-center gap-3 rounded-lg border p-3 ${tone}`}
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cloud-mist">
-        <Icon className={`h-5 w-5 text-cloud-deep ${item.status === 'reading' ? 'animate-spin' : ''}`} strokeWidth={2.3} />
+        <Icon className={`h-5 w-5 text-cloud-deep ${item.status === 'reading' ? 'animate-spin' : ''}`} strokeWidth={1.75} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-extrabold text-ink">{item.name}</span>
+        <span className="block truncate text-[14px] font-semibold text-ink">{item.name}</span>
         <span
           className={`mt-0.5 flex items-center gap-1 text-[12px] font-semibold leading-snug ${
             item.status === 'error' ? 'text-rose-500' : waitsForKey ? 'text-amber-700' : 'text-ink-faint'
           }`}
         >
           {item.status === 'ready' && !waitsForKey && (
-            <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={2.6} />
+            <CircleCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" strokeWidth={1.75} />
           )}
           <span>
             {item.status !== 'reading' && `${labels()[item.kind]} · `}
-            {waitsForKey ? L('нужен Claude', 'потрібен Claude') : item.note}
+            {waitsForKey ? L('вставь текстом', 'встав текстом') : item.note}
           </span>
         </span>
       </span>
@@ -244,7 +239,7 @@ function MaterialRow({ item, waitsForKey, onRemove }: { item: MaterialItem; wait
         aria-label={L(`Убрать ${item.name}`, `Прибрати ${item.name}`)}
         className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-faint hover:bg-white hover:text-rose-500"
       >
-        <X className="h-4 w-4" strokeWidth={2.6} />
+        <X className="h-4 w-4" strokeWidth={1.75} />
       </button>
     </motion.li>
   )

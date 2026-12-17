@@ -183,13 +183,13 @@ export function sanitizeContent(v: unknown, idPrefix: string): SubtopicContent |
     ? c.steps
         .map(sanitizeStep)
         .filter((x): x is BoardStep => x !== null)
-        .slice(0, 5)
+        .slice(0, 6)
     : []
   const cards = Array.isArray(c.cards)
     ? c.cards
         .map((x, i) => sanitizeCard(x, i, idPrefix))
         .filter((x): x is Flashcard => x !== null)
-        .slice(0, 6)
+        .slice(0, 10)
     : []
   if (steps.length < 2 || cards.length < 3) return null
   const out: SubtopicContent = { steps, cards }
@@ -197,7 +197,7 @@ export function sanitizeContent(v: unknown, idPrefix: string): SubtopicContent |
     ? c.quiz
         .map((x, i) => sanitizeQuiz(x, i, idPrefix))
         .filter((x): x is QuizQuestion => x !== null)
-        .slice(0, 5)
+        .slice(0, 7)
     : []
   const practice = Array.isArray(c.practice)
     ? c.practice

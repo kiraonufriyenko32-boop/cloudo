@@ -38,17 +38,17 @@ export function Toaster() {
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
             transition={spring.soft}
             role="status"
-            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-cloud-soft bg-white p-4 shadow-float"
+            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border border-line bg-white p-4 shadow-float"
           >
             <span className="mt-0.5 shrink-0">
               {t.tone === 'success' ? (
-                <CircleCheck className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+                <CircleCheck className="h-5 w-5 text-cloud-accent" strokeWidth={1.75} />
               ) : (
-                <Info className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+                <Info className="h-5 w-5 text-cloud-accent" strokeWidth={1.75} />
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-extrabold text-ink">{t.title}</p>
+              <p className="text-[15px] font-semibold text-ink">{t.title}</p>
               {t.text && <p className="mt-0.5 text-[14px] leading-snug text-ink-muted">{t.text}</p>}
               {t.action && (
                 <button
@@ -57,7 +57,7 @@ export function Toaster() {
                     t.action?.onClick()
                     dismiss(t.id)
                   }}
-                  className="mt-2 min-h-[32px] rounded-full bg-cloud-mist px-3 text-[13px] font-extrabold text-cloud-deep hover:bg-cloud-soft"
+                  className="mt-2 min-h-[32px] rounded-full bg-cloud-mist px-3 text-[13px] font-semibold text-cloud-deep hover:bg-cloud-soft"
                 >
                   {t.action.label}
                 </button>
@@ -69,7 +69,7 @@ export function Toaster() {
               aria-label={L('Скрыть уведомление', 'Сховати сповіщення')}
               className="-m-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink-faint hover:text-ink"
             >
-              <X className="h-4 w-4" strokeWidth={2.6} />
+              <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </motion.div>
         ))}

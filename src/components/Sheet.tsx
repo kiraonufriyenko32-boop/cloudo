@@ -74,7 +74,7 @@ export function Sheet({ open, onClose, title, eyebrow, children }: SheetProps) {
             aria-labelledby={titleId}
             tabIndex={-1}
             onKeyDown={onKeyDown}
-            className="relative w-full max-w-md rounded-t-3xl bg-white p-6 shadow-float outline-none md:rounded-3xl"
+            className="relative w-full max-w-md rounded-t-3xl bg-white p-6 shadow-float outline-hidden md:rounded-xl"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
             initial={{ y: 60, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -84,8 +84,8 @@ export function Sheet({ open, onClose, title, eyebrow, children }: SheetProps) {
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-cloud-soft md:hidden" aria-hidden />
             <div className="mb-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                {eyebrow && <p className="mb-1 text-[13px] font-extrabold text-cloud-accent">{eyebrow}</p>}
-                <h2 id={titleId} className="text-2xl font-extrabold leading-tight tracking-tight text-ink [text-wrap:balance]">
+                {eyebrow && <p className="mb-1 text-[13px] font-semibold text-cloud-accent">{eyebrow}</p>}
+                <h2 id={titleId} className="text-2xl font-semibold leading-tight tracking-tight text-ink [text-wrap:balance]">
                   {title}
                 </h2>
               </div>
@@ -93,11 +93,11 @@ export function Sheet({ open, onClose, title, eyebrow, children }: SheetProps) {
                 type="button"
                 onClick={onClose}
                 aria-label={L('Закрыть', 'Закрити')}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cloud-mist text-ink-muted hover:text-cloud-deep"
                 whileTap={{ scale: 0.9 }}
                 transition={spring.snappy}
               >
-                <X className="h-5 w-5" strokeWidth={2.5} />
+                <X className="h-5 w-5" strokeWidth={1.75} />
               </motion.button>
             </div>
             {children}

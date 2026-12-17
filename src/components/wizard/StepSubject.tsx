@@ -62,7 +62,7 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
           enterKeyHint="next"
           placeholder={L('Биология: Строение клетки', 'Біологія: Будова клітини')}
           onChange={(e) => onChange(e.target.value)}
-          className="h-14 w-full rounded-2xl border-2 border-cloud-soft bg-white px-5 text-lg font-bold text-ink placeholder:font-semibold placeholder:text-ink-faint/70 transition-colors focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
+          className="h-14 w-full rounded-lg border border-line bg-white px-5 text-lg font-medium text-ink placeholder:font-semibold placeholder:text-ink-faint/70 transition-colors focus:border-cloud-accent focus:outline-hidden focus-visible:ring-0"
         />
       </form>
 
@@ -77,10 +77,10 @@ export function StepSubject({ value, onChange, onSubmit }: StepSubjectProps) {
               aria-pressed={selected}
               whileTap={{ scale: 0.94 }}
               transition={spring.snappy}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-[15px] font-bold transition-colors duration-200 ${
+              className={`min-h-[44px] rounded-full border px-4 text-[15px] font-medium transition-colors duration-200 ${
                 selected
                   ? 'border-cloud-accent bg-cloud-soft text-cloud-deep'
-                  : 'border-cloud-soft bg-white text-ink-muted hover:border-cloud-accent/50 hover:text-cloud-deep'
+                  : 'border-line bg-white text-ink-muted hover:border-cloud-accent/50 hover:text-cloud-deep'
               }`}
             >
               {chip}

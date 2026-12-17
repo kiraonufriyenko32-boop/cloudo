@@ -10,7 +10,6 @@ import {
   Mic,
   RotateCcw,
   Sparkles,
-  Trash2,
   Volume2,
   VolumeX,
   type LucideIcon,
@@ -77,7 +76,6 @@ function keyMessage(status: KeyStatus): { text: string; good: boolean; warn?: bo
 export function SettingsScreen() {
   const settings = useAppState(selectSettings)
   const [resetOpen, setResetOpen] = useState(false)
-  const hasKey = Boolean(settings.apiKey)
 
   return (
     <>
@@ -90,14 +88,14 @@ export function SettingsScreen() {
       <ApiKeySection savedKey={settings.apiKey} />
 
       <motion.section variants={rise} className="mt-6" aria-labelledby="learning-title">
-        <h2 id="learning-title" className="mb-3 text-lg font-extrabold text-ink">
+        <h2 id="learning-title" className="mb-3 text-lg font-semibold text-ink">
           {L('Обучение', 'Навчання')}
         </h2>
-        <ul className="divide-y divide-cloud-soft overflow-hidden rounded-3xl border-2 border-cloud-soft bg-white">
+        <ul className="divide-y divide-cloud-soft overflow-hidden rounded-xl border border-line bg-white">
           <li className="flex flex-wrap items-center gap-3 px-4 py-3">
             <RowIcon icon={MessageCircle} />
             <span className="min-w-[140px] flex-1">
-              <span className="block text-base font-bold text-ink">{L('Тон объяснения', 'Тон пояснення')}</span>
+              <span className="block text-base font-medium text-ink">{L('Тон объяснения', 'Тон пояснення')}</span>
               <span className="block text-[13px] font-semibold text-ink-faint">
                 {L('По умолчанию на доске', 'За замовчуванням на дошці')}
               </span>
@@ -135,22 +133,22 @@ export function SettingsScreen() {
       </motion.section>
 
       <motion.section variants={rise} className="mt-6" aria-labelledby="data-title">
-        <h2 id="data-title" className="mb-3 text-lg font-extrabold text-ink">
+        <h2 id="data-title" className="mb-3 text-lg font-semibold text-ink">
           {L('Данные', 'Дані')}
         </h2>
-        <div className="rounded-3xl border-2 border-cloud-soft bg-white p-4">
+        <div className="rounded-xl border border-line bg-white p-4">
           <p className="text-[14px] leading-relaxed text-ink-muted">
             {L(
-              'Курсы, прогресс и ключ хранятся только в этом браузере (localStorage).',
-              'Курси, прогрес і ключ зберігаються тільки в цьому браузері (localStorage).',
+              'Курсы и прогресс хранятся только в этом браузере.',
+              'Курси і прогрес зберігаються тільки в цьому браузері.',
             )}
           </p>
           <button
             type="button"
             onClick={() => setResetOpen(true)}
-            className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-rose-200 px-4 text-[15px] font-extrabold text-rose-500 hover:bg-rose-50"
+            className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-lg border border-rose-200 px-4 text-[15px] font-semibold text-rose-500 hover:bg-rose-50"
           >
-            <RotateCcw className="h-5 w-5" strokeWidth={2.4} />
+            <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
             {L('Сбросить прогресс…', 'Скинути прогрес…')}
           </button>
         </div>
@@ -168,25 +166,18 @@ export function SettingsScreen() {
       >
         <p className="text-[15px] leading-relaxed text-ink-muted">
           {L(
-            'Всё начнётся с чистого листа: 0 пройденных подтем, без ошибок и статистики. Это действие нельзя отменить.',
-            'Усе почнеться з чистого аркуша: 0 пройдених підтем, без помилок і статистики. Цю дію не можна скасувати.',
+            'Всё начнётся с чистого листа: 0 пройденных занятий, без ошибок и статистики. Это действие нельзя отменить.',
+            'Усе почнеться з чистого аркуша: 0 пройдених занять, без помилок і статистики. Цю дію не можна скасувати.',
           )}
         </p>
         <div className="mt-5 space-y-3">
           <ConfirmOption
             icon={RotateCcw}
             title={L('Начать с нуля', 'Почати з нуля')}
-            text={
-              hasKey
-                ? L(
-                    'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки. Ключ Claude API останется.',
-                    'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування. Ключ Claude API залишиться.',
-                  )
-                : L(
-                    'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.',
-                    'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування.',
-                  )
-            }
+            text={L(
+              'Удалятся все курсы, монетки, разбор ошибок, статистика и настройки.',
+              'Видаляться всі курси, монетки, розбір помилок, статистика й налаштування.',
+            )}
             onClick={() => {
               actions.resetAll(true)
               setResetOpen(false)
@@ -197,26 +188,6 @@ export function SettingsScreen() {
               })
             }}
           />
-          {hasKey && (
-            <ConfirmOption
-              icon={Trash2}
-              title={L('Удалить всё, включая ключ', 'Видалити все, разом із ключем')}
-              text={L(
-                'То же самое, плюс ключ Claude API. Cloudo станет как при первом открытии.',
-                'Те саме, плюс ключ Claude API. Cloudo стане як під час першого відкриття.',
-              )}
-              danger
-              onClick={() => {
-                actions.resetAll(false)
-                setResetOpen(false)
-                showToast({
-                  tone: 'success',
-                  title: L('Все данные удалены', 'Усі дані видалено'),
-                  text: L('Cloudo как при первом открытии.', 'Cloudo як під час першого відкриття.'),
-                })
-              }}
-            />
-          )}
         </div>
         <Button variant="soft" className="mt-4 w-full" onClick={() => setResetOpen(false)}>
           {L('Отмена', 'Скасувати')}
@@ -265,13 +236,13 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
   const checking = status?.kind === 'checking'
 
   return (
-    <motion.section variants={rise} aria-labelledby="claude-key-title" className="rounded-3xl bg-cloud-mist p-5">
+    <motion.section variants={rise} aria-labelledby="claude-key-title" className="mb-6 rounded-xl border border-line bg-white p-4">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white">
-          <KeyRound className="h-5 w-5 text-cloud-deep" strokeWidth={2.3} />
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-cloud-soft">
+          <KeyRound className="h-5 w-5 text-cloud-deep" strokeWidth={1.75} />
         </span>
         <div className="min-w-0">
-          <h2 id="claude-key-title" className="text-lg font-extrabold text-ink">
+          <h2 id="claude-key-title" className="text-lg font-semibold text-ink">
             Anthropic Claude API Key
           </h2>
           <p className="text-[14px] leading-snug text-ink-muted">
@@ -290,7 +261,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
           save()
         }}
       >
-        <label htmlFor="api-key" className="mb-1.5 block text-[13px] font-extrabold text-ink-muted">
+        <label htmlFor="api-key" className="mb-1.5 block text-[13px] font-semibold text-ink-muted">
           {L('Личный ключ', 'Особистий ключ')}
         </label>
         <div className="relative">
@@ -305,13 +276,13 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
             placeholder="sk-ant-…"
             autoComplete="off"
             spellCheck={false}
-            className="h-12 w-full rounded-2xl border-2 border-cloud-soft bg-white pl-4 pr-12 text-base font-semibold text-ink placeholder:text-ink-faint/70 focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
+            className="h-12 w-full rounded-lg border border-line bg-white pl-4 pr-12 text-base text-ink placeholder:text-ink-faint focus:border-cloud-accent focus:outline-none focus-visible:ring-0"
           />
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? L('Скрыть ключ', 'Сховати ключ') : L('Показать ключ', 'Показати ключ')}
-            className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-xl text-ink-faint hover:text-cloud-deep"
+            className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-md text-ink-faint hover:text-cloud-deep"
           >
             {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>
@@ -341,7 +312,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="text-[14px] font-bold leading-snug text-ink-muted"
+              className="text-[14px] font-semibold leading-snug text-ink-muted"
             >
               {L('Отправляю тестовый запрос в Claude…', 'Надсилаю тестовий запит у Claude…')}
             </motion.p>
@@ -352,7 +323,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`break-words text-[14px] font-bold leading-snug ${message.good ? 'text-cloud-deep' : message.warn ? 'text-amber-700' : 'text-rose-500'}`}
+              className={`break-words text-[14px] font-semibold leading-snug ${message.good ? 'text-cloud-deep' : message.warn ? 'text-amber-700' : 'text-rose-500'}`}
             >
               {message.text}
             </motion.p>
@@ -380,7 +351,7 @@ function ApiKeySection({ savedKey }: { savedKey: string }) {
 function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cloud-mist">
-      <Icon className="h-5 w-5 text-cloud-deep" strokeWidth={2.3} />
+      <Icon className="h-5 w-5 text-cloud-deep" strokeWidth={1.75} />
     </span>
   )
 }
@@ -411,7 +382,7 @@ function SwitchRow({
     >
       <RowIcon icon={icon} />
       <span className="flex-1">
-        <span className="block text-base font-bold text-ink">{title}</span>
+        <span className="block text-base font-medium text-ink">{title}</span>
         <span className="block text-[13px] font-semibold text-ink-faint">{hint}</span>
       </span>
       <span
@@ -420,7 +391,7 @@ function SwitchRow({
         }`}
         aria-hidden
       >
-        <motion.span layout transition={spring.bouncy} className="h-6 w-6 rounded-full bg-white shadow-sm" />
+        <motion.span layout transition={spring.bouncy} className="h-6 w-6 rounded-full bg-white shadow-xs" />
       </span>
     </button>
   )
@@ -443,13 +414,13 @@ function ConfirmOption({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors ${
-        danger ? 'border-rose-200 hover:bg-rose-50' : 'border-cloud-soft hover:bg-cloud-mist'
+      className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors ${
+        danger ? 'border-rose-200 hover:bg-rose-50' : 'border-line hover:bg-cloud-mist'
       }`}
     >
-      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${danger ? 'text-rose-500' : 'text-cloud-deep'}`} strokeWidth={2.4} />
+      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${danger ? 'text-rose-500' : 'text-cloud-deep'}`} strokeWidth={1.75} />
       <span>
-        <span className={`block text-base font-extrabold ${danger ? 'text-rose-500' : 'text-ink'}`}>{title}</span>
+        <span className={`block text-base font-semibold ${danger ? 'text-rose-500' : 'text-ink'}`}>{title}</span>
         <span className="mt-0.5 block text-[14px] leading-snug text-ink-muted">{text}</span>
       </span>
     </button>
@@ -465,8 +436,8 @@ const LANGS: { id: Lang; label: string; hint: string }[] = [
 function LanguageSection({ value }: { value: Lang }) {
   return (
     <motion.section variants={rise} className="mb-6" aria-labelledby="lang-title">
-      <h2 id="lang-title" className="mb-3 flex items-center gap-2 text-lg font-extrabold text-ink">
-        <Languages className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+      <h2 id="lang-title" className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink">
+        <Languages className="h-5 w-5 text-cloud-accent" strokeWidth={1.75} />
         {L('Язык', 'Мова')}
       </h2>
       <div role="radiogroup" aria-labelledby="lang-title" className="grid grid-cols-2 gap-3">
@@ -486,11 +457,11 @@ function LanguageSection({ value }: { value: Lang }) {
               }}
               whileTap={{ scale: 0.97 }}
               transition={spring.snappy}
-              className={`rounded-3xl border-2 p-4 text-left transition-colors ${
-                active ? 'border-cloud-accent bg-cloud-soft' : 'border-cloud-soft bg-white hover:border-cloud-accent/50'
+              className={`rounded-xl border p-4 text-left transition-colors ${
+                active ? 'border-cloud-accent bg-cloud-soft' : 'border-line bg-white hover:border-cloud-accent/50'
               }`}
             >
-              <span className={`block text-base font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{l.label}</span>
+              <span className={`block text-base font-semibold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{l.label}</span>
               <span className="mt-0.5 block text-[13px] font-semibold text-ink-faint">{l.hint}</span>
             </motion.button>
           )
@@ -500,19 +471,18 @@ function LanguageSection({ value }: { value: Lang }) {
   )
 }
 
-/** Статус Claude: внутри claude.ai ключ не нужен, на обычном сайте — нужен ключ API. */
 function ClaudeStatus({ hasKey }: { hasKey: boolean }) {
   const inApp = useClaudeAvailability()
   const ok = inApp === 'yes' || hasKey
   return (
     <motion.section
       variants={rise}
-      className={`mb-6 flex items-start gap-3 rounded-3xl border-2 p-4 ${ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`}
+      className={`mb-6 flex items-start gap-3 rounded-xl border p-4 ${ok ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`}
       aria-live="polite"
     >
-      <Sparkles className={`mt-0.5 h-5 w-5 shrink-0 ${ok ? 'text-emerald-600' : 'text-amber-600'}`} strokeWidth={2.4} />
+      <Sparkles className={`mt-0.5 h-5 w-5 shrink-0 ${ok ? 'text-emerald-600' : 'text-amber-600'}`} strokeWidth={1.75} />
       <div className="min-w-0 text-[14px] font-semibold leading-snug">
-        <p className="font-extrabold text-ink">
+        <p className="font-semibold text-ink">
           {inApp === 'yes'
             ? L('Claude подключён через твой аккаунт', 'Claude підключено через твій акаунт')
             : hasKey
@@ -529,7 +499,7 @@ function ClaudeStatus({ hasKey }: { hasKey: boolean }) {
               )
             : L('Добавь ключ Claude API ниже или ', 'Додай ключ Claude API нижче або ')}
           {inApp !== 'yes' && (
-            <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-extrabold text-cloud-deep underline">
+            <a href={CLAUDE_APP_URL} target="_blank" rel="noreferrer" className="font-semibold text-cloud-deep underline">
               {L('открой Cloudo в Claude', 'відкрий Cloudo в Claude')}
             </a>
           )}

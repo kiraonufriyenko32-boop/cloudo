@@ -60,10 +60,10 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
               aria-pressed={selected}
               whileTap={{ scale: 0.94 }}
               transition={spring.snappy}
-              className={`min-h-[44px] rounded-full border-2 px-4 text-[15px] font-bold transition-colors duration-200 ${
+              className={`min-h-[44px] rounded-full border px-4 text-[15px] font-medium transition-colors duration-200 ${
                 selected
                   ? 'border-cloud-accent bg-cloud-soft text-cloud-deep'
-                  : 'border-cloud-soft bg-white text-ink-muted hover:border-cloud-accent/50 hover:text-cloud-deep'
+                  : 'border-line bg-white text-ink-muted hover:border-cloud-accent/50 hover:text-cloud-deep'
               }`}
             >
               {label}
@@ -74,8 +74,8 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
 
       <Calendar value={date} minDate={tomorrow} onChange={pick} viewMonth={viewMonth} onViewMonthChange={setViewMonth} />
 
-      <div className="mt-4 flex min-h-[24px] items-center gap-2 text-[15px] font-bold text-ink-muted" aria-live="polite">
-        <CalendarDays className="h-[18px] w-[18px] shrink-0 text-cloud-accent" strokeWidth={2.4} />
+      <div className="mt-4 flex min-h-[24px] items-center gap-2 text-[15px] font-medium text-ink-muted" aria-live="polite">
+        <CalendarDays className="h-[18px] w-[18px] shrink-0 text-cloud-accent" strokeWidth={1.75} />
         {date ? (
           <span>
             <span className="text-ink">{formatLong(date)}</span> · {formatRelative(date)}
@@ -96,9 +96,9 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
             className="overflow-hidden"
             aria-labelledby="hours-title"
           >
-            <div ref={hoursRef} className="mt-5 scroll-mb-6 rounded-3xl bg-cloud-mist p-4">
-              <h3 id="hours-title" className="mb-3 flex items-center gap-2 text-base font-extrabold text-ink">
-                <Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />
+            <div ref={hoursRef} className="mt-5 scroll-mb-6 rounded-xl bg-cloud-mist p-4">
+              <h3 id="hours-title" className="mb-3 flex items-center gap-2 text-base font-semibold text-ink">
+                <Clock className="h-5 w-5 text-cloud-accent" strokeWidth={1.75} />
                 {L('Сколько часов у тебя есть на подготовку?', 'Скільки годин у тебе є на підготовку?')}
               </h3>
               <div
@@ -117,7 +117,7 @@ export function StepDate({ date, hours, onDateChange, onHoursChange }: StepDateP
                       onClick={() => onHoursChange(value)}
                       whileTap={{ scale: 0.94 }}
                       transition={spring.snappy}
-                      className={`min-h-[48px] whitespace-nowrap rounded-2xl border-2 px-1 text-[14px] font-extrabold transition-colors duration-200 ${
+                      className={`min-h-[48px] whitespace-nowrap rounded-lg border px-1 text-[14px] font-semibold transition-colors duration-200 ${
                         selected
                           ? 'border-cloud-accent bg-white text-cloud-deep'
                           : 'border-transparent bg-white/70 text-ink-muted hover:text-cloud-deep'

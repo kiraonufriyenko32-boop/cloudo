@@ -2,7 +2,7 @@ import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { canReadMaterial, engineNow, useClaudeAvailability, type Engine } from '../../lib/ai'
+import { canReadMaterial, engineNow, type Engine } from '../../lib/ai'
 import { resumePending } from '../../lib/aiQueue'
 import { buildCourse, buildDemoCourse, type BuildStage, type CourseBuildResult, type CourseDraft } from '../../lib/courseFactory'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
@@ -18,7 +18,6 @@ import { StepGrade } from './StepGrade'
 import { StepMaterials } from './StepMaterials'
 import { StepSubject } from './StepSubject'
 import { MAX_TOTAL_BYTES, needsAI, type MaterialItem } from '../../lib/materials/types'
-import { useAppState } from '../../lib/store'
 
 const STEP_COUNT = 5
 
@@ -78,8 +77,6 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   const [readsMaterials, setReadsMaterials] = useState(false)
   const [stage, setStage] = useState<BuildStage | undefined>()
   const dialogRef = useRef<HTMLDivElement>(null)
-  const hasKey = Boolean(useAppState((s) => s.settings.apiKey))
-  const claudeState = useClaudeAvailability()
 
   const update = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -135,8 +132,8 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
       const skippedNote = n
         ? result.mode === 'demo'
           ? L(
-              ` Фото и сканы (${n}) читает только Claude: открой Cloudo в Claude или добавь ключ Claude API в Настройках.`,
-              ` Фото й скани (${n}) читає тільки Claude: відкрий Cloudo в Claude або додай ключ Claude API в Налаштуваннях.`,
+              ` Фото и сканы (${n}) в демо-режиме не читаются — вставь их текст в поле конспекта.`,
+              ` Фото й скани (${n}) у демо-режимі не читаються — встав їхній текст у поле конспекту.`,
             )
           : L(
               ` Не получилось прочитать ${n} ${plural(n, 'файл', 'файла', 'файлов')} — вставь их текст в поле конспекта.`,
@@ -149,21 +146,21 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
       if (result.mode === 'ai') {
         showToast({
           tone: 'success',
-          title: L('Маршрут собран с Claude', 'Маршрут зібрано з Claude'),
+          title: L('Маршрут собран', 'Маршрут зібрано'),
           text:
             (result.course.fromNotes
               ? L(
-                  `Подтемы, доска, тест и карточки — строго по ${source}.`,
-                  `Підтеми, дошка, тест і картки — суворо за ${source}.`,
+                  `План по дням, объяснения, тест и карточки — строго по ${source}.`,
+                  `План по днях, пояснення, тест і картки — суворо за ${source}.`,
                 )
-              : L('Подтемы, доска и карточки — под твою тему и цель.', 'Підтеми, дошка і картки — під твою тему і мету.')) +
+              : L('План по дням, объяснения и карточки — под твою тему и цель.', 'План по днях, пояснення і картки — під твою тему і мету.')) +
             skippedNote,
         })
       } else {
         const how = result.course.fromNotes
           ? L(
-              `Курс собран по ${source} без ИИ: подтемы и задания — из их текста.`,
-              `Курс зібрано за ${source} без ШІ: підтеми й завдання — з їхнього тексту.`,
+              `Курс собран по ${source} без ИИ: занятия и задания — из их текста.`,
+              `Курс зібрано за ${source} без ШІ: заняття й завдання — з їхнього тексту.`,
             )
           : result.notesTooShort
             ? L(
@@ -173,7 +170,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
             : L('Курс собран по умному шаблону.', 'Курс зібрано за розумним шаблоном.')
         showToast({
           title: L('Демо-режим', 'Демо-режим'),
-          text: `${how}${skippedNote || L(' С ключом Claude API в Настройках маршрут будет полноценным.', ' З ключем Claude API в Налаштуваннях маршрут буде повноцінним.')}`,
+          text: `${how}${skippedNote || ''}`,
         })
       }
     },
@@ -233,7 +230,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         aria-label={L('Новый курс', 'Новий курс')}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="relative flex h-full w-full flex-col overflow-hidden bg-white outline-none sm:h-[min(800px,94dvh)] sm:max-w-lg sm:rounded-3xl sm:shadow-float"
+        className="relative flex h-full w-full flex-col overflow-hidden bg-white outline-hidden sm:h-[min(800px,94dvh)] sm:max-w-lg sm:rounded-xl sm:shadow-float"
         initial={{ y: 40, opacity: 0, scale: 0.98 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         exit={{ y: 40, opacity: 0, scale: 0.98 }}
@@ -243,7 +240,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         <div className="shrink-0 px-5 pb-1" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex h-16 items-center justify-between gap-3">
             <IconButton label={L('Назад', 'Назад')} onClick={goBack} hidden={step === 0 || generating}>
-              <ArrowLeft className="h-5 w-5" strokeWidth={2.6} />
+              <ArrowLeft className="h-5 w-5" strokeWidth={1.75} />
             </IconButton>
 
             <AnimatePresence mode="wait" initial={false}>
@@ -253,7 +250,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
-                className="text-[15px] font-extrabold text-ink-muted"
+                className="text-[15px] font-semibold text-ink-muted"
               >
                 {generating
                   ? L('Почти готово', 'Майже готово')
@@ -262,7 +259,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
             </AnimatePresence>
 
             <IconButton label={L('Закрыть', 'Закрити')} onClick={onClose} hidden={generating}>
-              <X className="h-5 w-5" strokeWidth={2.6} />
+              <X className="h-5 w-5" strokeWidth={1.75} />
             </IconButton>
           </div>
 
@@ -338,7 +335,7 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
                     onRemove={(id) => setDraft((d) => ({ ...d, materials: d.materials.filter((m) => m.id !== id) }))}
                     notes={draft.notes}
                     onNotesChange={(v) => update('notes', v)}
-                    engine={claudeState === 'yes' ? 'app' : hasKey ? 'api' : null}
+                    engine={engineNow()}
                   />
                 )}
               </motion.div>
@@ -349,19 +346,19 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
         {/* Нижняя кнопка */}
         {!generating && (
           <div
-            className="shrink-0 border-t border-cloud-mist bg-white px-5 pt-3"
+            className="shrink-0 border-t border-line bg-white px-5 pt-3"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
           >
             <Button className="w-full" onClick={goNext} disabled={!valid}>
               {isLast ? (
                 <>
-                  <Sparkles className="h-5 w-5" strokeWidth={2.6} />
+                  <Sparkles className="h-5 w-5" strokeWidth={1.75} />
                   {L('Создать маршрут', 'Створити маршрут')}
                 </>
               ) : (
                 <>
                   {L('Дальше', 'Далі')}
-                  <ArrowRight className="h-5 w-5" strokeWidth={2.8} />
+                  <ArrowRight className="h-5 w-5" strokeWidth={1.75} />
                 </>
               )}
             </Button>
@@ -394,7 +391,7 @@ function IconButton({
       animate={{ opacity: hidden ? 0 : 1, scale: hidden ? 0.8 : 1 }}
       whileTap={{ scale: 0.9 }}
       transition={spring.snappy}
-      className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep ${
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cloud-mist text-ink-muted hover:text-cloud-deep ${
         hidden ? 'pointer-events-none' : ''
       }`}
     >

@@ -13,6 +13,8 @@ import {
   parseSubtopic,
   boardPrompt,
   drillPrompt,
+  FINAL_TITLE,
+  outlineCount,
   tutorQuestion,
   tutorRules,
   type CourseRequest,
@@ -135,8 +137,23 @@ async function ask(engine: Engine, prompt: string, maxTokens: number, timeoutMs:
   return callClaude(getAppState().settings.apiKey, { messages: [{ role: 'user', content: prompt }], maxTokens, timeoutMs })
 }
 
+/**
+ * План занятий по дням. Одно занятие (проверка сегодня или завтра) — без запроса к ИИ:
+ * вся тема целиком. Иначе Claude сам решает, на сколько дней (от 2 до req.count) разложить тему.
+ */
 export async function generateOutline(engine: Engine, req: CourseRequest): Promise<OutlineItem[]> {
-  return parseOutline(parseModelJSON(await ask(engine, outlinePrompt(req), 2000, OUTLINE_TIMEOUT_MS)), req.count)
+  const count = outlineCount(req.count)
+  if (count === 1) {
+    const topic = req.title.includes(':') ? req.title.slice(req.title.indexOf(':') + 1).trim() : req.title.trim()
+    return [{ title: (topic || req.title).slice(0, 60), focus: 'Уся тема за одне заняття.' }]
+  }
+  const plan = parseOutline(
+    await askJSON(engine, outlinePrompt(req), 2000, OUTLINE_TIMEOUT_MS),
+    count,
+  ).slice(0, count)
+  if (plan.length < 2) throw new BadResponseError()
+  if (plan.length >= 3) plan[plan.length - 1] = { ...plan[plan.length - 1], title: FINAL_TITLE }
+  return plan
 }
 
 /** Один запрос с JSON-ответом; сломанный или обрезанный ответ — ещё одна попытка. */

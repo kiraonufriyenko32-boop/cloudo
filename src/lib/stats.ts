@@ -20,3 +20,7 @@ export function courseTotals(courses: Course[]) {
   const total = courses.reduce((sum, c) => sum + c.subtopics.length, 0)
   return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) }
 }
+
+/** Серия с учётом дней, закрытых заморозкой. */
+export const streakOf = (stats: { activeDays: string[]; frozenDays: string[] }): number =>
+  streakDays([...stats.activeDays, ...stats.frozenDays])

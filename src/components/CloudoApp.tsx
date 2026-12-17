@@ -1,16 +1,18 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { useCallback, useState } from 'react'
-import { Header } from './components/Header'
-import { Sidebar } from './components/Sidebar'
-import { TabBar } from './components/TabBar'
-import { Toaster } from './components/Toaster'
-import { Wizard } from './components/wizard/Wizard'
-import { screenVariants, spring, stagger } from './lib/motion'
-import { TABS, type TabId } from './lib/tabs'
-import { HomeScreen } from './screens/HomeScreen'
-import { MistakesScreen } from './screens/MistakesScreen'
-import { ProfileScreen } from './screens/ProfileScreen'
-import { SettingsScreen } from './screens/SettingsScreen'
+import { Header } from './Header'
+import { Sidebar } from './Sidebar'
+import { TabBar } from './TabBar'
+import { Toaster } from './Toaster'
+import { Wizard } from './wizard/Wizard'
+import { screenVariants, spring, stagger } from '../lib/motion'
+import { TABS, type TabId } from '../lib/tabs'
+import { HomeScreen } from '../screens/HomeScreen'
+import { NotesScreen } from '../screens/NotesScreen'
+import { ReviewScreen } from '../screens/ReviewScreen'
+import { MistakesScreen } from '../screens/MistakesScreen'
+import { ProfileScreen } from '../screens/ProfileScreen'
+import { SettingsScreen } from '../screens/SettingsScreen'
 
 const indexOf = (id: TabId) => TABS.findIndex((t) => t.id === id)
 /** Вкладка переживает перемонтирование при смене языка (переключатель — в Настройках). */
@@ -60,8 +62,10 @@ export default function App() {
               >
                 <motion.div variants={stagger} initial="hidden" animate="show">
                   {tab === 'home' && <HomeScreen onNewCourse={() => setWizardOpen(true)} />}
-                  {tab !== 'home' && (
+                  {tab === 'notes' && <NotesScreen />}
+                  {tab !== 'home' && tab !== 'notes' && (
                     <div className="mx-auto max-w-lg">
+                      {tab === 'review' && <ReviewScreen />}
                       {tab === 'mistakes' && <MistakesScreen />}
                       {tab === 'profile' && <ProfileScreen />}
                       {tab === 'settings' && <SettingsScreen />}

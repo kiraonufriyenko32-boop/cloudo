@@ -1,0 +1,585 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source ".";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+/* Cloudo design tokens: calm, document-like minimalism (warm neutrals, hairlines, one muted blue). */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hand: "Caveat", "Inter", cursive;
+  --color-cloud-accent: #3E8EC9;
+  --color-cloud-soft: #E1EEF8;
+  --color-cloud-deep: #2C74AD;
+  --color-cloud-mist: #F3F8FC;
+  --color-brand: #1F3A66;
+  --color-paper: #FBFAF8;
+  --color-sky-50: #F3F8FC;
+  --color-sky-100: #E1EEF8;
+  --color-sky-200: #C5DEF1;
+  --color-sky-300: #9CC6E6;
+  --color-sky-400: #5BA3D6;
+  --color-sky-500: #3E8EC9;
+  --color-sky-600: #2C74AD;
+  --color-sky-700: #245F8E;
+  --color-sky-950: #12324B;
+  --color-ink: #37352F;
+  --color-ink-muted: #73726E;
+  --color-ink-faint: #A3A29C;
+  --color-line: #E9E8E4;
+  --shadow-soft: 0 1px 2px rgba(15, 15, 15, 0.04);
+  --shadow-float: 0 0 0 1px rgba(15, 15, 15, 0.04), 0 12px 32px -12px rgba(15, 15, 15, 0.16);
+  --shadow-button: 0 1px 2px rgba(15, 15, 15, 0.08);
+  /* Palette classes used across the Cloudo source, retuned to muted, paper-like tones. */
+  --color-slate-50: #FBFAF8;
+  --color-slate-100: #F4F3F0;
+  --color-slate-200: #E9E8E4;
+  --color-slate-300: #D6D4CE;
+  --color-slate-400: #A3A29C;
+  --color-slate-500: #73726E;
+  --color-slate-600: #5F5E5B;
+  --color-slate-700: #4A4945;
+  --color-slate-800: #37352F;
+  --color-emerald-50: #EDF3EC;
+  --color-emerald-100: #DBEDDB;
+  --color-emerald-200: #C2DEC4;
+  --color-emerald-300: #93C39A;
+  --color-emerald-400: #4F9768;
+  --color-emerald-500: #448361;
+  --color-emerald-600: #3A7355;
+  --color-emerald-700: #2F6048;
+  --color-emerald-800: #254D39;
+  --color-rose-50: #FDEBEC;
+  --color-rose-100: #FBDADC;
+  --color-rose-200: #F4BFC2;
+  --color-rose-300: #E99A9E;
+  --color-rose-400: #D4575C;
+  --color-rose-500: #C4484E;
+  --color-rose-600: #AE3B41;
+  --color-rose-700: #962F35;
+  --color-orange-50: #FAEBDD;
+  --color-orange-100: #F5DCC4;
+  --color-orange-200: #EDC49D;
+  --color-orange-400: #DD8E4E;
+  --color-orange-500: #D9730D;
+  --color-orange-600: #B85F0A;
+  --color-amber-50: #FBF3DB;
+  --color-amber-100: #F6E8B8;
+  --color-amber-300: #E8CC6E;
+  --color-amber-400: #D9A521;
+  --color-amber-600: #B58710;
+  --color-amber-700: #89632A;
+  --color-violet-50: #F4F0F7;
+  --color-violet-100: #E8DEEE;
+  --color-violet-500: #9065B0;
+  --color-violet-600: #7B539A;
+  --color-violet-700: #6A4586;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.129 0.042 264.695);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.129 0.042 264.695);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.129 0.042 264.695);
+  --primary: oklch(0.208 0.042 265.755);
+  --primary-foreground: oklch(0.984 0.003 247.858);
+  --secondary: oklch(0.968 0.007 247.896);
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417);
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.929 0.013 255.508);
+  --input: oklch(0.929 0.013 255.508);
+  --ring: oklch(0.704 0.04 256.788);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    min-height: 100%;
+    background-color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    @apply outline-hidden ring-2 ring-cloud-accent ring-offset-2 ring-offset-white;
+  }
+
+  /* Tailwind 3 defaults the source code relies on. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: #9ca3af;
+    opacity: 1;
+  }
+}
+
+/* Слайдер оценки: толстая мягкая дорожка + крупный белый «камешек» */
+@layer components {
+  .cloud-range {
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .cloud-range:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .cloud-range::-webkit-slider-runnable-track {
+    height: 12px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, #3E8EC9 var(--fill), #E1EEF8 var(--fill));
+  }
+  .cloud-range::-moz-range-track {
+    height: 12px;
+    border-radius: 9999px;
+    background: #E1EEF8;
+  }
+  .cloud-range::-moz-range-progress {
+    height: 12px;
+    border-radius: 9999px;
+    background: #3E8EC9;
+  }
+  .cloud-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -8px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid #3E8EC9;
+    box-shadow: 0 6px 16px -4px rgba(15, 15, 15, 0.18);
+    transition: transform 0.15s ease;
+  }
+  .cloud-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: #fff;
+    border: 2px solid #3E8EC9;
+    box-shadow: 0 6px 16px -4px rgba(15, 15, 15, 0.18);
+  }
+  .cloud-range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  .cloud-range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 4px #E1EEF8,
+      0 6px 16px -4px rgba(15, 15, 15, 0.18);
+  }
+  .cloud-range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px #E1EEF8;
+  }
+}
+
+/* Левитация сфер, свечение активной монетки — только transform/opacity, чтобы не нагружать отрисовку */
+@layer components {
+  .anim-float {
+    animation: none;
+    will-change: transform;
+  }
+  .anim-bob {
+    animation: none;
+  }
+  .anim-glow {
+    animation: cloud-glow 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) var(--glow-delay, 0s) infinite;
+  }
+  /* SVG-схема от ИИ на доске */
+  .ai-scheme svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .ai-scheme text {
+    font-family: Caveat, Nunito, cursive;
+    font-weight: 700;
+  }
+  /* Контур каждой фигуры прорисовывается по очереди, следом проявляется заливка, потом подписи */
+  .ai-scheme-draw :is(rect, circle, ellipse, line, polyline, polygon, path):not([stroke-dasharray]) {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    fill-opacity: 0;
+    animation:
+      scheme-draw 1.15s cubic-bezier(0.45, 0, 0.2, 1) var(--draw-delay, 0s) forwards,
+      scheme-fill 0.5s ease-out calc(var(--draw-delay, 0s) + 0.55s) forwards;
+  }
+  .ai-scheme-draw svg > :nth-child(2),
+  .ai-scheme-draw svg > g > :nth-child(2) {
+    --draw-delay: 0.12s;
+  }
+  .ai-scheme-draw svg > :nth-child(3),
+  .ai-scheme-draw svg > g > :nth-child(3) {
+    --draw-delay: 0.24s;
+  }
+  .ai-scheme-draw svg > :nth-child(4),
+  .ai-scheme-draw svg > g > :nth-child(4) {
+    --draw-delay: 0.36s;
+  }
+  .ai-scheme-draw svg > :nth-child(5),
+  .ai-scheme-draw svg > g > :nth-child(5) {
+    --draw-delay: 0.48s;
+  }
+  .ai-scheme-draw svg > :nth-child(6),
+  .ai-scheme-draw svg > g > :nth-child(6) {
+    --draw-delay: 0.6s;
+  }
+  .ai-scheme-draw svg > :nth-child(7),
+  .ai-scheme-draw svg > g > :nth-child(7) {
+    --draw-delay: 0.72s;
+  }
+  .ai-scheme-draw svg > :nth-child(n + 8),
+  .ai-scheme-draw svg > g > :nth-child(n + 8) {
+    --draw-delay: 0.84s;
+  }
+  .ai-scheme-draw text {
+    opacity: 0;
+    animation: scheme-label 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--draw-delay, 0s) + 0.75s) forwards;
+  }
+  /* Ілюстрації вдоль тропинки: лёгкое покачивание */
+  .anim-sway {
+    animation: none;
+    transform-origin: 50% 90%;
+  }
+  /* Пузырьки в колбе */
+  .anim-bubble {
+    animation: none;
+  }
+  /* Сундук, который можно открыть */
+  .anim-wiggle {
+    animation: none;
+    transform-origin: 50% 100%;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes cloud-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.2deg);
+  }
+}
+
+@keyframes scheme-fill {
+  to {
+    fill-opacity: 1;
+  }
+}
+
+@keyframes scheme-label {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--cx, 0), var(--cy, 260px), 0) rotate(var(--cr, 540deg));
+    opacity: 0;
+  }
+}
+
+@keyframes cloud-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes scheme-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scheme-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cloud-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes cloud-bubble {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+}
+
+@keyframes cloud-wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-7deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+  90% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes cloud-glow {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-float,
+  .anim-bob,
+  .anim-glow,
+  .anim-sway,
+  .anim-bubble,
+  .anim-wiggle,
+  .ai-scheme-draw :is(rect, circle, ellipse, line, polyline, polygon, path),
+  .ai-scheme-draw text {
+    animation: none;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    opacity: 1;
+  }
+  .confetti-piece {
+    display: none;
+  }
+}
+
+@layer components {
+  /* Плоская кнопка: без «ступеньки», только мягкая смена фона */
+  .btn-3d {
+    position: relative;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 14px;
+    border-radius: 3px;
+    animation: confetti-fall 1.5s cubic-bezier(0.15, 0.6, 0.35, 1) var(--cd, 0s) forwards;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Бумага доски: едва заметная точечная сетка */
+@layer components {
+  .board-paper {
+    background-color: #ffffff;
+    background-image: radial-gradient(circle, rgba(55, 53, 47, 0.10) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+}
+
+/* 3D-карточка: две стороны в одном пространстве, задняя повёрнута на 180° */
+@layer components {
+  .flip-card {
+    transform-style: preserve-3d;
+  }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+}

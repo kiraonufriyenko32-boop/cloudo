@@ -118,7 +118,7 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
         <div className="mx-auto flex max-w-2xl items-center gap-3 md:pt-2">
           {onClose && (
             <RoundButton label={L('Выйти', 'Вийти')} onClick={onClose}>
-              <X className="h-5 w-5" strokeWidth={2.6} />
+              <X className="h-5 w-5" strokeWidth={1.75} />
             </RoundButton>
           )}
           <div
@@ -136,19 +136,19 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
               transition={spring.soft}
             />
           </div>
-          <span className="w-14 text-right text-[15px] font-extrabold tabular-nums text-ink-muted">
+          <span className="w-14 text-right text-[15px] font-semibold tabular-nums text-ink-muted">
             {known.length}/{total}
           </span>
         </div>
         {repair ? (
           <p className="mt-3 flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border-b-[3px] border-orange-600 bg-orange-500 px-3.5 py-1 text-[13px] font-extrabold uppercase tracking-wide text-white">
-              <RotateCcw className="h-4 w-4" strokeWidth={2.8} />
+            <span className="inline-flex items-center gap-1.5 rounded-full border-orange-600 bg-orange-500 px-3.5 py-1 text-[13px] font-semibold text-white">
+              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               {L('Работа над ошибками', 'Робота над помилками')}
             </span>
           </p>
         ) : (
-          <p className="mt-3 truncate text-center text-[13px] font-extrabold text-cloud-accent">{title}</p>
+          <p className="mt-3 truncate text-center text-[13px] font-semibold text-cloud-accent">{title}</p>
         )}
       </div>
 
@@ -159,7 +159,7 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
           {Array.from({ length: remainingBehind }).map((_, i) => (
             <div
               key={`behind-${i}`}
-              className="absolute inset-0 rounded-[28px] border-2 border-cloud-soft bg-white"
+              className="absolute inset-0 rounded-xl border border-line bg-white"
               style={{
                 transform: `translateY(${(i + 1) * 10}px) scale(${1 - (i + 1) * 0.04})`,
                 zIndex: -i - 1,
@@ -202,11 +202,11 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                   whileTap={{ scale: 0.985 }}
                 >
                   {/* Лицевая сторона — вопрос */}
-                  <span className="flip-face flex flex-col rounded-[28px] border-2 border-cloud-soft bg-white p-6 shadow-float md:p-10">
+                  <span className="flip-face flex flex-col rounded-xl border border-line bg-white p-6 shadow-float md:p-10">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-extrabold text-cloud-accent">{L('Вопрос', 'Запитання')}</span>
+                      <span className="text-[13px] font-semibold text-cloud-accent">{L('Вопрос', 'Запитання')}</span>
                       {retried.has(card.key) && (
-                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-extrabold text-rose-500">
+                        <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-semibold text-rose-500">
                           {L('сложная', 'складна')}
                         </span>
                       )}
@@ -214,7 +214,7 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                     {card.caption && (
                       <span className="mt-1 truncate text-[13px] font-semibold text-ink-faint">{card.caption}</span>
                     )}
-                    <span className="flex flex-1 items-center justify-center text-center text-[22px] font-extrabold leading-snug text-ink [text-wrap:balance] md:text-[28px]">
+                    <span className="flex flex-1 items-center justify-center text-center text-[22px] font-semibold leading-snug text-ink [text-wrap:balance] md:text-[28px]">
                       {card.q}
                     </span>
                     <span className="text-center text-[13px] font-semibold text-ink-faint">
@@ -223,9 +223,9 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                   </span>
 
                   {/* Обратная сторона — ответ */}
-                  <span className="flip-face flip-back flex flex-col rounded-[28px] border-2 border-cloud-accent/40 bg-cloud-mist p-6 shadow-float md:p-10">
-                    <span className="text-[13px] font-extrabold text-cloud-deep">{L('Ответ', 'Відповідь')}</span>
-                    <span className="flex flex-1 items-center justify-center overflow-y-auto text-center text-[19px] font-bold leading-relaxed text-ink [text-wrap:balance] md:text-[23px]">
+                  <span className="flip-face flip-back flex flex-col rounded-xl border border-cloud-accent/40 bg-cloud-mist p-6 shadow-float md:p-10">
+                    <span className="text-[13px] font-semibold text-cloud-deep">{L('Ответ', 'Відповідь')}</span>
+                    <span className="flex flex-1 items-center justify-center overflow-y-auto text-center text-[19px] font-medium leading-relaxed text-ink [text-wrap:balance] md:text-[23px]">
                       {card.a}
                     </span>
                   </span>
@@ -251,9 +251,9 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                   exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}
                   whileTap={{ scale: 0.95 }}
                   transition={spring.bouncy}
-                  className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-rose-200 bg-white text-base font-extrabold text-rose-500 hover:bg-rose-50"
+                  className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-white text-[15px] font-semibold text-rose-500 hover:bg-slate-50 "
                 >
-                  <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
+                  <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
                   {L('Повторить', 'Повторити')}
                 </motion.button>
                 <motion.button
@@ -265,9 +265,9 @@ export function Flashcards({ cards, title, onClose, onRetry, onKnow, onDone, rep
                   exit={{ opacity: 0, y: 10, transition: { duration: 0.12 } }}
                   whileTap={{ scale: 0.95 }}
                   transition={{ ...spring.bouncy, delay: 0.05 }}
-                  className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl bg-cloud-accent text-base font-extrabold text-white shadow-button hover:bg-[#2FB3EE]"
+                  className="flex h-[56px] flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-400 text-[15px] font-semibold text-white hover:brightness-105"
                 >
-                  <Check className="h-5 w-5" strokeWidth={3} />
+                  <Check className="h-5 w-5" strokeWidth={2} />
                   {L('Знаю!', 'Знаю!')}
                 </motion.button>
               </>

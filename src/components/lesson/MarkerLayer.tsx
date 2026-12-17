@@ -13,7 +13,7 @@ export interface Stroke {
 }
 
 const STYLE: Record<Stroke['tool'], { color: string; width: number; opacity: number }> = {
-  pen: { color: '#38BDF8', width: 3.5, opacity: 1 },
+  pen: { color: '#3E8EC9', width: 3.5, opacity: 1 },
   highlight: { color: '#FACC15', width: 15, opacity: 0.42 },
 }
 
@@ -137,7 +137,7 @@ interface MarkerToolbarProps {
 }
 
 const tools = (): { id: MarkerTool; label: string; icon: typeof PenLine; dot?: string }[] => [
-  { id: 'pen', label: L('Голубой маркер', 'Блакитний маркер'), icon: PenLine, dot: '#38BDF8' },
+  { id: 'pen', label: L('Голубой маркер', 'Блакитний маркер'), icon: PenLine, dot: '#3E8EC9' },
   { id: 'highlight', label: L('Жёлтый хайлайтер', 'Жовтий хайлайтер'), icon: Highlighter, dot: '#FACC15' },
   { id: 'eraser', label: L('Ластик', 'Гумка'), icon: Eraser },
 ]
@@ -146,7 +146,7 @@ const tools = (): { id: MarkerTool; label: string; icon: typeof PenLine; dot?: s
 export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbarProps) {
   return (
     <div
-      className="flex items-center gap-1 rounded-2xl border border-cloud-soft bg-white p-1 shadow-soft"
+      className="flex items-center gap-1 rounded-lg border border-line bg-white p-1 shadow-soft"
       role="toolbar"
       aria-label={L('Маркер', 'Маркер')}
     >
@@ -169,7 +169,7 @@ export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbar
                 transition={spring.bouncy}
               />
             )}
-            <Icon className={`relative h-[18px] w-[18px] ${active ? 'text-cloud-deep' : 'text-ink-muted'}`} strokeWidth={2.4} />
+            <Icon className={`relative h-[18px] w-[18px] ${active ? 'text-cloud-deep' : 'text-ink-muted'}`} strokeWidth={1.75} />
             {dot && (
               <span
                 className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white"
@@ -188,7 +188,7 @@ export function MarkerToolbar({ tool, onTool, canClear, onClear }: MarkerToolbar
         disabled={!canClear}
         className="grid h-10 w-10 place-items-center rounded-xl text-ink-muted hover:text-rose-500 disabled:opacity-30"
       >
-        <Trash2 className="h-[18px] w-[18px]" strokeWidth={2.4} />
+        <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </button>
     </div>
   )

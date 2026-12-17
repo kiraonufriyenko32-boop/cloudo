@@ -1,16 +1,17 @@
 import { motion, type HTMLMotionProps } from 'framer-motion'
-import { spring } from '../lib/motion'
 import { playPop } from '../lib/sound'
 
-type Variant = 'primary' | 'soft'
+type Variant = 'primary' | 'soft' | 'success' | 'danger'
 
 interface ButtonProps extends HTMLMotionProps<'button'> {
   variant?: Variant
 }
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-cloud-accent text-white shadow-button enabled:hover:bg-[#2FB3EE]',
-  soft: 'bg-cloud-soft text-cloud-deep enabled:hover:bg-[#D3ECFC]',
+  primary: 'bg-cloud-accent text-white enabled:hover:bg-cloud-deep',
+  soft: 'border border-line bg-white text-ink enabled:hover:bg-slate-100',
+  success: 'bg-emerald-400 text-white enabled:hover:bg-emerald-500',
+  danger: 'bg-rose-400 text-white enabled:hover:bg-rose-500',
 }
 
 export function Button({ variant = 'primary', className = '', disabled, children, onClick, ...rest }: ButtonProps) {
@@ -22,10 +23,7 @@ export function Button({ variant = 'primary', className = '', disabled, children
         playPop()
         onClick?.(e)
       }}
-      whileHover={disabled ? undefined : { y: -2 }}
-      whileTap={disabled ? undefined : { scale: 0.96, y: 0 }}
-      transition={spring.bouncy}
-      className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-6 text-base font-extrabold transition-[background-color,opacity,box-shadow] duration-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none ${styles[variant]} ${className}`}
+      className={`btn-3d inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-5 text-[15px] font-medium disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 ${styles[variant]} ${className}`}
       {...rest}
     >
       {children}

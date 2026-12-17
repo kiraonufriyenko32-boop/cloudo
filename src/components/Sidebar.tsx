@@ -8,12 +8,14 @@ import { playPop } from '../lib/sound'
 import { selectMistakeCount, useAppState } from '../lib/store'
 import { TABS, type TabId } from '../lib/tabs'
 
-/** Свой цвет иконки у каждой вкладки — как в Duolingo. */
-const TAB_COLOR: Record<TabId, { icon: string; bg: string }> = {
-  home: { icon: 'text-sky-500', bg: 'bg-sky-100' },
-  mistakes: { icon: 'text-orange-500', bg: 'bg-orange-100' },
-  profile: { icon: 'text-violet-500', bg: 'bg-violet-100' },
-  settings: { icon: 'text-slate-500', bg: 'bg-slate-100' },
+/** Иконки вкладок одного спокойного цвета. */
+const TAB_COLOR: Record<TabId, { icon: string }> = {
+  home: { icon: 'text-ink-muted' },
+  review: { icon: 'text-ink-muted' },
+  notes: { icon: 'text-ink-muted' },
+  mistakes: { icon: 'text-ink-muted' },
+  profile: { icon: 'text-ink-muted' },
+  settings: { icon: 'text-ink-muted' },
 }
 
 interface SidebarProps {
@@ -36,21 +38,20 @@ export function Sidebar({ active, onChange }: SidebarProps) {
   )
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r-2 border-cloud-soft bg-white px-4 pb-6 pt-7 lg:flex">
-      <a href="#" className="mb-8 flex items-center gap-3 px-3" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-paper px-3 pb-6 pt-5 lg:flex">
+      <a href="#" className="mb-6 flex items-center gap-2.5 px-2.5" aria-label={L('Cloudo — на главную', 'Cloudo — на головну')}>
         <motion.span
-          className="grid h-12 w-12 place-items-center rounded-2xl bg-cloud-soft"
-          whileHover={{ rotate: -8, scale: 1.06 }}
-          whileTap={{ scale: 0.92 }}
+          className="grid h-7 w-7 place-items-center rounded-md bg-brand"
+          whileTap={{ scale: 0.94 }}
           transition={spring.bouncy}
         >
-          <Cloud className="h-7 w-7 text-cloud-accent" strokeWidth={2.5} fill="currentColor" />
+          <Cloud className="h-4 w-4 text-white" strokeWidth={2} fill="currentColor" />
         </motion.span>
-        <span className="text-[28px] font-extrabold tracking-tight text-cloud-accent">Cloudo</span>
+        <span className="text-[16px] font-semibold tracking-tight text-brand">Cloudo</span>
       </a>
 
       <nav aria-label={L('Основная навигация', 'Основна навігація')}>
-        <ul className="space-y-2">
+        <ul className="space-y-0.5">
           {TABS.map(({ id, label, icon: Icon }) => {
             const isActive = id === active
             const color = TAB_COLOR[id]
@@ -63,22 +64,30 @@ export function Sidebar({ active, onChange }: SidebarProps) {
                     onChange(id)
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={{ scale: 0.98 }}
                   transition={spring.snappy}
-                  className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 px-2.5 text-left text-[14px] font-extrabold uppercase tracking-wide transition-colors ${
-                    isActive ? 'border-sky-300 bg-sky-50 text-sky-600' : 'border-transparent text-ink-muted hover:bg-cloud-mist'
+                  className={`relative flex min-h-[34px] w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[14px] transition-colors ${
+                    isActive ? 'font-medium text-ink' : 'text-ink-muted hover:bg-slate-200/60'
                   }`}
                 >
-                  <span className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-xl ${color.bg}`}>
+                  {isActive && (
+                    <motion.span
+                      layoutId="sidebar-active"
+                      className="absolute inset-0 rounded-md bg-slate-200/80"
+                      transition={spring.snappy}
+                      aria-hidden
+                    />
+                  )}
+                  <span className={`relative grid h-5 w-5 shrink-0 place-items-center`}>
                     <motion.span className="block" data-tab-icon={id} animate={id === 'home' ? receive : undefined}>
-                      <Icon className={`h-6 w-6 ${color.icon}`} strokeWidth={2.5} />
+                      <Icon className={`h-[18px] w-[18px] ${color.icon}`} strokeWidth={1.75} />
                     </motion.span>
                     {id === 'mistakes' && (
                       <AnimatePresence>
                         {mistakeCount > 0 && (
                           <motion.span
                             key={mistakeCount}
-                            className="absolute -right-2 -top-2 grid h-5 min-w-[20px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-extrabold leading-none text-white ring-2 ring-white"
+                            className="absolute -right-2.5 -top-2 grid h-4 min-w-[16px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-paper"
                             initial={{ scale: 0.4, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.4, opacity: 0 }}
@@ -91,7 +100,7 @@ export function Sidebar({ active, onChange }: SidebarProps) {
                       </AnimatePresence>
                     )}
                   </span>
-                  {label}
+                  <span className="relative">{label}</span>
                 </motion.button>
               </li>
             )

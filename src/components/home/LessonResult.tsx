@@ -1,6 +1,6 @@
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
-import { Check, Clock, Sparkles, X } from 'lucide-react'
+import { Check, Clock, Target, X, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { getTabIconRect } from '../../lib/events'
@@ -15,6 +15,9 @@ export interface LessonResultData {
   subtopicTitle: string
   minutes: number
   xp: number
+  /** Доля заданий без ошибок, % */
+  accuracy: number
+  gems: number
 }
 
 interface LessonResultProps {
@@ -124,7 +127,7 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
           tabIndex={-1}
           onKeyDown={onKeyDown}
           style={{ rotate: 0, willChange: 'transform, opacity' }}
-          className="relative w-[min(360px,calc(100vw-40px))] rounded-3xl bg-white p-6 text-center shadow-float outline-none"
+          className="relative w-[min(400px,calc(100vw-40px))] rounded-xl border border-line bg-white p-6 text-center outline-hidden"
         >
           <motion.button
             type="button"
@@ -132,9 +135,9 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
             aria-label={L('Закрыть', 'Закрити')}
             whileTap={{ scale: 0.9 }}
             transition={spring.snappy}
-            className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-2xl bg-cloud-mist text-ink-muted hover:text-cloud-deep"
+            className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-lg bg-cloud-mist text-ink-muted hover:text-cloud-deep"
           >
-            <X className="h-5 w-5" strokeWidth={2.5} />
+            <X className="h-5 w-5" strokeWidth={1.75} />
           </motion.button>
 
           <div className="relative mx-auto mb-5 mt-2 grid h-20 w-20 place-items-center">
@@ -154,27 +157,36 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
             </motion.span>
           </div>
 
-          <h2 id="result-title" className="text-2xl font-extrabold tracking-tight text-ink">
-            {L('Подтема пройдена!', 'Підтему пройдено!')}
+          <h2 id="result-title" className="text-2xl font-semibold tracking-tight text-ink">
+            {L('Занятие пройдено', 'Заняття пройдено')}
           </h2>
-          <p className="mx-auto mt-1 max-w-[26ch] truncate text-[15px] font-bold text-cloud-deep">{result.subtopicTitle}</p>
+          <p className="mx-auto mt-1 max-w-[26ch] truncate text-[15px] font-medium text-cloud-deep">{result.subtopicTitle}</p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
+          <div className="mt-6 grid grid-cols-3 gap-2.5">
             <Stat
-              icon={<Clock className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />}
-              value={L(`${result.minutes} мин`, `${result.minutes} хв`)}
-              label={L('время', 'час')}
+              tone="amber"
+              icon={<Zap className="h-5 w-5" strokeWidth={1.75} fill="currentColor" />}
+              value={`${result.xp}`}
+              label={L('Всего XP', 'Усього XP')}
               delay={0.25}
             />
             <Stat
-              icon={<Sparkles className="h-5 w-5 text-cloud-accent" strokeWidth={2.4} />}
-              value={`+${result.xp} XP`}
-              label={L('опыт', 'досвід')}
+              tone="emerald"
+              icon={<Target className="h-5 w-5" strokeWidth={1.75} />}
+              value={`${result.accuracy}%`}
+              label={result.accuracy === 100 ? L('Идеально', 'Ідеально') : L('Точность', 'Точність')}
               delay={0.33}
+            />
+            <Stat
+              tone="sky"
+              icon={<Clock className="h-5 w-5" strokeWidth={1.75} />}
+              value={L(`${result.minutes} мин`, `${result.minutes} хв`)}
+              label={L('Время', 'Час')}
+              delay={0.41}
             />
           </div>
 
-          <Button className="mt-6 w-full" onClick={() => void flyHome()}>
+          <Button className="mt-5 w-full" onClick={() => void flyHome()}>
             {L('Продолжить', 'Продовжити')}
           </Button>
         </motion.div>
@@ -183,17 +195,38 @@ function ResultCard({ result, onLanded }: { result: LessonResultData; onLanded: 
   )
 }
 
-function Stat({ icon, value, label, delay }: { icon: ReactNode; value: string; label: string; delay: number }) {
+const STAT_TONES = {
+  amber: 'border-amber-400 bg-amber-400 text-amber-600',
+  emerald: 'border-emerald-400 bg-emerald-400 text-emerald-500',
+  sky: 'border-sky-400 bg-sky-400 text-sky-500',
+}
+
+/** Плитка итога: цветная рамка с подписью сверху и белым окошком со значением. */
+function Stat({
+  tone,
+  icon,
+  value,
+  label,
+  delay,
+}: {
+  tone: keyof typeof STAT_TONES
+  icon: ReactNode
+  value: string
+  label: string
+  delay: number
+}) {
   return (
     <motion.div
-      className="flex flex-col items-center gap-1 rounded-2xl bg-cloud-mist px-3 py-4"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...spring.soft, delay }}
+      className={`rounded-lg border ${STAT_TONES[tone]}`}
+      initial={{ opacity: 0, y: 10, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ ...spring.bouncy, delay }}
     >
-      {icon}
-      <span className="whitespace-nowrap text-xl font-extrabold tabular-nums text-ink">{value}</span>
-      <span className="text-[13px] font-semibold text-ink-faint">{label}</span>
+      <span className="block truncate px-1 py-1 text-[11px] font-semibold text-white">{label}</span>
+      <span className="flex items-center justify-center gap-1 rounded-[13px] bg-white px-1 py-3.5 text-[17px] font-semibold tabular-nums">
+        {icon}
+        <span className="whitespace-nowrap">{value}</span>
+      </span>
     </motion.div>
   )
 }

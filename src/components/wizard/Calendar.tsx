@@ -42,29 +42,29 @@ export function Calendar({ value, minDate, monthsAhead = 12, onChange, viewMonth
   }
 
   return (
-    <div className="rounded-3xl border-2 border-cloud-soft bg-white p-3 sm:p-4">
+    <div className="rounded-xl border border-line bg-white p-3 sm:p-4">
       <div className="mb-2 flex items-center justify-between">
         <NavButton label={L('Предыдущий месяц', 'Попередній місяць')} disabled={!canPrev} onClick={() => shift(-1)}>
-          <ChevronLeft className="h-5 w-5" strokeWidth={2.6} />
+          <ChevronLeft className="h-5 w-5" strokeWidth={1.75} />
         </NavButton>
         <motion.p
           key={monthIndex(viewMonth)}
           initial={{ opacity: 0, x: dir * 12 }}
           animate={{ opacity: 1, x: 0 }}
           transition={spring.snappy}
-          className="text-base font-extrabold text-ink"
+          className="text-base font-semibold text-ink"
           aria-live="polite"
         >
           {monthNames()[viewMonth.getMonth()]} {viewMonth.getFullYear()}
         </motion.p>
         <NavButton label={L('Следующий месяц', 'Наступний місяць')} disabled={!canNext} onClick={() => shift(1)}>
-          <ChevronRight className="h-5 w-5" strokeWidth={2.6} />
+          <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
         </NavButton>
       </div>
 
       <div className="grid grid-cols-7 text-center" aria-hidden>
         {weekdaysShort().map((d, i) => (
-          <span key={d} className={`py-1.5 text-[12px] font-bold ${i > 4 ? 'text-cloud-accent' : 'text-ink-faint'}`}>
+          <span key={d} className={`py-1.5 text-[12px] font-medium ${i > 4 ? 'text-cloud-accent' : 'text-ink-faint'}`}>
             {d}
           </span>
         ))}
@@ -91,12 +91,12 @@ export function Calendar({ value, minDate, monthsAhead = 12, onChange, viewMonth
               onClick={() => onChange(key)}
               aria-pressed={selected}
               aria-label={formatLong(key)}
-              className="relative mx-auto grid h-11 w-11 place-items-center rounded-2xl text-[15px] font-bold disabled:cursor-default"
+              className="relative mx-auto grid h-11 w-11 place-items-center rounded-lg text-[15px] font-medium disabled:cursor-default"
             >
               {selected && (
                 <motion.span
                   layoutId="calendar-selected"
-                  className="absolute inset-0.5 rounded-2xl bg-cloud-accent shadow-button"
+                  className="absolute inset-0.5 rounded-lg bg-cloud-accent shadow-button"
                   transition={spring.bouncy}
                 />
               )}
@@ -135,7 +135,7 @@ function NavButton({
       onClick={onClick}
       whileTap={disabled ? undefined : { scale: 0.9 }}
       transition={spring.snappy}
-      className="grid h-11 w-11 place-items-center rounded-2xl bg-cloud-mist text-cloud-deep transition-opacity disabled:opacity-30"
+      className="grid h-11 w-11 place-items-center rounded-lg bg-cloud-mist text-cloud-deep transition-opacity disabled:opacity-30"
     >
       {children}
     </motion.button>

@@ -8,9 +8,9 @@ interface ScreenTitleProps {
 
 export function ScreenTitle({ eyebrow, title }: ScreenTitleProps) {
   return (
-    <motion.div variants={rise} className="mb-6">
-      {eyebrow && <p className="mb-1 text-[15px] font-bold text-cloud-accent">{eyebrow}</p>}
-      <h1 className="text-[32px] font-extrabold leading-[1.1] tracking-tight text-ink [text-wrap:balance]">{title}</h1>
+    <motion.div variants={rise} className="mb-6 border-b border-line pb-5">
+      {eyebrow && <p className="mb-1.5 text-[13px] font-medium text-ink-muted">{eyebrow}</p>}
+      <h1 className="text-[32px] font-semibold leading-[1.1] tracking-tight text-ink [text-wrap:balance]">{title}</h1>
     </motion.div>
   )
 }

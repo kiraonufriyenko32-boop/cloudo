@@ -4,7 +4,7 @@ import { Compass, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
-import { CoinPath } from '../components/home/CoinPath'
+import { PlanList } from '../components/home/PlanList'
 import { LessonResult, type LessonResultData } from '../components/home/LessonResult'
 import { HomeRail } from '../components/home/HomeRail'
 import { PathHeader } from '../components/home/PathHeader'
@@ -17,6 +17,7 @@ import { describeAiError } from '../lib/ai'
 import { showToast } from '../lib/toast'
 import { rise, spring } from '../lib/motion'
 import { playClick } from '../lib/sound'
+import { LESSON_GEMS, PERFECT_BONUS_GEMS } from '../lib/game'
 import { actions, selectActiveCourse, selectActiveCourseId, selectCourses, useAppState } from '../lib/store'
 
 interface HomeScreenProps {
@@ -74,7 +75,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
       const open = () => setLesson({ courseId: course.id, index, startedAt: Date.now() })
       // Урок ещё дописывается Gemini — ждём его (или запускаем) вместо демо-шаблона.
       if (course.generatedBy && !course.subtopics[index].content) {
-        setPreparing({ title: course.subtopics[index].title, engine: course.generatedBy === 'gemini' ? 'Gemini' : 'Claude' })
+        setPreparing({ title: course.subtopics[index].title, engine: L('ИИ', 'ШІ') })
         ensureSubtopic(course.id, index)
           .catch((e: unknown) => {
             showToast({
@@ -102,15 +103,16 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
 
   // 1. Все карточки «Знаю!» → статистика + карточка итогов
   const completeLesson = useCallback(
-    (knownKeys: string[]) => {
+    (knownKeys: string[], accuracy: number) => {
       if (!lesson || !lessonCourse) return
       const isCurrent = lesson.index === lessonCourse.progress
       const minutes = Math.max(1, Math.round((Date.now() - lesson.startedAt) / 60_000))
       const xp = isCurrent ? XP_NEW : XP_REPEAT
-      actions.recordLesson({ minutes, xp, learnedKeys: knownKeys })
+      const gems = LESSON_GEMS + (accuracy === 100 ? PERFECT_BONUS_GEMS : 0)
+      actions.recordLesson({ minutes, xp, gems, learnedKeys: knownKeys })
       finishing.current = isCurrent ? { courseId: lesson.courseId, index: lesson.index } : null
       setLesson(null)
-      setResult({ subtopicTitle: lessonCourse.subtopics[lesson.index].title, minutes, xp })
+      setResult({ subtopicTitle: lessonCourse.subtopics[lesson.index].title, minutes, xp, accuracy, gems })
     },
     [lesson, lessonCourse],
   )
@@ -139,8 +141,6 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
     )
   }, [])
 
-  const pressingIndex = pressing && course && pressing.courseId === course.id ? pressing.index : null
-
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8 xl:gap-10">
       <div className="min-w-0">
@@ -160,9 +160,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
                 transition={spring.soft}
               >
                 <PathHeader course={course} />
-                <div className="mx-auto max-w-md">
-                  <CoinPath course={course} pressingIndex={pressingIndex} onOpen={openCoin} />
-                </div>
+                <PlanList course={course} onOpen={openCoin} />
               </motion.div>
             </AnimatePresence>
           ) : (
@@ -176,7 +174,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
                 )}
                 action={
                   <Button onClick={onNewCourse} className="px-6">
-                    <Plus className="h-5 w-5" strokeWidth={3} />
+                    <Plus className="h-5 w-5" strokeWidth={2} />
                     {L('Новый курс', 'Новий курс')}
                   </Button>
                 }
@@ -205,6 +203,8 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
         )}
       </AnimatePresence>
       <LessonResult result={result} onLanded={onLanded} />
+      <AnimatePresence>
+      </AnimatePresence>
     </div>
   )
 }
@@ -215,14 +215,14 @@ function PreparingLesson({ title, engine }: { title: string; engine: string }) {
     <motion.div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/95 px-6 text-center backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/95 px-6 text-center backdrop-blur-xs"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
       <Mascot mood="think" size={120} />
-      <h2 className="mt-5 text-[24px] font-extrabold tracking-tight text-ink">{L('Готовим урок…', 'Готуємо урок…')}</h2>
-      <p className="mt-1 text-[16px] font-bold text-cloud-deep">{title}</p>
+      <h2 className="mt-5 text-[24px] font-semibold tracking-tight text-ink">{L('Готовим урок…', 'Готуємо урок…')}</h2>
+      <p className="mt-1 text-[16px] font-medium text-cloud-deep">{title}</p>
       <p className="mt-3 max-w-[34ch] text-[14px] text-ink-muted">
         {L(
           `${engine} дописывает объяснения и задания — обычно это 10–30 секунд.`,

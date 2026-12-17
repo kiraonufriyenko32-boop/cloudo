@@ -10,7 +10,7 @@ import { spring } from '../../lib/motion'
 
 const stagesBase = () => [
   L('Анализируем тему и цель…', 'Аналізуємо тему і мету…'),
-  L('Разбиваем материал на лёгкие подтемы…', 'Розбиваємо матеріал на легкі підтеми…'),
+  L('Раскладываем тему по дням до проверки…', 'Розкладаємо тему по днях до перевірки…'),
   L('Готовим интерактивную доску и карточки…', 'Готуємо інтерактивну дошку і картки…'),
 ]
 const STAGE_COUNT = 3
@@ -98,13 +98,13 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
     return (
       <div role="alert" className="flex h-full flex-col items-center justify-center px-6 pb-10 text-center">
         <Mascot mood="sad" size={110} />
-        <h2 className="mt-5 text-[24px] font-extrabold leading-tight tracking-tight text-ink">
-          {L('Claude не смог собрать курс', 'Claude не зміг зібрати курс')}
+        <h2 className="mt-5 text-[24px] font-semibold leading-tight tracking-tight text-ink">
+          {L('Не удалось собрать курс', 'Не вдалося зібрати курс')}
         </h2>
         <p className="mt-2 max-w-[36ch] text-[15px] font-semibold text-rose-600">{error}</p>
         <div className="mt-7 flex w-full max-w-sm flex-col gap-3">
           <Button onClick={onRetry}>
-            <RotateCcw className="h-5 w-5" strokeWidth={2.6} />
+            <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
             {L('Попробовать ещё раз', 'Спробувати ще раз')}
           </Button>
           <Button variant="soft" onClick={onDemo}>
@@ -124,23 +124,23 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.span
-          className="relative grid h-16 w-16 place-items-center rounded-3xl bg-white shadow-soft"
+          className="relative grid h-16 w-16 place-items-center rounded-xl bg-white shadow-soft"
           animate={{ y: [0, -6, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <Cloud className="h-8 w-8 text-cloud-accent" strokeWidth={2.4} fill="currentColor" />
+          <Cloud className="h-8 w-8 text-cloud-accent" strokeWidth={1.75} fill="currentColor" />
         </motion.span>
       </div>
 
-      <h2 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+      <h2 className="text-[26px] font-semibold leading-tight tracking-tight text-ink">
         {L('Собираем маршрут', 'Збираємо маршрут')}
       </h2>
       {usesAI && (
         <p className="mt-2 max-w-[34ch] text-[15px] font-semibold text-ink-muted">
-          {L('Claude детально разбирает материал и рисует схемы…', 'Claude детально розбирає матеріал і малює схеми…')}
+          {L('Разбираю материал и рисую схемы…', 'Розбираю матеріал і малюю схеми…')}
         </p>
       )}
-      <p className="mt-1 max-w-[32ch] truncate text-[15px] font-bold text-cloud-deep">{title}</p>
+      <p className="mt-1 max-w-[32ch] truncate text-[15px] font-medium text-cloud-deep">{title}</p>
 
       <ul className="mt-8 w-full max-w-sm space-y-3 text-left" aria-live="polite">
         {STAGES.map((label, i) => {
@@ -152,13 +152,13 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: isDone || isCurrent ? 1 : 0.45, y: 0 }}
               transition={{ ...spring.soft, delay: i * 0.08 }}
-              className="flex items-center gap-3 rounded-2xl bg-cloud-mist px-4 py-3.5"
+              className="flex items-center gap-3 rounded-lg bg-cloud-mist px-4 py-3.5"
             >
               <span className="relative grid h-7 w-7 shrink-0 place-items-center">
-                <span className="absolute inset-0 rounded-full border-2 border-cloud-soft" />
+                <span className="absolute inset-0 rounded-full border border-line" />
                 {isCurrent && (
                   <motion.span
-                    className="absolute inset-0 rounded-full border-2 border-transparent border-t-cloud-accent"
+                    className="absolute inset-0 rounded-full border border-transparent border-t-cloud-accent"
                     animate={{ rotate: 360 }}
                     transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
                   />
@@ -172,7 +172,7 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
                   <Check className="h-4 w-4 text-white" strokeWidth={3.5} />
                 </motion.span>
               </span>
-              <span className={`text-[15px] font-bold ${isDone ? 'text-ink' : 'text-ink-muted'}`}>{label}</span>
+              <span className={`text-[15px] font-medium ${isDone ? 'text-ink' : 'text-ink-muted'}`}>{label}</span>
             </motion.li>
           )
         })}
@@ -187,15 +187,15 @@ export function Generating({ title, task, usesAI, readsMaterials = false, stage,
               exit={{ opacity: 0 }}
               className="mx-auto flex max-w-sm items-start justify-center gap-2 text-[14px] font-semibold text-ink-muted"
             >
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={2.4} />
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cloud-accent" strokeWidth={1.75} />
               {readsMaterials && stage !== 'course'
                 ? L(
-                    'Claude читает фото и сканы — с большими файлами это может занять пару минут.',
-                    'Claude читає фото й скани — з великими файлами це може зайняти кілька хвилин.',
+                    'Читаю фото — это может занять около минуты.',
+                    'Читаю фото — це може зайняти близько хвилини.',
                   )
                 : L(
-                    'Claude пишет план и первые уроки со схемами — обычно 1–2 минуты. Остальные допишутся, пока ты учишься.',
-                    'Claude пише план і перші уроки зі схемами — зазвичай 1–2 хвилини. Решта допишеться, поки ти вчишся.',
+                    'Пишу план и первые уроки со схемами — обычно около минуты. Остальные допишутся, пока ты учишься.',
+                    'Пишу план і перші уроки зі схемами — зазвичай близько хвилини. Решта допишеться, поки ти вчишся.',
                   )}
             </motion.p>
           )}

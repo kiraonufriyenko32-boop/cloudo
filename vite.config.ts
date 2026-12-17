@@ -1,11 +1,11 @@
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   base: './',
-  // Lovable запускає dev-сервер на порту 8080 і відкриває превʼю ззовні.
-  server: { host: '::', port: 8080 },
   build: {
     rollupOptions: {
       output: {

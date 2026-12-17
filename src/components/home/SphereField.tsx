@@ -1,7 +1,7 @@
 import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
 import { Plus } from 'lucide-react'
-import { memo, type CSSProperties } from 'react'
+import { memo } from 'react'
 import { splitTitle, type Course } from '../../lib/courses'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
@@ -19,12 +19,12 @@ interface SphereFieldProps {
  */
 export function SphereField({ courses, activeId, onSelect, onNew }: SphereFieldProps) {
   return (
-    <aside aria-labelledby="spheres-title" className="rounded-3xl md:bg-cloud-mist/70 md:px-5 md:pt-4">
+    <aside aria-labelledby="spheres-title" className="rounded-lg md:border md:border-line md:bg-white md:px-5 md:pt-4">
       <div className="mb-1 flex items-baseline justify-between">
-        <h2 id="spheres-title" className="text-lg font-extrabold text-ink">
+        <h2 id="spheres-title" className="text-lg font-semibold text-ink">
           {L('Мои курсы', 'Мої курси')}
         </h2>
-        <span className="text-[13px] font-bold text-ink-faint">{courses.length}</span>
+        <span className="text-[13px] font-medium text-ink-faint">{courses.length}</span>
       </div>
 
       <ul className="no-scrollbar -mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-3 pt-4 md:mx-0 md:px-0">
@@ -48,16 +48,12 @@ interface SphereProps {
   onSelect: (id: string) => void
 }
 
-const ACTIVE_BG = 'radial-gradient(circle at 32% 26%, #F0F9FF 0%, #7DD3FC 24%, #38BDF8 58%, #0284C7 100%)'
-const IDLE_BG = 'radial-gradient(circle at 32% 26%, #FFFFFF 0%, #E0F2FE 38%, #BAE6FD 76%, #7DD3FC 100%)'
+const ACTIVE_BG = '#3E8EC9'
+const IDLE_BG = '#E1EEF8'
 
-const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereProps) {
+const Sphere = memo(function Sphere({ course, active, onSelect }: SphereProps) {
   const { subject, topic } = splitTitle(course.title)
   const total = course.subtopics.length
-  const floatStyle = {
-    '--float-dur': `${4.2 + (index % 3) * 0.7}s`,
-    '--float-delay': `${-index * 1.1}s`,
-  } as CSSProperties
 
   return (
     <motion.button
@@ -74,13 +70,13 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
-      className="group flex w-[96px] flex-col items-center gap-2 rounded-3xl p-1"
+      className="group flex w-[96px] flex-col items-center gap-4 rounded-xl p-1"
     >
-      <span className="anim-float relative block" style={floatStyle}>
+      <span className="relative block">
         {active && (
           <motion.span
             layoutId="sphere-ring"
-            className="absolute -inset-1.5 rounded-full border-[3px] border-cloud-accent/40"
+            className="hidden"
             transition={spring.bouncy}
           />
         )}
@@ -89,18 +85,16 @@ const Sphere = memo(function Sphere({ course, index, active, onSelect }: SphereP
           style={{
             background: active ? ACTIVE_BG : IDLE_BG,
             boxShadow: active
-              ? '0 16px 30px -10px rgba(56,189,248,0.75), inset 0 -6px 12px rgba(2,132,199,0.35)'
-              : '0 12px 24px -14px rgba(2,132,199,0.45), inset 0 -5px 10px rgba(56,189,248,0.25)',
+              ? '0 0 0 4px #E1EEF8' : '0 0 0 1px #E9E8E4',
           }}
         >
-          <span className="absolute left-[22%] top-[14%] h-[22%] w-[32%] -rotate-[24deg] rounded-full bg-white/70" aria-hidden />
-          <span className={`relative text-[13px] font-extrabold tabular-nums ${active ? 'text-white' : 'text-cloud-deep/80'}`}>
+                    <span className={`relative text-[13px] font-semibold tabular-nums ${active ? 'text-white' : 'text-cloud-deep/80'}`}>
             {course.progress}/{total}
           </span>
         </span>
       </span>
       <span className="w-full text-center leading-tight">
-        <span className={`block truncate text-[13px] font-extrabold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{subject}</span>
+        <span className={`block truncate text-[13px] font-semibold ${active ? 'text-cloud-deep' : 'text-ink'}`}>{subject}</span>
         {topic && <span className="block truncate text-[12px] font-semibold text-ink-muted">{topic}</span>}
       </span>
     </motion.button>
@@ -114,13 +108,13 @@ function NewSphere({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       whileTap={{ scale: 0.94 }}
       transition={spring.bouncy}
-      className="flex w-[76px] flex-col items-center gap-2 rounded-3xl p-1"
+      className="flex w-[76px] flex-col items-center gap-4 rounded-xl p-1"
       aria-label={L('Новый курс', 'Новий курс')}
     >
-      <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-cloud-accent/50 bg-white text-cloud-accent">
-        <Plus className="h-6 w-6" strokeWidth={3} />
+      <span className="grid h-16 w-16 place-items-center rounded-full border border-dashed border-slate-300 bg-white text-cloud-accent">
+        <Plus className="h-6 w-6" strokeWidth={2} />
       </span>
-      <span className="text-[13px] font-extrabold text-cloud-deep">{L('Новый', 'Новий')}</span>
+      <span className="text-[13px] font-semibold text-cloud-deep">{L('Новый', 'Новий')}</span>
     </motion.button>
   )
 }

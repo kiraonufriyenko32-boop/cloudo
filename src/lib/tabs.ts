@@ -1,7 +1,7 @@
 import { L } from './i18n'
-import { House, RotateCcw, Settings, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarClock, House, NotebookPen, RotateCcw, Settings, UserRound, type LucideIcon } from 'lucide-react'
 
-export type TabId = 'home' | 'mistakes' | 'profile' | 'settings'
+export type TabId = 'home' | 'review' | 'notes' | 'mistakes' | 'profile' | 'settings'
 
 export interface TabConfig {
   id: TabId
@@ -14,9 +14,23 @@ export const TABS: TabConfig[] = [
   {
     id: 'home',
     get label() {
-      return L('Главная', 'Головна')
+      return L('Обучение', 'Навчання')
     },
     icon: House,
+  },
+  {
+    id: 'review',
+    get label() {
+      return L('Повторение', 'Повторення')
+    },
+    icon: CalendarClock,
+  },
+  {
+    id: 'notes',
+    get label() {
+      return L('Заметки', 'Нотатки')
+    },
+    icon: NotebookPen,
   },
   {
     id: 'mistakes',
