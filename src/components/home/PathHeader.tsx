@@ -1,10 +1,9 @@
 import { L } from '../../lib/i18n'
 import { motion } from 'framer-motion'
-import { CalendarDays, FileText, Loader2, NotebookText, Target, Trash2 } from 'lucide-react'
+import { Loader2, NotebookText, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { pendingCount } from '../../lib/aiQueue'
-import { checkTypeLabel, splitTitle, type Course } from '../../lib/courses'
-import { daysFromToday, formatLong, formatRelative } from '../../lib/dates'
+import { splitTitle, type Course } from '../../lib/courses'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
 import { DeleteCourseSheet } from '../CourseSheets'
@@ -15,8 +14,6 @@ export function PathHeader({ course }: { course: Course }) {
   const total = course.subtopics.length
   const pending = pendingCount(course)
   const engineName = L('ИИ', 'ШІ')
-  const days = daysFromToday(course.examDate)
-  const soon = days <= 2
   const [cheatOpen, setCheatOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -25,8 +22,8 @@ export function PathHeader({ course }: { course: Course }) {
       {/* Заголовок как у страницы-документа: подпись, крупное название, тихие действия справа */}
       <div className="flex items-end justify-between gap-3 border-b border-line pb-5">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ink-muted">{topic ? subject : checkTypeLabel(course.checkType)}</p>
-          <h1 className="mt-1 text-[28px] font-semibold leading-[1.15] tracking-tight text-ink [text-wrap:balance] md:text-[34px]">
+          {topic && <p className="mb-1 text-[13px] font-medium text-ink-muted">{subject}</p>}
+          <h1 className="text-[28px] font-semibold leading-[1.15] tracking-tight text-ink [text-wrap:balance] md:text-[34px]">
             {topic ?? subject}
           </h1>
         </div>
@@ -60,40 +57,15 @@ export function PathHeader({ course }: { course: Course }) {
       </div>
       <DeleteCourseSheet course={deleteOpen ? course : null} onClose={() => setDeleteOpen(false)} />
 
-      <div className="mt-4 flex flex-wrap gap-2 text-[13px] font-medium">
-        <span
-          className={`inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded px-2 ${
-            soon ? 'bg-rose-50 text-rose-600' : 'bg-cloud-soft text-cloud-deep'
-          }`}
-        >
-          <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
-          {formatLong(course.examDate)} · {formatRelative(course.examDate)}
-        </span>
-        <span className="inline-flex min-h-[26px] items-center whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
-          {checkTypeLabel(course.checkType)}
-        </span>
-        <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
-          <Target className="h-3.5 w-3.5" strokeWidth={1.75} />
-          {L('Цель', 'Мета')} {course.targetGrade}
-        </span>
-        {course.fromNotes && (
-          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
-            <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
-            {course.materials?.length
-              ? L(`По твоим материалам · ${course.materials.length}`, `За твоїми матеріалами · ${course.materials.length}`)
-              : L('По твоему конспекту', 'За твоїм конспектом')}
-          </span>
-        )}
-        {pending > 0 && (
-          <span className="inline-flex min-h-[26px] items-center gap-1.5 whitespace-nowrap rounded bg-slate-100 px-2 text-ink-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
-            {L(
-              `${engineName} дописывает уроки · ${total - pending} из ${total}`,
-              `${engineName} дописує уроки · ${total - pending} з ${total}`,
-            )}
-          </span>
-        )}
-      </div>
+      {pending > 0 && (
+        <p className="mt-4 flex items-center gap-1.5 text-[13px] font-medium text-ink-muted">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+          {L(
+            `${engineName} дописывает уроки · ${total - pending} из ${total}`,
+            `${engineName} дописує уроки · ${total - pending} з ${total}`,
+          )}
+        </p>
+      )}
 
       <div className="mt-5 flex items-center gap-3">
         <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">

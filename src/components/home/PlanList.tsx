@@ -1,6 +1,6 @@
 import { CalendarDays, Check, ChevronRight } from 'lucide-react'
 import { nextIndex, type Course } from '../../lib/courses'
-import { daysFromToday, formatShort, fromKey } from '../../lib/dates'
+import { daysFromToday, formatRelative, formatShort } from '../../lib/dates'
 import { L } from '../../lib/i18n'
 
 interface PlanListProps {
@@ -8,26 +8,21 @@ interface PlanListProps {
   onOpen: (index: number) => void
 }
 
-/** «чт» — короткий день недели. */
-function weekday(day: string): string {
-  return new Intl.DateTimeFormat(L('ru-RU', 'uk-UA'), { weekday: 'short' }).format(fromKey(day)).replace('.', '')
-}
-
-/** «Сегодня · чт, 17 декабря» / «Завтра · пт, 18 декабря» / «сб, 19 декабря» — день занятия целиком. */
+/** «Сегодня · 17 декабря» / «Завтра · 18 декабря» / «19 декабря» — день занятия. */
 function dayLabel(day: string | undefined, index: number): string {
   if (!day) return L(`Занятие ${index + 1}`, `Заняття ${index + 1}`)
   const n = daysFromToday(day)
-  const date = `${weekday(day)}, ${formatShort(day)}`
+  const date = formatShort(day)
   if (n === 0) return L(`Сегодня · ${date}`, `Сьогодні · ${date}`)
   if (n === 1) return L(`Завтра · ${date}`, `Завтра · ${date}`)
-  return date.charAt(0).toUpperCase() + date.slice(1)
+  return date
 }
 
-/** «17 — 23 декабря» — весь период подготовки. */
+/** «17 — 23 декабря» — весь период подготовки (одно занятие — его день). */
 function spanLabel(course: Course): string | null {
   const days = course.subtopics.map((s) => s.day).filter((d): d is string => Boolean(d))
-  if (days.length < 2) return null
-  return `${formatShort(days[0])} — ${formatShort(days[days.length - 1])}`
+  if (days.length === 0) return null
+  return days.length === 1 ? formatShort(days[0]) : `${formatShort(days[0])} — ${formatShort(days[days.length - 1])}`
 }
 
 /**
@@ -56,8 +51,8 @@ export function PlanList({ course, onOpen }: PlanListProps) {
         <p className="mb-3 flex items-start gap-1.5 text-[13px] text-ink-muted">
           <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
           {L(
-            `Расписание: ${span}. Хочешь быстрее — проходи следующие занятия раньше.`,
-            `Розклад: ${span}. Хочеш швидше — проходь наступні заняття раніше.`,
+            `Расписание: ${span}, проверка ${formatShort(course.examDate)} (${formatRelative(course.examDate)}).${single ? '' : ' Хочешь быстрее — проходи следующие занятия раньше.'}`,
+            `Розклад: ${span}, перевірка ${formatShort(course.examDate)} (${formatRelative(course.examDate)}).${single ? '' : ' Хочеш швидше — проходь наступні заняття раніше.'}`,
           )}
         </p>
       )}
