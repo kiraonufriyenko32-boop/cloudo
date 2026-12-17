@@ -5,10 +5,10 @@ import type { CourseRequest, OutlineItem } from './prompts'
 import { actions, getAppState } from './store'
 
 /**
- * Фоновое дописывание уроков Gemini. Курс создаётся сразу после плана и первых уроков,
+ * Фоновое дописывание уроков Claude. Курс создаётся сразу после плана и первых уроков,
  * а остальные подтемы догружаются здесь — по две параллельно, пока ученик уже учится.
  * Если вкладку закрыли, недописанные уроки догрузятся при следующем открытии сайта
- * или сразу при нажатии на монетку.
+ * или сразу при открытии занятия.
  */
 
 const inflight = new Map<string, Promise<SubtopicContent>>()
@@ -48,7 +48,7 @@ export function ensureSubtopic(courseId: string, index: number): Promise<Subtopi
       return generateSubtopic(engine, requestOf(course, course.aiPlan?.notes), planOf(course), index)
     })
     .then((content) => {
-      // Курс могли удалить, пока Gemini думал.
+      // Курс могли удалить, пока Claude думал.
       if (getAppState().courses.some((c) => c.id === courseId)) actions.setSubtopicContent(courseId, subtopic.id, content)
       return content
     })
@@ -60,7 +60,7 @@ export function ensureSubtopic(courseId: string, index: number): Promise<Subtopi
 /** Сколько уроков курса ещё не готово. */
 export const pendingCount = (course: Course) => (course.generatedBy ? course.subtopics.filter((st) => !st.content).length : 0)
 
-/** Дописать все недостающие уроки во всех курсах Gemini (по порядку тропинки). */
+/** Дописать все недостающие уроки во всех курсах Claude (по порядку плана). */
 let again = false
 
 export function resumePending(): Promise<void> {
@@ -98,7 +98,7 @@ async function runPending(): Promise<void> {
       try {
         await ensureSubtopic(job.courseId, job.index)
       } catch (e) {
-        // Лимит, отказ или нет доступа — не долбим модель дальше; урок догрузится при нажатии на монетку.
+        // Лимит, отказ или нет доступа — не долбим модель дальше; урок догрузится при открытии занятия.
         if (isFatalAiError(e)) return
       }
     }

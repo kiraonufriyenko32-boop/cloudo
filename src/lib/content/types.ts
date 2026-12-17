@@ -28,7 +28,7 @@ export type ShapeKind = 'circle' | 'ellipse' | 'rect' | 'line' | 'arrow' | 'curv
 export type ShapeColor = 'sky' | 'deep' | 'ink' | 'muted' | 'coral' | 'mint' | 'amber'
 
 /**
- * Единый «плоский» формат SVG-примитива — одинаковый для демо-контента и ответа Gemini.
+ * Единый «плоский» формат SVG-примитива — одинаковый для демо-контента и ответа Claude.
  * Холст доски: viewBox 0 0 400 260.
  *  circle  — центр (x, y), радиус r
  *  ellipse — центр (x, y), полуоси w (по X) и h (по Y)

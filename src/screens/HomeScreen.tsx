@@ -73,7 +73,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
     (index: number) => {
       if (pressing || preparing || !course) return
       const open = () => setLesson({ courseId: course.id, index, startedAt: Date.now() })
-      // Урок ещё дописывается Gemini — ждём его (или запускаем) вместо демо-шаблона.
+      // Урок ещё дописывается Claude — ждём его (или запускаем) вместо демо-шаблона.
       if (course.generatedBy && !course.subtopics[index].content) {
         setPreparing({ title: course.subtopics[index].title, engine: L('ИИ', 'ШІ') })
         ensureSubtopic(course.id, index)
@@ -209,7 +209,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
   )
 }
 
-/** Экран ожидания, пока Gemini дописывает урок, на который нажали. */
+/** Экран ожидания, пока Claude дописывает урок, на который нажали. */
 function PreparingLesson({ title, engine }: { title: string; engine: string }) {
   return (
     <motion.div

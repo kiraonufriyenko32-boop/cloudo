@@ -183,7 +183,7 @@ function parseSettings(v: unknown): Settings {
     soundEnabled: typeof s.soundEnabled === 'boolean' ? s.soundEnabled : DEFAULT_SETTINGS.soundEnabled,
     tone: s.tone === 'gossip' || s.tone === 'tutor' ? s.tone : DEFAULT_SETTINGS.tone,
     voiceEnabled: typeof s.voiceEnabled === 'boolean' ? s.voiceEnabled : DEFAULT_SETTINGS.voiceEnabled,
-    // Ключ Claude API (sk-ant-…). Старые ключи Gemini (AQ., AIza…) больше не нужны — сбрасываем.
+    // Ключ Claude API (sk-ant-…). Старые ключи Claude (AQ., AIza…) больше не нужны — сбрасываем.
     apiKey: typeof s.apiKey === 'string' && s.apiKey.trim().startsWith('sk-ant-') ? s.apiKey.trim().slice(0, 300) : '',
     // У сохранений до появления выбора языка интерфейс был русским — так и оставляем.
     lang: s.lang === 'uk' || s.lang === 'ru' ? s.lang : 'ru',
@@ -345,7 +345,7 @@ function parseCourseV2(v: unknown): Course | null {
   if (subtopics.length === 0) return null
   const course = c as unknown as Course
   const materials = parseMaterials(c.materials)
-  // Курсы, собранные Gemini до появления поля generatedBy, узнаём по id карточек («ai…»).
+  // Курсы, собранные Claude до появления поля generatedBy, узнаём по id карточек («ai…»).
   const generatedBy =
     c.generatedBy === 'claude'
       ? ('claude' as const)
@@ -653,7 +653,7 @@ export const actions = {
 
   /**
    * Начать с нуля: удаляются курсы, монетки, ошибки, статистика и настройки.
-   * keepApiKey — оставить сохранённый ключ Gemini, чтобы не вставлять его заново.
+   * keepApiKey — оставить сохранённый ключ Claude, чтобы не вставлять его заново.
    */
   resetAll(keepApiKey: boolean) {
     const apiKey = keepApiKey ? state.settings.apiKey : ''

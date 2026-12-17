@@ -4,7 +4,7 @@ import { templateContent } from './template'
 import type { FullContent } from './types'
 
 /**
- * Контент подтемы со всеми 4 этапами урока: сгенерированный (Gemini / конспект),
+ * Контент подтемы со всеми 4 этапами урока: сгенерированный (Claude / конспект),
  * иначе — демо-шаблон. Недостающие этапы добираются из материала.
  */
 export function getSubtopicContent(course: Course, index: number): FullContent {

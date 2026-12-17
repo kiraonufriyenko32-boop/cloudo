@@ -5,7 +5,7 @@ import type { ClozeTask, FullContent, QuizQuestion, SubtopicContent } from './ty
 /**
  * Добор этапов урока из уже имеющегося материала подтемы.
  * Нужен для курсов, созданных до появления мини-теста и тренажёра,
- * и как страховка, если Gemini прислал неполный ответ.
+ * и как страховка, если Claude прислал неполный ответ.
  */
 export function ensureFull(content: SubtopicContent, prefix: string): FullContent {
   const sentences = content.steps.flatMap((s) => splitSentences(s.tutor)).filter((s) => s.length >= 30 && s.length <= 240)
