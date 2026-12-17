@@ -14,6 +14,14 @@ export interface Subtopic {
   day?: DateKey
   /** Контент, сгенерированный Claude. Нет — берётся демо-библиотека или шаблон. */
   content?: SubtopicContent
+  /** Занятие пройдено (можно и раньше своего дня, и не по порядку) */
+  done?: true
+}
+
+/** Следующее непройденное занятие по плану; все пройдены — длина списка. */
+export function nextIndex(course: Pick<Course, 'subtopics'>): number {
+  const i = course.subtopics.findIndex((s) => !s.done)
+  return i === -1 ? course.subtopics.length : i
 }
 
 export interface Course {

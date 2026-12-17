@@ -105,7 +105,7 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
   const completeLesson = useCallback(
     (knownKeys: string[], accuracy: number) => {
       if (!lesson || !lessonCourse) return
-      const isCurrent = lesson.index === lessonCourse.progress
+      const isCurrent = !lessonCourse.subtopics[lesson.index]?.done
       const minutes = Math.max(1, Math.round((Date.now() - lesson.startedAt) / 60_000))
       const xp = isCurrent ? XP_NEW : XP_REPEAT
       const gems = LESSON_GEMS + (accuracy === 100 ? PERFECT_BONUS_GEMS : 0)

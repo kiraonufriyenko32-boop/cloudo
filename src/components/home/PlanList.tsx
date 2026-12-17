@@ -1,6 +1,6 @@
-import { Check, ChevronRight, Lock } from 'lucide-react'
-import type { Course } from '../../lib/courses'
-import { daysFromToday, formatShort } from '../../lib/dates'
+import { CalendarDays, Check, ChevronRight } from 'lucide-react'
+import { nextIndex, type Course } from '../../lib/courses'
+import { daysFromToday, formatShort, fromKey } from '../../lib/dates'
 import { L } from '../../lib/i18n'
 
 interface PlanListProps {
@@ -8,61 +8,90 @@ interface PlanListProps {
   onOpen: (index: number) => void
 }
 
-/** «сегодня» / «завтра» / «19 декабря» — день занятия. */
+/** «чт» — короткий день недели. */
+function weekday(day: string): string {
+  return new Intl.DateTimeFormat(L('ru-RU', 'uk-UA'), { weekday: 'short' }).format(fromKey(day)).replace('.', '')
+}
+
+/** «Сегодня · чт, 17 декабря» / «Завтра · пт, 18 декабря» / «сб, 19 декабря» — день занятия целиком. */
 function dayLabel(day: string | undefined, index: number): string {
   if (!day) return L(`Занятие ${index + 1}`, `Заняття ${index + 1}`)
   const n = daysFromToday(day)
-  if (n === 0) return L('Сегодня', 'Сьогодні')
-  if (n === 1) return L('Завтра', 'Завтра')
-  return formatShort(day)
+  const date = `${weekday(day)}, ${formatShort(day)}`
+  if (n === 0) return L(`Сегодня · ${date}`, `Сьогодні · ${date}`)
+  if (n === 1) return L(`Завтра · ${date}`, `Завтра · ${date}`)
+  return date.charAt(0).toUpperCase() + date.slice(1)
 }
 
-/** План до проверки: занятия по дням обычным списком, как страница-документ. */
+/** «17 — 23 декабря» — весь период подготовки. */
+function spanLabel(course: Course): string | null {
+  const days = course.subtopics.map((s) => s.day).filter((d): d is string => Boolean(d))
+  if (days.length < 2) return null
+  return `${formatShort(days[0])} — ${formatShort(days[days.length - 1])}`
+}
+
+/**
+ * План до проверки: занятия по дням. Расписание видно целиком, а пройти можно любое
+ * занятие раньше его дня — сайт не держит ученика, если он хочет идти быстрее.
+ */
 export function PlanList({ course, onOpen }: PlanListProps) {
   const { subtopics, progress } = course
   const single = subtopics.length === 1
+  const next = nextIndex(course)
+  const span = spanLabel(course)
 
   return (
     <section aria-labelledby="plan-title">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="plan-title" className="text-[15px] font-semibold text-ink">
           {L('План до проверки', 'План до перевірки')}
         </h2>
         <p className="text-[13px] tabular-nums text-ink-faint">
           {single
             ? L('Всё за одно занятие', 'Усе за одне заняття')
-            : L(`${Math.min(progress, subtopics.length)} из ${subtopics.length} занятий`, `${Math.min(progress, subtopics.length)} з ${subtopics.length} занять`)}
+            : L(`${progress} из ${subtopics.length} занятий`, `${progress} з ${subtopics.length} занять`)}
         </p>
       </div>
+      {span && (
+        <p className="mb-3 flex items-start gap-1.5 text-[13px] text-ink-muted">
+          <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+          {L(
+            `Расписание: ${span}. Хочешь быстрее — проходи следующие занятия раньше.`,
+            `Розклад: ${span}. Хочеш швидше — проходь наступні заняття раніше.`,
+          )}
+        </p>
+      )}
       <ol className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
         {subtopics.map((s, i) => {
-          const done = i < progress
-          const active = i === progress
-          const late = active && s.day !== undefined && daysFromToday(s.day) < 0
+          const done = Boolean(s.done)
+          const current = i === next
+          const n = s.day === undefined ? 0 : daysFromToday(s.day)
+          const late = !done && n < 0
+          const ahead = !done && !current && n > 0
           const status = done
             ? L('Пройдено', 'Пройдено')
-            : active
-              ? late
-                ? L('Пропущено — пройди сегодня', 'Пропущено — пройди сьогодні')
-                : L('Начать', 'Почати')
-              : L('Позже', 'Пізніше')
+            : late
+              ? L('Пропущено — пройди сегодня', 'Пропущено — пройди сьогодні')
+              : current
+                ? L('Начать', 'Почати')
+                : ahead
+                  ? L('Пройти раньше', 'Пройти раніше')
+                  : L('Начать', 'Почати')
           return (
             <li key={s.id}>
               <button
                 type="button"
-                disabled={!done && !active}
                 onClick={() => onOpen(i)}
-                className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left transition-colors ${
-                  done || active ? 'hover:bg-paper' : 'cursor-default'
-                }`}
+                aria-label={`${dayLabel(s.day, i)}. ${s.title}. ${status}`}
+                className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-paper"
               >
                 <span
                   className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[12px] font-medium tabular-nums ${
                     done
                       ? 'border-line bg-paper text-ink-muted'
-                      : active
+                      : current
                         ? 'border-brand bg-brand text-white'
-                        : 'border-line text-ink-faint'
+                        : 'border-line text-ink-muted'
                   }`}
                   aria-hidden
                 >
@@ -72,22 +101,18 @@ export function PlanList({ course, onOpen }: PlanListProps) {
                   <span className={`block text-[12px] font-medium ${late ? 'text-rose-600' : 'text-ink-faint'}`}>
                     {dayLabel(s.day, i)}
                   </span>
-                  <span className={`block truncate text-[15px] font-medium ${done || active ? 'text-ink' : 'text-ink-muted'}`}>
+                  <span className={`block truncate text-[15px] font-medium ${done ? 'text-ink-muted' : 'text-ink'}`}>
                     {s.title}
                   </span>
                 </span>
                 <span
                   className={`flex shrink-0 items-center gap-1 text-[13px] font-medium ${
-                    active ? 'text-cloud-deep' : 'text-ink-faint'
+                    current || late ? 'text-cloud-deep' : 'text-ink-faint'
                   }`}
+                  aria-hidden
                 >
                   <span className="hidden sm:inline">{status}</span>
-                  <span className="sr-only sm:hidden">{status}</span>
-                  {done || active ? (
-                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-                  ) : (
-                    <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  )}
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                 </span>
               </button>
             </li>

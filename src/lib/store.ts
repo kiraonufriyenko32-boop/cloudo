@@ -313,6 +313,7 @@ function parseSubtopic(v: unknown): Subtopic | null {
   if (typeof s.id !== 'string' || typeof s.title !== 'string' || !s.title.trim()) return null
   const out: Subtopic = { id: s.id, title: s.title }
   if (typeof s.day === 'string' && DATE_RE.test(s.day)) out.day = s.day
+  if (s.done === true) out.done = true
   if (s.content) {
     const content = sanitizeContent(s.content, `ai:${s.id}`)
     if (content) out.content = content
@@ -341,8 +342,11 @@ function parseCourseV2(v: unknown): Course | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Raw
   if (!hasBaseFields(c) || !Array.isArray(c.subtopics) || typeof c.progress !== 'number') return null
-  const subtopics = c.subtopics.map(parseSubtopic).filter((s): s is Subtopic => s !== null)
-  if (subtopics.length === 0) return null
+  const parsed = c.subtopics.map(parseSubtopic).filter((s): s is Subtopic => s !== null)
+  if (parsed.length === 0) return null
+  // Старые курсы хранили только счётчик: первые progress занятий считаем пройденными.
+  const legacy = Math.max(0, Math.floor(c.progress))
+  const subtopics = parsed.some((s) => s.done) ? parsed : parsed.map((s, i) => (i < legacy ? { ...s, done: true as const } : s))
   const course = c as unknown as Course
   const materials = parseMaterials(c.materials)
   // Курсы, собранные Claude до появления поля generatedBy, узнаём по id карточек («ai…»).
@@ -359,7 +363,7 @@ function parseCourseV2(v: unknown): Course | null {
     chestClaimed: c.chestClaimed === true || undefined,
     aiPlan: parseAiPlan(c.aiPlan),
     subtopics,
-    progress: Math.max(0, Math.min(Math.floor(course.progress), subtopics.length)),
+    progress: subtopics.filter((s) => s.done).length,
   }
 }
 
@@ -527,13 +531,15 @@ export const actions = {
   setApiKey: (apiKey: string) => setSettings({ apiKey: apiKey.trim().slice(0, 300) }),
   setLang: (lang: Lang) => setSettings({ lang }),
 
-  /** Засчитать подтему. Продвигает маршрут, только если это текущая монетка (повтор пройденной не сдвигает). */
+  /** Засчитать занятие. Можно пройти раньше своего дня и не по порядку; повтор пройденного ничего не меняет. */
   completeSubtopic(courseId: string, index: number) {
     setState({
       ...state,
-      courses: state.courses.map((c) =>
-        c.id === courseId && index === c.progress && c.progress < c.subtopics.length ? { ...c, progress: c.progress + 1 } : c,
-      ),
+      courses: state.courses.map((c) => {
+        if (c.id !== courseId || !c.subtopics[index] || c.subtopics[index].done) return c
+        const subtopics = c.subtopics.map((s, i) => (i === index ? { ...s, done: true as const } : s))
+        return { ...c, subtopics, progress: subtopics.filter((s) => s.done).length }
+      }),
     })
   },
 

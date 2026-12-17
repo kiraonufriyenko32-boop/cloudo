@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { getSubtopicContent } from '../../lib/content'
 import { clip, firstSentence } from '../../lib/content/text'
-import type { Course } from '../../lib/courses'
+import { nextIndex, type Course } from '../../lib/courses'
 import { spring } from '../../lib/motion'
 import { BoardCanvas } from '../lesson/BoardCanvas'
 
@@ -27,11 +27,14 @@ export function CheatSheet({ course, open, onClose }: CheatSheetProps) {
 }
 
 function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
-  const openCount = Math.min(course.progress + 1, course.subtopics.length)
+  // Открыты пройденные занятия и следующее по плану.
+  const next = nextIndex(course)
+  const isOpen = (i: number) => Boolean(course.subtopics[i].done) || i === next
 
   const sections = useMemo(
     () =>
-      course.subtopics.slice(0, openCount).map((s, i) => {
+      course.subtopics.flatMap((s, i) => {
+        if (!isOpen(i)) return []
         const content = getSubtopicContent(course, i)
         // Мини-схема — с самого «насыщенного» слайда подтемы.
         const richest =
@@ -42,16 +45,16 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
           id: s.id,
           title: s.title,
           index: i,
-          done: i < course.progress,
+          done: Boolean(s.done),
           shapes: richest.shapes,
           svg: richest.svg,
           theses,
           remember,
         }
       }),
-    [course, openCount],
+    [course, next],
   )
-  const locked = course.subtopics.slice(openCount)
+  const locked = course.subtopics.map((s, i) => ({ s, i })).filter(({ i }) => !isOpen(i))
   const minutes = Math.max(2, Math.round(sections.reduce((n, s) => n + s.theses.length, 0) * 0.4))
 
   useEffect(() => {
@@ -99,8 +102,8 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
             <p className="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-cloud-deep">
               <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
               {L(
-                `≈ ${minutes} мин на повторение · открыто ${openCount} из ${course.subtopics.length}`,
-                `≈ ${minutes} хв на повторення · відкрито ${openCount} з ${course.subtopics.length}`,
+                `≈ ${minutes} мин на повторение · открыто ${sections.length} из ${course.subtopics.length}`,
+                `≈ ${minutes} хв на повторення · відкрито ${sections.length} з ${course.subtopics.length}`,
               )}
             </p>
           </div>
@@ -180,7 +183,7 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                 {L('Появятся в шпаргалке, когда дойдёшь до них:', 'З’являться в шпаргалці, коли дійдеш до них:')}
               </p>
               <p className="mt-1.5 text-[14px] leading-relaxed text-ink-faint">
-                {locked.map((l, i) => `${openCount + i + 1}. ${l.title}`).join(' · ')}
+                {locked.map(({ s, i }) => `${i + 1}. ${s.title}`).join(' · ')}
               </p>
             </div>
           )}
