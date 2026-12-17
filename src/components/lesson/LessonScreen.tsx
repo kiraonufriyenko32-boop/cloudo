@@ -160,6 +160,7 @@ export function LessonScreen({ course, index, onClose, onComplete }: LessonScree
               subtopicLabel={label}
               content={content}
               demoMode={!course.generatedBy || !course.subtopics[index].content}
+              pictures={course.pictures}
               tone={tone}
               voiceEnabled={settings.voiceEnabled}
               onToneChange={setTone}

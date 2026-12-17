@@ -24,6 +24,7 @@ export function requestOf(course: Course, notes?: string): CourseRequest {
     prepHours: course.prepHours,
     count: course.subtopics.length,
     notes,
+    pictures: course.pictures?.map((p) => p.context),
   }
 }
 

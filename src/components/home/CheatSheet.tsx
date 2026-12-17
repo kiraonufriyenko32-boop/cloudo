@@ -7,7 +7,8 @@ import { getSubtopicContent } from '../../lib/content'
 import { clip, firstSentence } from '../../lib/content/text'
 import { nextIndex, type Course } from '../../lib/courses'
 import { spring } from '../../lib/motion'
-import { BoardCanvas } from '../lesson/BoardCanvas'
+import { matchPictures } from '../../lib/content/pictures'
+import { usePictureUrl } from '../../lib/pictureStore'
 
 interface CheatSheetProps {
   course: Course
@@ -36,9 +37,8 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
       course.subtopics.flatMap((s, i) => {
         if (!isOpen(i)) return []
         const content = getSubtopicContent(course, i)
-        // Мини-схема — с самого «насыщенного» слайда подтемы.
-        const richest =
-          content.steps.find((st) => st.svg) ?? content.steps.reduce((a, b) => (b.shapes.length > a.shapes.length ? b : a))
+        // Картинка из презентации — первая, что стоит на слайдах занятия.
+        const picture = matchPictures(content.steps, course.pictures ?? [], !course.generatedBy || !s.content).find(Boolean)
         const theses = content.steps.map((st) => ({ title: st.title, text: clip(firstSentence(st.tutor), 230) }))
         const remember = [...new Set(content.steps.flatMap((st) => st.tutorNotes))].slice(0, 3)
         return {
@@ -46,8 +46,7 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
           title: s.title,
           index: i,
           done: Boolean(s.done),
-          shapes: richest.shapes,
-          svg: richest.svg,
+          picture,
           theses,
           remember,
         }
@@ -144,12 +143,8 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
                   </span>
                 </div>
 
-                <div className="mt-4 grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
-                  <div
-                    className={`board-paper w-full self-start rounded-lg border border-line p-2 ${s.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}
-                  >
-                    <BoardCanvas shapes={s.shapes} svg={s.svg} drawKey={`cheat-${s.id}`} instant />
-                  </div>
+                <div className={`mt-4 grid gap-4 ${s.picture ? 'md:grid-cols-[220px_minmax(0,1fr)]' : ''}`}>
+                  {s.picture && <CheatPicture id={s.picture} alt={s.title} />}
                   <ul className="space-y-2.5">
                     {s.theses.map((t, k) => (
                       <li key={k} className="text-[15px] leading-relaxed text-ink">
@@ -191,4 +186,11 @@ function Sheet({ course, onClose }: { course: Course; onClose: () => void }) {
       </motion.div>
     </div>
   )
+}
+
+/** Картинка занятия в шпаргалке: из презентации ученика. */
+function CheatPicture({ id, alt }: { id: string; alt: string }) {
+  const url = usePictureUrl(id)
+  if (!url) return null
+  return <img src={url} alt={alt} className="w-full self-start rounded-lg border border-line bg-white object-contain p-1.5" />
 }

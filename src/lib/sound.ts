@@ -1,7 +1,7 @@
 import { getAppState } from './store'
 
 /**
- * Лёгкий звуковой движок Cloudo на чистом Web Audio API — без mp3-файлов.
+ * Тихий звуковой движок Knowex на чистом Web Audio API — без mp3-файлов.
  *
  * Браузеры запрещают звук до первого действия пользователя. Поэтому AudioContext создаётся
  * только внутри первого жеста (pointerdown / keydown). До этого любые вызовы звука —
@@ -26,7 +26,7 @@ function unlock() {
   try {
     ctx = new AC()
     master = ctx.createGain()
-    master.gain.value = 0.55
+    master.gain.value = 0.32
     master.connect(ctx.destination)
     unlocked = true
     void ctx.resume().catch(() => undefined)
@@ -73,7 +73,7 @@ function safe(play: (ac: AudioContext, out: GainNode) => void) {
   }
 }
 
-/** Мягкий воздушный «поп»: короткий синус, скользящий вверх. */
+/** Едва слышный мягкий «тук» кнопки: короткий низкий синус. */
 export function playPop() {
   safe((ac, out) => {
     const t = ac.currentTime
@@ -81,34 +81,34 @@ export function playPop() {
     const g = ac.createGain()
     const lp = ac.createBiquadFilter()
     osc.type = 'sine'
-    osc.frequency.setValueAtTime(520, t)
-    osc.frequency.exponentialRampToValueAtTime(880, t + 0.07)
+    osc.frequency.setValueAtTime(380, t)
+    osc.frequency.exponentialRampToValueAtTime(470, t + 0.06)
     lp.type = 'lowpass'
-    lp.frequency.value = 2400
-    envelope(g, t, 0.22, 0.008, 0.11)
+    lp.frequency.value = 1200
+    envelope(g, t, 0.09, 0.012, 0.09)
     osc.connect(lp).connect(g).connect(out)
     osc.start(t)
     osc.stop(t + 0.14)
   })
 }
 
-/** Короткий светлый аккорд успеха: до-мажор с октавой, ноты чуть вразбивку. */
+/** Спокойный аккорд успеха: три мягкие ноты соль-мажора вразбивку. */
 export function playSuccess() {
   safe((ac, out) => {
     const t = ac.currentTime
-    const notes = [523.25, 659.25, 783.99, 1046.5]
+    const notes = [392.0, 493.88, 587.33]
     notes.forEach((freq, i) => {
-      const start = t + i * 0.055
+      const start = t + i * 0.08
       const osc = ac.createOscillator()
       const shimmer = ac.createOscillator()
       const g = ac.createGain()
-      osc.type = 'triangle'
+      osc.type = 'sine'
       osc.frequency.value = freq
       shimmer.type = 'sine'
       shimmer.frequency.value = freq * 2
       const sg = ac.createGain()
-      sg.gain.value = 0.18
-      envelope(g, start, 0.13, 0.015, 0.75)
+      sg.gain.value = 0.05
+      envelope(g, start, 0.07, 0.03, 0.6)
       osc.connect(g)
       shimmer.connect(sg).connect(g)
       g.connect(out)
@@ -134,10 +134,10 @@ export function playClick() {
     noise.buffer = buffer
     const bp = ac.createBiquadFilter()
     bp.type = 'bandpass'
-    bp.frequency.value = 2600
-    bp.Q.value = 1.2
+    bp.frequency.value = 1500
+    bp.Q.value = 0.8
     const ng = ac.createGain()
-    ng.gain.value = 0.5
+    ng.gain.value = 0.1
     noise.connect(bp).connect(ng).connect(out)
     noise.start(t)
 
@@ -145,9 +145,9 @@ export function playClick() {
     const osc = ac.createOscillator()
     const g = ac.createGain()
     osc.type = 'sine'
-    osc.frequency.setValueAtTime(190, t)
-    osc.frequency.exponentialRampToValueAtTime(70, t + 0.09)
-    envelope(g, t, 0.35, 0.004, 0.11)
+    osc.frequency.setValueAtTime(150, t)
+    osc.frequency.exponentialRampToValueAtTime(80, t + 0.09)
+    envelope(g, t, 0.14, 0.006, 0.1)
     osc.connect(g).connect(out)
     osc.start(t)
     osc.stop(t + 0.14)
@@ -158,13 +158,13 @@ export function playClick() {
 export function playKnow() {
   safe((ac, out) => {
     const t = ac.currentTime
-    ;[659.25, 987.77].forEach((freq, i) => {
-      const start = t + i * 0.07
+    ;[523.25, 659.25].forEach((freq, i) => {
+      const start = t + i * 0.09
       const osc = ac.createOscillator()
       const g = ac.createGain()
-      osc.type = 'triangle'
+      osc.type = 'sine'
       osc.frequency.value = freq
-      envelope(g, start, 0.16, 0.01, 0.22)
+      envelope(g, start, 0.07, 0.02, 0.2)
       osc.connect(g).connect(out)
       osc.start(start)
       osc.stop(start + 0.26)
@@ -180,11 +180,11 @@ export function playRetry() {
     const g = ac.createGain()
     const lp = ac.createBiquadFilter()
     osc.type = 'sine'
-    osc.frequency.setValueAtTime(440, t)
-    osc.frequency.exponentialRampToValueAtTime(260, t + 0.18)
+    osc.frequency.setValueAtTime(330, t)
+    osc.frequency.exponentialRampToValueAtTime(240, t + 0.18)
     lp.type = 'lowpass'
-    lp.frequency.value = 1400
-    envelope(g, t, 0.2, 0.01, 0.22)
+    lp.frequency.value = 900
+    envelope(g, t, 0.08, 0.02, 0.2)
     osc.connect(lp).connect(g).connect(out)
     osc.start(t)
     osc.stop(t + 0.26)
@@ -203,11 +203,11 @@ export function playFlip() {
     src.buffer = buffer
     const bp = ac.createBiquadFilter()
     bp.type = 'bandpass'
-    bp.frequency.setValueAtTime(900, t)
-    bp.frequency.exponentialRampToValueAtTime(2400, t + 0.12)
-    bp.Q.value = 0.9
+    bp.frequency.setValueAtTime(600, t)
+    bp.frequency.exponentialRampToValueAtTime(1300, t + 0.12)
+    bp.Q.value = 0.7
     const g = ac.createGain()
-    g.gain.value = 0.22
+    g.gain.value = 0.08
     src.connect(bp).connect(g).connect(out)
     src.start(t)
   })

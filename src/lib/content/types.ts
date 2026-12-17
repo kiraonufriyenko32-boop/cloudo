@@ -66,6 +66,8 @@ export interface BoardStep {
   svg?: string
   /** Рукописный лайфхак для запоминания (отдельно от объяснения) */
   tip?: string
+  /** Картинка из презентации ученика: индекс в course.pictures */
+  picture?: number
 }
 
 export interface Flashcard {

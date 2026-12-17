@@ -52,9 +52,19 @@ function localTextOf(draft: CourseDraft): string {
   ).slice(0, NOTES_PROMPT_MAX)
 }
 
+/** Картинки из всех материалов курса (не больше 24). */
+export function draftPictures(draft: CourseDraft) {
+  return (draft.materials ?? [])
+    .filter((m) => m.status === 'ready')
+    .flatMap((m) => m.pictures ?? [])
+    .slice(0, 24)
+}
+
 function baseOf(draft: CourseDraft, id: string): Omit<Course, 'subtopics'> {
   const items = (draft.materials ?? []).filter((m) => m.status === 'ready')
+  const pictures = draftPictures(draft).map((p) => ({ id: p.id, context: p.context }))
   return {
+    pictures: pictures.length ? pictures : undefined,
     id,
     title: draft.title,
     targetGrade: draft.targetGrade,

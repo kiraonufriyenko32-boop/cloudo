@@ -2,6 +2,7 @@ import { tidy } from '../content/text'
 import { L } from '../i18n'
 import { unzipSync, strFromU8 } from 'fflate'
 import { newId } from '../courses'
+import { picturesFromPdf, picturesFromPptx, type PictureDraft } from './pictures'
 import { MAX_FILE_BYTES, formatBytes, type MaterialItem, type MaterialKind } from './types'
 
 /**
@@ -98,6 +99,18 @@ function kindOf(file: File): MaterialKind | null {
   return null
 }
 
+/** Рисунки — приятный бонус: если их не удалось достать, файл всё равно читается. */
+async function safePictures(read: () => Promise<PictureDraft[]>): Promise<PictureDraft[]> {
+  try {
+    return await read()
+  } catch {
+    return []
+  }
+}
+
+const picturesNote = (n: number) =>
+  n ? L(` · ${n} ${n === 1 ? 'картинка' : n < 5 ? 'картинки' : 'картинок'}`, ` · ${n} ${n === 1 ? 'картинка' : n < 5 ? 'картинки' : 'картинок'}`) : ''
+
 const readNote = (text: string) =>
   L(`прочитано ${text.length.toLocaleString('ru-RU')} симв.`, `прочитано ${text.length.toLocaleString('uk-UA')} симв.`)
 
@@ -150,11 +163,19 @@ export async function readFile(file: File): Promise<MaterialItem> {
       return { ...base, kind, status: 'ready', text: clean, file: undefined, note: readNote(clean) }
     }
     if (kind === 'presentation') {
-      const text = tidy(extractPptx(new Uint8Array(await file.arrayBuffer())))
-        .trim()
-        .slice(0, MAX_TEXT)
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const text = tidy(extractPptx(bytes)).trim().slice(0, MAX_TEXT)
       if (!text) return { ...base, kind, status: 'error', note: L('На слайдах нет текста', 'На слайдах немає тексту') }
-      return { ...base, kind, status: 'ready', text, file: undefined, note: `${readNote(text)} ${L('со слайдов', 'зі слайдів')}` }
+      const pictures = await safePictures(() => picturesFromPptx(bytes))
+      return {
+        ...base,
+        kind,
+        status: 'ready',
+        text,
+        file: undefined,
+        pictures,
+        note: `${readNote(text)} ${L('со слайдов', 'зі слайдів')}${picturesNote(pictures.length)}`,
+      }
     }
     if (kind === 'pdf') {
       let text = ''
@@ -165,8 +186,9 @@ export async function readFile(file: File): Promise<MaterialItem> {
       } catch {
         text = ''
       }
+      const pictures = text.length >= 80 ? await safePictures(async () => picturesFromPdf(new Uint8Array(await file.arrayBuffer()))) : []
       return text.length >= 80
-        ? { ...base, kind, status: 'ready', text, note: readNote(text) }
+        ? { ...base, kind, status: 'ready', text, pictures, note: readNote(text) + picturesNote(pictures.length) }
         : {
             ...base,
             kind,

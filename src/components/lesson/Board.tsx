@@ -1,15 +1,16 @@
 import { L } from '../../lib/i18n'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Layers, MessageCircleQuestion, Sparkles } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FullContent, Tone } from '../../lib/content/types'
 import { spring } from '../../lib/motion'
 import { playPop } from '../../lib/sound'
 import { speak, stopSpeaking } from '../../lib/speech'
 import { Button } from '../Button'
-import { BoardCanvas } from './BoardCanvas'
+import type { CoursePicture } from '../../lib/courses'
+import { matchPictures } from '../../lib/content/pictures'
+import { usePictureUrl } from '../../lib/pictureStore'
 import { ToneSwitch, VoiceButton } from './LessonControls'
-import { MarkerLayer, MarkerToolbar, type MarkerTool, type Stroke } from './MarkerLayer'
 import { TutorPanel } from './TutorPanel'
 
 interface BoardProps {
@@ -25,6 +26,8 @@ interface BoardProps {
   onFinish: () => void
   /** Курс собран без Claude — показываем плашку демо-режима над доской */
   demoMode?: boolean
+  /** Картинки из презентаций ученика (курс) */
+  pictures?: CoursePicture[]
 }
 
 /** Шаг 1 урока: интерактивная ИИ-доска с пошаговой отрисовкой. */
@@ -39,16 +42,19 @@ export function Board({
   onVoiceToggle,
   onFinish,
   demoMode = false,
+  pictures,
 }: BoardProps) {
   const [index, setIndex] = useState(0)
   const [dir, setDir] = useState(1)
-  const [tool, setTool] = useState<MarkerTool | null>(null)
-  /** Пометки маркером — свои для каждого слайда, живут до конца урока */
-  const [strokes, setStrokes] = useState<Record<number, Stroke[]>>({})
+  const [zoomed, setZoomed] = useState(false)
   const [tutorOpen, setTutorOpen] = useState(false)
   const closeTutor = useCallback(() => setTutorOpen(false), [])
   const steps = content.steps
   const step = steps[index]
+  // Картинка слайда: её выбрал Claude, а в демо-режиме — подбираем по словам слайда.
+  const stepPictures = useMemo(() => matchPictures(steps, pictures ?? [], demoMode), [steps, pictures, demoMode])
+  const pictureId = stepPictures[index]
+  const pictureUrl = usePictureUrl(pictureId)
   const isLast = index === steps.length - 1
   const text = tone === 'tutor' ? step.tutor : step.gossip
   // Рукописный блок — отдельный лайфхак, а не повтор объяснения.
@@ -145,12 +151,6 @@ export function Board({
               {subtopicLabel} · {subtopicTitle}
             </p>
             <div className="flex items-center gap-2">
-              <MarkerToolbar
-                tool={tool}
-                onTool={setTool}
-                canClear={(strokes[index]?.length ?? 0) > 0}
-                onClear={() => setStrokes((s) => ({ ...s, [index]: [] }))}
-              />
               <motion.button
                 type="button"
                 onClick={() => {
@@ -182,31 +182,21 @@ export function Board({
                 {step.title}
               </h2>
 
-              <div className="mt-5 grid flex-1 gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10">
-                <div
-                  className={`w-full self-start rounded-lg bg-white/70 p-2 transition-shadow md:p-4 ${
-                    tool ? 'ring-2 ring-cloud-accent/40' : ''
-                  }`}
-                >
-                  <div className={`relative w-full ${step.svg ? 'aspect-[600/260]' : 'aspect-[400/260]'}`}>
-                    <BoardCanvas shapes={step.shapes} svg={step.svg} drawKey={`step-${index}`} />
-                    <MarkerLayer
-                      tool={tool}
-                      strokes={strokes[index] ?? []}
-                      onChange={(list) => setStrokes((s) => ({ ...s, [index]: list }))}
-                    />
-                  </div>
-                  {tool && (
-                    <p className="mt-2 text-center text-[12px] font-semibold text-ink-faint">
-                      {tool === 'eraser'
-                        ? L('Проведи по пометке, чтобы стереть', 'Проведи по позначці, щоб стерти')
-                        : L(
-                            'Рисуй пальцем, стилусом или мышкой прямо по схеме',
-                            'Малюй пальцем, стилусом або мишкою просто по схемі',
-                          )}
-                    </p>
-                  )}
-                </div>
+              <div
+                className={`mt-5 grid flex-1 gap-6 md:gap-10 ${
+                  pictureUrl ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'max-w-3xl'
+                }`}
+              >
+                {pictureUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomed(true)}
+                    aria-label={L('Открыть картинку крупно', 'Відкрити картинку великою')}
+                    className="w-full self-start overflow-hidden rounded-lg border border-line bg-white p-2 md:p-3"
+                  >
+                    <img src={pictureUrl} alt={step.title} className="max-h-[52vh] w-full rounded-md object-contain" />
+                  </button>
+                )}
 
                 <div className="flex flex-col">
                   <AnimatePresence mode="wait" initial={false}>
@@ -216,7 +206,7 @@ export function Board({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.25 }}
-                      className="text-[17px] leading-relaxed text-ink md:text-[18px]"
+                      className={`leading-relaxed text-ink ${pictureUrl ? 'text-[17px] md:text-[18px]' : 'text-[18px] md:text-[21px]'}`}
                     >
                       {text}
                     </motion.p>
@@ -233,6 +223,22 @@ export function Board({
           </AnimatePresence>
         </div>
       </div>
+
+      <AnimatePresence>
+        {zoomed && pictureUrl && (
+          <motion.button
+            type="button"
+            onClick={() => setZoomed(false)}
+            aria-label={L('Закрыть картинку', 'Закрити картинку')}
+            className="fixed inset-0 z-[60] grid place-items-center bg-sky-950/70 p-4 md:p-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <img src={pictureUrl} alt={step.title} className="max-h-full max-w-full rounded-lg bg-white object-contain" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       <TutorPanel
         open={tutorOpen}

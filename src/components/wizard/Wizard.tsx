@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowRight, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { canReadMaterial, engineNow, type Engine } from '../../lib/ai'
 import { resumePending } from '../../lib/aiQueue'
-import { buildCourse, buildDemoCourse, type BuildStage, type CourseBuildResult, type CourseDraft } from '../../lib/courseFactory'
+import { buildCourse, buildDemoCourse, draftPictures, type BuildStage, type CourseBuildResult, type CourseDraft } from '../../lib/courseFactory'
+import { savePictures } from '../../lib/pictureStore'
 import { GRADE_MAX, type CheckType, type Course, type PrepHours } from '../../lib/courses'
 import { daysFromToday, type DateKey } from '../../lib/dates'
 import { spring } from '../../lib/motion'
@@ -96,6 +97,10 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
     setStep((s) => s + 1)
   }
 
+  // finish — useCallback: берём материалы из ref, чтобы видеть их актуальными, а не со старого рендера.
+  const materialsRef = useRef(draft.materials)
+  materialsRef.current = draft.materials
+
   const courseDraft = (): CourseDraft => ({
     title: draft.title.trim().replace(/\s+/g, ' '),
     targetGrade: draft.grade,
@@ -123,7 +128,14 @@ export function Wizard({ onClose, onCreated }: WizardProps) {
   }
 
   const finish = useCallback(
-    (result: CourseBuildResult) => {
+    async (result: CourseBuildResult) => {
+      // Картинки из презентаций — в IndexedDB; что не сохранилось, курс не упоминает.
+      const drafts = draftPictures({ materials: materialsRef.current } as CourseDraft)
+      if (drafts.length && result.course.pictures) {
+        const saved = new Set(await savePictures(drafts))
+        const pictures = result.course.pictures.filter((p) => saved.has(p.id))
+        result = { ...result, course: { ...result.course, pictures: pictures.length ? pictures : undefined } }
+      }
       actions.addCourse(result.course)
       // Остальные уроки Claude дописывает в фоне, пока ученик проходит первые.
       void resumePending()

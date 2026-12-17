@@ -1,7 +1,6 @@
-import { definitionScheme } from './demoSvg'
 import { clozeAnswers } from './build'
 import { sanitizeSvg } from './svg'
-import { splitSentences, tidy, wholeSentences } from './text'
+import { tidy, wholeSentences } from './text'
 import {
   BOARD_H,
   BOARD_W,
@@ -99,13 +98,6 @@ export function sanitizeShape(v: unknown): Shape | null {
   return out
 }
 
-/** Запасная схема слайда из его же текста: заголовок → первое предложение объяснения. */
-function fallbackScheme(title: string, tutor: string, notes: string[]): string | undefined {
-  const first = splitSentences(tutor)[0] ?? tutor
-  const short = [first, ...notes].find((x) => x.length <= 220)
-  return (short ? definitionScheme(title, short.replace(/[.;]+$/, ''), [], '') : null) ?? undefined
-}
-
 function sanitizeStep(v: unknown): BoardStep | null {
   if (!v || typeof v !== 'object') return null
   const s = v as Raw
@@ -120,11 +112,11 @@ function sanitizeStep(v: unknown): BoardStep | null {
         .slice(0, 18)
     : []
   const tutorNotes = strList(s.tutorNotes, 3, 160)
-  // Схема модели сломалась или её нет — собираем аккуратную схему сами: «заголовок → суть слайда».
-  const svg = sanitizeSvg(s.svg) ?? (shapes.length < 3 ? fallbackScheme(title, tutor, tutorNotes) : undefined)
-  // Слайд без схемы не нужен: ни пустой доски, ни одинокой коробки.
-  if (!svg && shapes.length < 3) return null
+  // Старые уроки хранили SVG-схемы; на доске их больше нет, но данные не теряем.
+  const svg = sanitizeSvg(s.svg)
   const tip = prose(s.tip, 400)
+  const pic = num(s.picture)
+  const picture = pic !== undefined && Number.isInteger(pic) && pic >= 0 && pic < 60 ? pic : undefined
   return {
     title,
     tutor,
@@ -135,6 +127,7 @@ function sanitizeStep(v: unknown): BoardStep | null {
     ...(svg ? { svg } : {}),
     // Лайфхак не должен повторять объяснение.
     ...(tip && !tutor.includes(tip) ? { tip } : {}),
+    ...(picture !== undefined ? { picture } : {}),
   }
 }
 

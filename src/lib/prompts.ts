@@ -74,8 +74,8 @@ export function parseSubtopic(value: unknown, idPrefix: string): SubtopicContent
           tutorNotes: s.keyFacts ?? s.tutorNotes,
           gossipNotes: s.keyFacts ?? s.gossipNotes,
           tip: s.tip,
-          svg: s.svg,
-          shapes: s.shapes,
+          // Модель нумерует картинки с 1, у нас — индекс с 0.
+          picture: typeof s.image === 'number' ? s.image - 1 : undefined,
         }
       })
     : []

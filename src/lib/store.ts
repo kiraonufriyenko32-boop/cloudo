@@ -5,6 +5,7 @@ import { sanitizeContent } from './content/validate'
 import type { SubtopicContent, Tone } from './content/types'
 import { CHECK_TYPES, GRADE_MAX, GRADE_MIN, newId, type Course, type Subtopic } from './courses'
 import { addDays, startOfToday, toKey } from './dates'
+import { deletePictures } from './pictureStore'
 import { firstReview, nextReview } from './review'
 import {
   CHEST_GEMS,
@@ -323,6 +324,15 @@ function parseSubtopic(v: unknown): Subtopic | null {
 
 const MATERIAL_KINDS = new Set<MaterialKind>(['document', 'presentation', 'pdf', 'image', 'video', 'audio', 'youtube', 'link'])
 
+function parsePictures(v: unknown): Course['pictures'] {
+  if (!Array.isArray(v)) return undefined
+  const list = v
+    .filter((p): p is { id: string; context: string } => !!p && typeof p.id === 'string' && typeof p.context === 'string')
+    .slice(0, 24)
+    .map((p) => ({ id: p.id, context: p.context.slice(0, 400) }))
+  return list.length ? list : undefined
+}
+
 function parseMaterials(v: unknown): MaterialRef[] | undefined {
   if (!Array.isArray(v)) return undefined
   const out = v
@@ -362,6 +372,7 @@ function parseCourseV2(v: unknown): Course | null {
     generatedBy,
     chestClaimed: c.chestClaimed === true || undefined,
     aiPlan: parseAiPlan(c.aiPlan),
+    pictures: parsePictures(c.pictures),
     subtopics,
     progress: subtopics.filter((s) => s.done).length,
   }
@@ -508,6 +519,8 @@ export const actions = {
   removeCourse(courseId: string) {
     const courses = state.courses.filter((c) => c.id !== courseId)
     if (courses.length === state.courses.length) return
+    const gone = state.courses.find((c) => c.id === courseId)
+    void deletePictures(gone?.pictures?.map((p) => p.id) ?? [])
     setState({
       ...state,
       courses,

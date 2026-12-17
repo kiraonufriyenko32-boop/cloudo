@@ -24,6 +24,12 @@ export function nextIndex(course: Pick<Course, 'subtopics'>): number {
   return i === -1 ? course.subtopics.length : i
 }
 
+export interface CoursePicture {
+  id: string
+  /** Текст слайда или страницы, где стояла картинка */
+  context: string
+}
+
 export interface Course {
   id: string
   /** Полное название, как ввёл пользователь: «Биология: Строение клетки» */
@@ -53,6 +59,8 @@ export interface Course {
   generatedBy?: 'gemini' | 'claude'
   /** Что ученик приложил к курсу (только список, без содержимого) */
   materials?: MaterialRef[]
+  /** Картинки из презентаций ученика: сами файлы в IndexedDB (pictureStore), здесь — id и текст слайда */
+  pictures?: CoursePicture[]
   createdAt: number
 }
 
