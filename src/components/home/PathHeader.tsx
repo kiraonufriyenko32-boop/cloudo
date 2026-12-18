@@ -61,8 +61,8 @@ export function PathHeader({ course }: { course: Course }) {
         <p className="mt-4 flex items-center gap-1.5 text-[13px] font-medium text-ink-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
           {L(
-            `${engineName} дописывает уроки · ${total - pending} из ${total}`,
-            `${engineName} дописує уроки · ${total - pending} з ${total}`,
+            `${engineName} готовит ${pending === 1 ? 'следующее занятие' : 'ближайшие занятия'}…`,
+            `${engineName} готує ${pending === 1 ? 'наступне заняття' : 'найближчі заняття'}…`,
           )}
         </p>
       )}

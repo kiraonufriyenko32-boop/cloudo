@@ -1,4 +1,5 @@
 import { CalendarDays, Check, ChevronRight, Loader2 } from 'lucide-react'
+import { aheadIndices } from '../../lib/aiQueue'
 import { nextIndex, type Course } from '../../lib/courses'
 import { daysFromToday, formatRelative, formatShort } from '../../lib/dates'
 import { L } from '../../lib/i18n'
@@ -34,6 +35,7 @@ export function PlanList({ course, onOpen }: PlanListProps) {
   const single = subtopics.length === 1
   const next = nextIndex(course)
   const span = spanLabel(course)
+  const preparingNow = new Set(aheadIndices(course))
 
   return (
     <section aria-labelledby="plan-title">
@@ -63,8 +65,8 @@ export function PlanList({ course, onOpen }: PlanListProps) {
           const n = s.day === undefined ? 0 : daysFromToday(s.day)
           const late = !done && n < 0
           const ahead = !done && !current && n > 0
-          // Claude ещё дописывает это занятие: открыть можно, но придётся немного подождать.
-          const preparing = !done && Boolean(course.generatedBy) && !s.content
+          // Claude готовит это занятие заранее; остальные напишутся, когда до них дойдёшь.
+          const preparing = preparingNow.has(i)
           const status = done
             ? L('Пройдено', 'Пройдено')
             : late

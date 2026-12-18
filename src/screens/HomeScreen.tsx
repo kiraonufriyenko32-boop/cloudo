@@ -11,7 +11,7 @@ import { PathHeader } from '../components/home/PathHeader'
 import { SphereField } from '../components/home/SphereField'
 import { LessonScreen } from '../components/lesson/LessonScreen'
 import { Mascot } from '../components/art/Mascot'
-import { ensureSubtopic } from '../lib/aiQueue'
+import { ensureSubtopic, resumePending } from '../lib/aiQueue'
 import { emitHomeReceive } from '../lib/events'
 import { describeAiError } from '../lib/ai'
 import { showToast } from '../lib/toast'
@@ -59,7 +59,10 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
     () => () => {
       timers.current.forEach(clearTimeout)
       const p = pendingComplete.current
-      if (p) actions.completeSubtopic(p.courseId, p.index)
+      if (p) {
+        actions.completeSubtopic(p.courseId, p.index)
+        void resumePending()
+      }
     },
     [],
   )
@@ -134,6 +137,8 @@ export function HomeScreen({ onNewCourse }: HomeScreenProps) {
           window.setTimeout(() => {
             pendingComplete.current = null
             actions.completeSubtopic(target.courseId, target.index)
+            // Занятие пройдено — Claude заранее готовит следующее по плану.
+            void resumePending()
             setPressing(null)
           }, PRESS_HOLD_MS),
         )

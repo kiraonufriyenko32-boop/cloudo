@@ -5,10 +5,9 @@ import type { CourseRequest, OutlineItem } from './prompts'
 import { actions, getAppState } from './store'
 
 /**
- * Фоновое дописывание уроков Claude. Курс создаётся сразу после плана и первых уроков,
- * а остальные подтемы догружаются здесь — по две параллельно, пока ученик уже учится.
- * Если вкладку закрыли, недописанные уроки догрузятся при следующем открытии сайта
- * или сразу при открытии занятия.
+ * Фоновое дописывание уроков Claude — экономно: заранее готовим только текущее занятие
+ * и одно следующее. Остальные пишутся, когда ученик до них доходит (или сразу при
+ * открытии занятия раньше срока). Так лимиты Claude уходят только на то, что проходят.
  */
 
 const inflight = new Map<string, Promise<SubtopicContent>>()
@@ -58,10 +57,24 @@ export function ensureSubtopic(courseId: string, index: number): Promise<Subtopi
   return task
 }
 
-/** Сколько уроков курса ещё не готово. */
-export const pendingCount = (course: Course) => (course.generatedBy ? course.subtopics.filter((st) => !st.content).length : 0)
+/** Сколько занятий готовим заранее: текущее непройденное и одно следующее. */
+const AHEAD = 2
 
-/** Дописать все недостающие уроки во всех курсах Claude (по порядку плана). */
+/** Индексы занятий, которые стоит подготовить заранее (непройденные, по порядку плана). */
+export function aheadIndices(course: Course): number[] {
+  if (!course.generatedBy) return []
+  return course.subtopics
+    .map((st, i) => ({ st, i }))
+    .filter(({ st }) => !st.done)
+    .slice(0, AHEAD)
+    .filter(({ st }) => !st.content)
+    .map(({ i }) => i)
+}
+
+/** Сколько занятий Claude готовит прямо сейчас (из окна «текущее + следующее»). */
+export const pendingCount = (course: Course) => aheadIndices(course).length
+
+/** Подготовить ближайшие занятия во всех курсах Claude (текущее и следующее). */
 let again = false
 
 export function resumePending(): Promise<void> {
@@ -87,10 +100,7 @@ async function runPending(): Promise<void> {
   const { courses, activeCourseId } = getAppState()
   const ordered = [...courses].sort((a, b) => Number(b.id === activeCourseId) - Number(a.id === activeCourseId))
   for (const c of ordered) {
-    if (!c.generatedBy) continue
-    c.subtopics.forEach((st, i) => {
-      if (!st.content) jobs.push({ courseId: c.id, index: i })
-    })
+    aheadIndices(c).forEach((index) => jobs.push({ courseId: c.id, index }))
   }
   let next = 0
   const worker = async () => {
